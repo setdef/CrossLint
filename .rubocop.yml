@@ -15,11 +15,11 @@ AllCops:
     - "tmp/**/*"
     - "vendor/**/*"
 
-# Layout/EndOfLine is "native", which on Windows demands CRLF. Every text
-# file is LF on every system, so the cop has nothing to check, and it would
-# refuse every file there.
+# Layout/EndOfLine is "native" in the baseline, which on Windows demands
+# CRLF. Every text file is LF on every system (.gitattributes), so the cop
+# checks for LF everywhere.
 Layout/EndOfLine:
-  Enabled: false
+  EnforcedStyle: lf
 
 # The baseline writes private methods inline (`private def x`). The code
 # groups them under one `private`, and writing them inline lowers
