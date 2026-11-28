@@ -198,6 +198,11 @@ module CrossLint
         # it wrote to standard error.
         def finish: () -> [Process::Status, String]
 
+        # Gives a helper whose output has closed up to the stop limit to
+        # exit, so that the error says the status it exits with, and then
+        # raises as `fail!` does.
+        def fail_after_exit: () -> bot
+
         # Ends the helper and raises the error that says it failed: `what`
         # it did, or how it exited, and what it wrote to standard error.
         def fail!: (?String? what) -> bot

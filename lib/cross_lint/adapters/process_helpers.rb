@@ -125,8 +125,7 @@ module CrossLint
 
         def call(input)
           line = exchange(input)
-          fail! unless line
-          parse(line)
+          line ? parse(line) : fail_after_exit
         end
 
         def stop
@@ -188,6 +187,13 @@ module CrossLint
           # reader is waited for as long as an answer is, and no longer.
           @reader.join(@time_limit) unless @killed
           [status, @written]
+        end
+
+        # A helper's output closes before it has exited, so ending its tree
+        # at once would give the status that ending it gives, not its own.
+        def fail_after_exit
+          @wait.join(@stop_limit)
+          fail!
         end
 
         def fail!(what = nil)

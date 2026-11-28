@@ -34,6 +34,7 @@ class ProcessHelpersTest < Minitest::Test
     "hangs.sh" => "sleep 60 &\necho $! > hangs.pid\nwait\n",
     "garbage.sh" => "while read -r line; do echo 'not json, and a line longer than the eighty characters a message shows of it, cut off here'; done\n",
     "signals.sh" => "kill -9 $$\n",
+    "slow_exit.sh" => "echo nope >&2\nexec >&-\nsleep 0.5\nexit 3\n",
     "short.sh" => "read -r line\necho nope\n",
     "once.sh" => "read -r line\necho '{}'\n",
     "quits.sh" => "exit 0\n",
@@ -137,6 +138,15 @@ class ProcessHelpersTest < Minitest::Test
     running.stop
 
     assert_equal ["called helper fails, which exited with status 3 before it answered, and wrote:\nnope", [{}, {}]], [error.message, answers]
+  end
+
+  # A helper's output closes before the helper has exited, as Windows
+  # closes a process's handles while it ends. The status is the one the
+  # helper exits with, not the one that ending it would give.
+  def test_says_the_status_a_helper_exits_with_when_its_output_closes_before_it_exits
+    error = assert_raises(CrossLint::Core::PluginError) { start("slow_exit").call(plugin_of("slow_exit"), "slow_exit", {}) }
+
+    assert_equal "called helper slow_exit, which exited with status 3 before it answered, and wrote:\nnope", error.message
   end
 
   # CrossLint's standard error holds its line back until the helper has
