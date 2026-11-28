@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-26
 deciders: the agent acting as CrossLint's architect chose the structure, within ADR 0005
 ---
