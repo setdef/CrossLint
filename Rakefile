@@ -147,6 +147,11 @@ task :reuse do
   sh "reuse", "lint"
 end
 
+desc "Fail on each banned pattern that has no alibi, with Alibi (.config/alibi/)"
+task :alibi do
+  sh "alibi"
+end
+
 desc "Check CrossLint with CrossLint itself (.config/crosslint/config.kdl): each file under lib/ has its signature under sig/, and each relative Markdown link resolves"
 task :crosslint do
   ruby "exe/crosslint", "check"
@@ -157,7 +162,7 @@ end
 # checker (test:rbs), since a call that breaks sig/ is otherwise found
 # only after the push.
 desc "Run every check CI's Linux job runs"
-task check: ["usage:lint", "usage:reference", :doctest, :crosslint, :rubocop, :typecheck, "rbs:comments", "rbs:validate", :rubycritic, :reuse, :steep, :test, "test:rbs"]
+task check: ["usage:lint", "usage:reference", :doctest, :crosslint, :alibi, :rubocop, :typecheck, "rbs:comments", "rbs:validate", :rubycritic, :reuse, :steep, :test, "test:rbs"]
 
 desc "Run every check, before a push"
 task gate: :check

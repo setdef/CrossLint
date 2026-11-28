@@ -1,0 +1,14 @@
+// Bans Steep's ignore comments: steep:ignore on one line, with or without
+// the names of the diagnostics it hides, and the steep:ignore:start and
+// steep:ignore:end pair that hides every diagnostic between them.
+//
+// Steep reports a call it can't prove is typed correctly so that someone
+// fixes the code or its signature. An ignore comment keeps the report out of
+// the output, and the call stays unchecked from then on, with nothing in the
+// build to say so. Ban the comments everywhere, so that every call in the
+// project is one Steep has checked.
+//
+// A string that opens with the marker, such as "# steep:ignore", is left
+// alone.
+files "{**/*.{rb,rbs,rake,gemspec,ru},**/{Gemfile,Rakefile,Steepfile},exe/*}"
+pattern #"(?<!["'])#\s*steep:ignore\b"#

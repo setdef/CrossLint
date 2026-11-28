@@ -37,6 +37,23 @@ python = "3.12"
 uv = "0.13.4"
 "pipx:reuse" = { version = "6.2.0", extras = "charset-normalizer" }
 
+# Alibi fails the build on a banned pattern, such as a RuboCop or Steep
+# switch-off comment, that has no alibi (rake alibi, .config/alibi/). Its
+# releases carry their own Ruby, which strip_components and bin_path keep
+# off PATH. The version is exact: mise holds back "latest" until a release
+# is a day old. Alibi has no build for Intel Macs.
+[tools."github:setdef/Alibi"]
+version = "0.2.0"
+strip_components = 1
+bin_path = "."
+
+[tools."github:setdef/Alibi".platforms]
+macos-arm64 = { asset_pattern = "alibi-arm64-darwin.tar.gz" }
+linux-x64 = { asset_pattern = "alibi-x86_64-linux.tar.gz" }
+linux-arm64 = { asset_pattern = "alibi-aarch64-linux.tar.gz" }
+windows-x64 = { asset_pattern = "alibi-x64-mingw-ucrt.zip" }
+windows-arm64 = { asset_pattern = "alibi-aarch64-mingw-ucrt.zip" }
+
 # On Windows, RubyInstaller's build of Ruby's development branch that
 # Fledge's x64 Windows runtime is built from, by the URL and SHA-256 that
 # Fledge's runtime/sources.yml pins. mise's http backend refuses a

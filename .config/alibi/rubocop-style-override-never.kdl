@@ -1,0 +1,41 @@
+// Bans a style setting in .rubocop.yml, such as EnforcedStyle, that
+// overrides the style the baseline in .config/rubocop/ruby_quality.yml sets
+// for a cop. The baseline is the project's style, and .rubocop.yml only
+// inherits it and says where RuboCop looks.
+//
+// A cop reports a violation so that someone fixes the code. A different
+// style for the same cop makes the code that broke the baseline pass, with a
+// reason, if there is one, only in a commit message. Ban it, so that the
+// baseline's styles hold.
+//
+// The pattern finds every setting whose name starts with EnforcedStyle,
+// such as EnforcedStyleForMultiline. It leaves the baseline itself alone.
+files ".rubocop.yml"
+pattern #"^[ \t]*EnforcedStyle\w*[ \t]*:"#
+
+alibi ".rubocop.yml" {
+  snippet #"""
+    Layout/EndOfLine:
+      EnforcedStyle: lf
+    """#
+  reason """
+    The baseline's style for Layout/EndOfLine is `native`, which on
+    Windows demands CRLF. .gitattributes checks every text file out as LF
+    on every system, so the cop would refuse every file there. `lf` is the
+    style that matches .gitattributes, and it holds on every system.
+    """
+}
+
+alibi ".rubocop.yml" {
+  snippet #"""
+    Style/AccessModifierDeclarations:
+      EnforcedStyle: group
+    """#
+  reason """
+    The baseline writes private methods inline (`private def x`). Applied
+    to CrossLint's 96 `private` groups, that style lowered RubyCritic's
+    score on `exe lib sig` from 71.83 to 69.81, below the gate's minimum
+    of 71, which only rises. #63 raises the score by improving the design,
+    and then removes this override.
+    """
+}

@@ -1,0 +1,15 @@
+// Bans switching a cop off in RuboCop's configuration with Enabled: false,
+// in .rubocop.yml, in .rubocop_todo.yml, in any other file whose name starts
+// with .rubocop and ends with .yml, and in the baseline under
+// .config/rubocop/.
+//
+// A cop reports a violation so that someone fixes the code. Enabled: false
+// ends the report for every file the configuration covers, with a reason, if
+// there is one, only in a commit message. Ban it everywhere, so that a cop
+// that holds stays holding, and a change that needs a cop off to pass has to
+// fix the code.
+//
+// A comment, and a setting with another name, such as EnabledByDefault, are
+// left alone.
+files "{**/.rubocop*.yml,.config/rubocop/*.yml}"
+pattern #"^[ \t]*Enabled[ \t]*:[ \t]*false\b"#
