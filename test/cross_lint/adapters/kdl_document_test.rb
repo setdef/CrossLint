@@ -45,6 +45,15 @@ class KDLDocumentTest < Minitest::Test
     assert_mistake "isn't valid KDL: Unexpected NEWLINE in string literal", "a.kdl", 12, %(#{"x\n" * 11}n            "a\n)
   end
 
+  def test_names_the_file_alone_when_the_gem_raises_something_that_is_not_a_kdl_error
+    message = "isn't valid KDL: TypeError: no implicit conversion of nil into String"
+
+    assert_mistake message, "a.kdl", nil, %(plugin "debt"\nnode "abc\\)
+    mistake = assert_raises(Mistake) { Document.minimum(%(plugin "debt"\nnode "abc\\), "a.kdl") }
+
+    assert_equal [message, "a.kdl", nil], [mistake.message, mistake.file, mistake.line]
+  end
+
   def test_refuses_a_type_annotation
     assert_mistake "n has the type annotation (t), which CrossLint doesn't read", "a.kdl", 1, %((t)n)
     assert_mistake "n has the type annotation (t), which CrossLint doesn't read", "a.kdl", 2, %(m\nn x=(t)1)

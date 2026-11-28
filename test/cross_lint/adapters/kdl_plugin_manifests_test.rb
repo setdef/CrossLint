@@ -412,6 +412,10 @@ class KDLPluginManifestsTest < Minitest::Test
     assert_refuses 2, %(unknown node "x"; flag takes no children), inside.call(%(flag "--n" help="x" { x; }))
   end
 
+  def test_names_the_file_when_the_gem_raises_something_that_is_not_a_kdl_error
+    assert_refuses nil, "isn't valid KDL: TypeError: no implicit conversion of nil into String", %(plugin "debt"\nnode "abc\\)
+  end
+
   def test_refuses_a_flag_as_a_mistake_that_says_what_to_write_instead
     message = "flag isn't a node CrossLint reads outside a command: a plugin adds commands under its own name, as in command NAME help=TEXT, " \
       "and flags only to its commands, as in flag \"-n --name\" help=TEXT inside one; it adds no flag to crosslint check"

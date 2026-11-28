@@ -184,6 +184,10 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     assert_refuses 2, "isn't valid KDL: Unexpected NEWLINE in string literal", %(plugin "a"\nplugin "b\n)
   end
 
+  def test_names_the_file_when_the_gem_raises_something_that_is_not_a_kdl_error
+    assert_refuses nil, "isn't valid KDL: TypeError: no implicit conversion of nil into String", %(plugin "debt"\nnode "abc\\)
+  end
+
   def test_reads_a_file_that_starts_with_a_byte_order_mark
     assert_equal ["a"], read(%(\xEF\xBB\xBFplugin "a"\n)).plugins.map(&:name)
   end

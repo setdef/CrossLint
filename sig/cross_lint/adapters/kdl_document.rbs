@@ -187,6 +187,11 @@ module CrossLint
 
       @typed: Hash[String, Hash[String, Array[String]]]
 
+      # The kdl gem's document for `source`. Raises Core::Mistake for any
+      # error the gem raises, on the line the gem gives when it gives one,
+      # and otherwise for the file alone.
+      def parse: (String source) -> ::KDL::Document
+
       # The kdl gem's `node`, as a Node, with `top` true for a node at the
       # top of the file. Raises Core::Mistake at a type annotation on the
       # node or on one of its values, but for one `typed` allows.

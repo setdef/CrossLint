@@ -76,9 +76,7 @@ module CrossLint
         @typed = typed
         raise Core::Mistake.new("isn't valid UTF-8", file:) unless source.valid_encoding?
 
-        @nodes = Parser.new(parse_types: false).parse(source).map { |node| convert(node) }
-      rescue KDL::Error => error
-        raise Core::Mistake.new("isn't valid KDL: #{error.message.sub(/ \(\d+:\d+\)\z/, '')}", file:, line: error.line)
+        @nodes = parse(source).map { |node| convert(node) }
       end
 
       def mistake(message, node) = Core::Mistake.new(message, file:, line: node.line)
@@ -186,6 +184,15 @@ module CrossLint
       end
 
       private
+
+      def parse(source)
+        Parser.new(parse_types: false).parse(source)
+      rescue KDL::Error => error
+        raise Core::Mistake.new("isn't valid KDL: #{error.message.sub(/ \(\d+:\d+\)\z/, '')}", file:, line: error.line)
+      rescue => error
+        # The gem raises more than KDL::Error for text it can't read, such as a TypeError at a backslash that ends the file.
+        raise Core::Mistake.new("isn't valid KDL: #{error.class}: #{error.message}", file:)
+      end
 
       def convert(node, top: true)
         line = node.name.line
