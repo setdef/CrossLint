@@ -1,7 +1,7 @@
-# The full run, for every push to trunk in batches, and for every pull
-# request: on each system, bin/setup installs the tools, the bundle, and the
-# packages the test fixtures lock (rake fixtures), a setup step that no
-# test task runs. The macOS and Windows jobs name the tools they use in
+# The full run, for every push to trunk in batches, for every pull
+# request, and for a run started by hand (workflow_dispatch): on each
+# system, bin/setup installs the tools, the bundle, and the packages the
+# test fixtures lock (rake fixtures), a setup step that no test task runs. The macOS and Windows jobs name the tools they use in
 # MISE_ENABLE_TOOLS, which mise-action and bin/setup both obey, and the
 # Linux job installs all of mise.toml's. Then on Linux, the whole of rake check (RuboCop, rbs
 # validate, the comment on every public part of sig/, Steep, the tests
@@ -19,6 +19,11 @@
 # finishes, and it proves the commit at its head. A release is a commit
 # that heads a run of this workflow that passed
 # (.github/scripts/check-ci-passed.sh).
+#
+# The last job of a run on trunk, once every other job has passed, calls
+# Cutter's release workflow, which publishes nothing there and writes in
+# the run's summary the version the commit would release as, worked out
+# from CHANGELOG.md's Unreleased section.
 
 name: CI
 
@@ -26,17 +31,19 @@ on:
   push:
     branches: [trunk]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# On trunk every push is in one group, which holds one run going and one
-# waiting: GitHub replaces the waiting run with a newer push's, and
-# cancels the run going only when cancel-in-progress is true. On a branch
-# a push cancels the run before it.
+# Each ref's runs are in one group, which holds one run going and one
+# waiting: GitHub replaces the waiting run with a newer one, and cancels
+# the run going only when cancel-in-progress is true, which it is only for
+# a pull request, since Cutter needs a CI that never cancels a run in
+# progress.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -162,3 +169,19 @@ jobs:
 
       - name: Run the tests
         run: bundle exec rake test
+
+  # Cutter's release workflow, pinned by the full commit SHA of its tag,
+  # as every action here is. Its reference, at that tag, is
+  # docs/reference/release.md in setdef/Cutter. It runs once every job it
+  # needs has passed, and only on trunk: Cutter refuses a pull request's
+  # run, and any branch but trunk.
+  release:
+    name: Release
+    needs: [check, test-macos, test-windows]
+    if: github.ref == 'refs/heads/trunk'
+    uses: setdef/Cutter/.github/workflows/release.yml@647ae70dfa73d93ba218f1c4686b9524829b8adf # v0.1.0
+    permissions:
+      contents: write
+      actions: write
+    with:
+      artifact: release
