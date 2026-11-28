@@ -7,11 +7,12 @@
 # validate, the comment on every public part of sig/, Steep, the tests
 # with their coverage, the tests under RBS's runtime type checker, every
 # Ruby example in the documentation, CrossLint's own check of this
-# repository, usage lint, the check that docs/reference/cli.md is what
-# usage generates, and REUSE), which fast.yml also runs on every push of
-# its own; and on macOS and Windows the tests, each with the Ruby, the
-# Node, and tools mise.toml pins. The macOS and Windows jobs leave out the
-# Gemfile's check group, which only rake check uses.
+# repository, Alibi's check that no banned pattern lacks an alibi, usage
+# lint, the check that docs/reference/cli.md is what usage generates, and
+# REUSE), which fast.yml also runs on every push of its own; and on macOS
+# and Windows the tests, each with the Ruby, the Node, and tools mise.toml
+# pins. The macOS and Windows jobs leave out the Gemfile's check group,
+# which only rake check uses.
 #
 # On trunk one run goes and one waits, and a newer push replaces the run
 # that waits and never the one that goes, so every run that starts

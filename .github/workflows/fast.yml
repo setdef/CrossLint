@@ -4,8 +4,9 @@
 # validate, the comment on every public part of sig/, Steep, the tests
 # with their coverage, the tests under RBS's runtime type checker, every
 # Ruby example in the documentation, CrossLint's own check of this
-# repository, usage lint, the check that docs/reference/cli.md is what
-# usage generates, and REUSE), so that each push to trunk gets a verdict
+# repository, Alibi's check that no banned pattern lacks an alibi, usage
+# lint, the check that docs/reference/cli.md is what usage generates, and
+# REUSE), so that each push to trunk gets a verdict
 # of its own. ci.yml's full run, which adds the tests on macOS and
 # Windows, covers the pushes in batches.
 #
