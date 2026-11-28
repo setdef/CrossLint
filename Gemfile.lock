@@ -2,7 +2,7 @@ PATH
   remote: .
   specs:
     cross_lint (0.3.0)
-      kdl (~> 2.2)
+      kdl (= 2.2.0)
 
 GEM
   remote: https://rubygems.org/
