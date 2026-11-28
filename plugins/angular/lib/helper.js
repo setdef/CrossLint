@@ -21,10 +21,31 @@
 import { createInterface } from 'node:readline';
 import { declare, Mistake } from './artifacts.js';
 
+/** @import { Setting } from './artifacts.js' */
+/** @import { Codebase } from './codebase.js' */
+
+/**
+ * @typedef {object} Piece
+ * @property {string} path
+ * @property {boolean} exists
+ */
+
+/**
+ * @typedef {object} CheckedArtifact
+ * @property {string} path
+ * @property {string} role
+ * @property {Record<string, string>} match
+ * @property {string | null} key
+ * @property {Record<string, Piece>} pieces
+ */
+
+/** @type {Map<string, Codebase>} */
 const codebases = new Map();
 
+/** @type {typeof import('./rule/index.js') | undefined} */
 let rules;
 
+/** @param {{ rule: string, artifact: CheckedArtifact }} request */
 async function check({ rule, artifact }) {
   rules ??= await import('./rule/index.js');
   const { Codebase } = await import('./codebase.js');
@@ -34,11 +55,13 @@ async function check({ rule, artifact }) {
 
   const { tsconfig, stub, interface: iface } = artifact.pieces;
   if (!tsconfig.exists) throw new Error(`reads TypeScript with ${tsconfig.path}, the tsconfig setting's file, which doesn't exist`);
-  if (!codebases.has(tsconfig.path)) codebases.set(tsconfig.path, new Codebase(tsconfig.path));
-  const component = new Component(codebases.get(tsconfig.path), { path: artifact.path, stub: stub.path, interface: iface.path });
+  const codebase = codebases.get(tsconfig.path) ?? new Codebase(tsconfig.path);
+  codebases.set(tsconfig.path, codebase);
+  const component = new Component(codebase, { path: artifact.path, stub: stub.path, interface: iface.path });
   return { violations: new RuleClass(component).violations };
 }
 
+/** @param {{ settings: Setting[] } | { rule: string, artifact: CheckedArtifact }} request */
 export async function answer(request) {
   if (!('settings' in request)) return check(request);
 
@@ -55,7 +78,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
   try {
     reply = await answer(JSON.parse(line));
   } catch (error) {
-    reply = { error: error.message };
+    reply = { error: /** @type {Error} */ (error).message };
   }
   process.stdout.write(`${JSON.stringify(reply)}\n`);
 }

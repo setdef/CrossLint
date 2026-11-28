@@ -4,11 +4,12 @@
     "moduleResolution": "NodeNext",
     "target": "ES2022",
     "checkJs": true,
+    "types": ["node"],
     "strict": true,
     "noEmit": true,
     "allowSyntheticDefaultImports": true,
     "maxNodeModuleJsDepth": 0
   },
-  "include": ["lib/**/*.js", "lib/**/*.d.ts"],
+  "include": ["lib/**/*.js"],
   "exclude": ["node_modules"]
 }
