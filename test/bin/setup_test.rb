@@ -38,6 +38,10 @@ class SetupTest < Minitest::Test
     MISE
     File.chmod(0o755, File.join(@tools, "mise"))
     git("init", "-q")
+    # After a commit, git detaches a background `git maintenance run --auto`
+    # that takes and removes .git/objects/maintenance.lock, and that can run
+    # while teardown deletes the clone.
+    git("config", "maintenance.auto", "false")
   end
 
   def teardown
@@ -96,6 +100,13 @@ class SetupTest < Minitest::Test
 
     assert_equal 0, commit("two", "--no-verify").exitstatus
     assert_empty words
+  end
+
+  def test_starts_no_background_maintenance_after_a_commit
+    trace = File.join(@base, "trace")
+    commit("one", "GIT_TRACE2_EVENT" => trace)
+
+    refute_includes File.readlines(trace).grep(/"child_start"/).join, "maintenance"
   end
 
   def test_refuses_a_commit_when_the_gates_fail
