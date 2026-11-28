@@ -4,9 +4,15 @@
 
 // Ported from ng-nudge's lib/artifact/missing-member.js; unchanged.
 export class MissingMember {
+  /** @type {'input' | 'output'} */
   kind;
+  /** @type {string} */
   name;
 
+  /**
+   * @param {'input' | 'output'} kind
+   * @param {string} name
+   */
   constructor(kind, name) {
     this.kind = kind;
     this.name = name;

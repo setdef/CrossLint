@@ -7,9 +7,15 @@
 // message, and the detail that tells apart one artifact's violations of
 // one rule.
 export class Violation {
+  /** @type {string} */
   message;
+  /** @type {string | null} */
   detail;
 
+  /**
+   * @param {string} message
+   * @param {string | null} [detail]
+   */
   constructor(message, detail = null) {
     this.message = message;
     this.detail = detail;

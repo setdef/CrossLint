@@ -6,18 +6,28 @@ import { ComponentClass } from './component/component-class.js';
 import { Stub } from './component/stub.js';
 import { Interface } from './component/interface.js';
 
+/** @import { Codebase } from '../codebase.js' */
+
 // Ported from ng-nudge's lib/artifact/component.artifact.js; a component has the pieces a rule reads, at the paths CrossLint gives, and its project; its spec and stylesheets are CrossLint's to check, from the filesystem.
 export class Component {
+  /** @type {Codebase} */
   #project;
+  /** @type {ComponentClass} */
   #class;
+  /** @type {Stub} */
   #stub;
+  /** @type {Interface} */
   #interface;
 
+  /**
+   * @param {Codebase} project
+   * @param {{ path: string, stub: string, interface: string }} paths
+   */
   constructor(project, { path, stub, interface: iface }) {
     this.#project = project;
     this.#class = new ComponentClass(this, path);
-    this.#stub = stub && new Stub(this, stub);
-    this.#interface = iface && new Interface(this, iface);
+    this.#stub = new Stub(this, stub);
+    this.#interface = new Interface(this, iface);
   }
 
   get project() {

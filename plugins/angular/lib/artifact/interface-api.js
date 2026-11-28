@@ -4,22 +4,29 @@
 
 import { Node } from 'ts-morph';
 
+/** @import { SourceFile } from 'ts-morph' */
+
 // Ported from ng-nudge's lib/artifact/interface-api.js; all reads every interface in a file, where from threw for more or fewer than one, and each includes the properties its interface inherits.
 export class InterfaceApi {
+  /** @type {Set<string>} */
   properties;
 
+  /** @param {Set<string>} properties */
   constructor(properties) {
     this.properties = properties;
   }
 
+  /** @param {string} name */
   hasInput(name) {
     return this.properties.has(name);
   }
 
+  /** @param {string} name */
   hasOutput(name) {
     return this.properties.has(name);
   }
 
+  /** @param {SourceFile} sourceFile */
   static all(sourceFile) {
     return sourceFile.getInterfaces().map((iface) => {
       const properties = iface.getType().getProperties()
