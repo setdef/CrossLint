@@ -53,14 +53,14 @@ module CrossLint
         ROLE = /\A[A-Za-z0-9_-]+\z/
 
         # The lists an `expects` can be, as the Angular plugin reads them.
-        EXPECTS = [[], ["spec"]].freeze # steep:ignore UnannotatedEmptyCollection
+        EXPECTS = [Array.new, %w[spec]].freeze
 
         # What the debt file and the configuration have for a line number:
         # none, since a configuration CrossLint writes has no lines yet.
         LINE = 0
 
         # For a key that isn't there.
-        NONE = {}.freeze # steep:ignore UnannotatedEmptyCollection
+        NONE = Hash.new.freeze
 
         def initialize(text, file: SETTINGS_FILE)
           @text = text

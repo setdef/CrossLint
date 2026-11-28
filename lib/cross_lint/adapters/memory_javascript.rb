@@ -6,7 +6,7 @@ module CrossLint
   module Adapters
     class MemoryJavaScript
       # What glob finds for a pattern the port holds no files for.
-      NONE = [].freeze # steep:ignore UnannotatedEmptyCollection
+      NONE = Array.new.freeze
 
       def initialize(expressions = {}, globs: nil)
         @expressions = expressions
