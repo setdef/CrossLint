@@ -211,6 +211,13 @@ class GitSharedPluginsTest < Minitest::Test
     exec("git", *ARGV)
   RUBY
 
+  # A fake git that hangs starts Ruby twice, and on a slow machine (a
+  # macOS build machine took 0.5 to 1.8 seconds to write its pid file)
+  # that can pass the time limit before it has started the child the test
+  # looks for. A limit that fires first leaves no pid file, and the test
+  # proves nothing about the child.
+  HANGS_LIMIT = 5
+
   HANGS = <<~RUBY
     child = Process.spawn(RbConfig.ruby, "-e", "sleep 30")
     File.write(File.join(__dir__, "child.pid"), child.to_s)
@@ -486,21 +493,21 @@ class GitSharedPluginsTest < Minitest::Test
   end
 
   def test_ends_git_and_everything_it_started_at_the_time_limit
-    fetching = port(git: fake("hangs.rb", HANGS), time_limit: 1)
+    fetching = port(git: fake("hangs.rb", HANGS), time_limit: HANGS_LIMIT)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     error = assert_raises(Core::FetchError) { fetching.fetch(repository_url, "v1.0.0") }
 
-    assert_equal "took more than 1 seconds, so CrossLint ended git and everything it started", error.message
-    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 10
+    assert_equal "took more than #{HANGS_LIMIT} seconds, so CrossLint ended git and everything it started", error.message
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, HANGS_LIMIT + 10
     assert_gone File.read(File.join(@base, "fakes", "child.pid")).to_i
     assert_empty Dir.children(File.join(@base, "cache", "plugins"))
   end
 
   def test_ends_git_and_everything_it_started_at_the_time_limit_when_listing_tags
-    listing = port(git: fake("hangs.rb", HANGS), time_limit: 1)
+    listing = port(git: fake("hangs.rb", HANGS), time_limit: HANGS_LIMIT)
     error = assert_raises(Core::FetchError) { listing.tags(repository_url) }
 
-    assert_equal "took more than 1 seconds, so CrossLint ended git and everything it started", error.message
+    assert_equal "took more than #{HANGS_LIMIT} seconds, so CrossLint ended git and everything it started", error.message
     assert_gone File.read(File.join(@base, "fakes", "child.pid")).to_i
   end
 
