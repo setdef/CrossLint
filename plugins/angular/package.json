@@ -17,6 +17,7 @@
     "typecheck": "tsc -p jsconfig.json --noEmit"
   },
   "devDependencies": {
+    "@types/node": "26.6.6",
     "typescript": "6.0.3"
   }
 }

@@ -54,6 +54,26 @@ def install_packages(lock, *options, tag: false)
   File.binwrite(installed, File.binread(lock))
 end
 
+# The type check of each built-in plugin's JavaScript: tsc, with the
+# plugin's jsconfig.json, over the plugin's own files. tsc and the types
+# it needs (typescript and @types/node, dev dependencies) install with npm
+# ci from the plugin's lockfile into a temporary folder, so the plugin's
+# node_modules keeps the packages the app carries and nothing more.
+# tsc finds the plugin's packages beside its files, and the dev
+# dependencies' types through --typeRoots.
+desc "Check the JavaScript of each built-in plugin in strict mode, with tsc"
+task typecheck: :packages do
+  Dir.glob("plugins/*/jsconfig.json").each do |config|
+    plugin = File.dirname(File.expand_path(config))
+    Dir.mktmpdir do |tools|
+      FileUtils.cp(%w[package.json package-lock.json].map { |name| File.join(plugin, name) }, tools)
+      sh "npm", "ci", "--no-audit", "--no-fund", chdir: tools
+      sh "node", File.join("node_modules", "typescript", "bin", "tsc"), "-p", File.join(plugin, "jsconfig.json"), "--noEmit",
+        "--typeRoots", File.join(tools, "node_modules", "@types"), chdir: tools
+    end
+  end
+end
+
 # The same tests under RBS's runtime type checker, which raises at every
 # call into CrossLint whose arguments, block, or result differ from
 # sig/.
@@ -137,7 +157,7 @@ end
 # checker (test:rbs), since a call that breaks sig/ is otherwise found
 # only after the push.
 desc "Run every check CI's Linux job runs"
-task check: ["usage:lint", "usage:reference", :doctest, :crosslint, :rubocop, "rbs:comments", "rbs:validate", :rubycritic, :reuse, :steep, :test, "test:rbs"]
+task check: ["usage:lint", "usage:reference", :doctest, :crosslint, :rubocop, :typecheck, "rbs:comments", "rbs:validate", :rubycritic, :reuse, :steep, :test, "test:rbs"]
 
 desc "Run every check, before a push"
 task gate: :check
