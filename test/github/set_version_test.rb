@@ -34,6 +34,12 @@ class SetVersionTest < Minitest::Test
       files
   end
 
+  def test_leaves_no_file_behind
+    run_script("0.5.0")
+
+    assert_equal [".github/scripts/set-version.sh", "Gemfile.lock", "crosslint.usage.kdl", "docs/reference/cli.md"], paths
+  end
+
   def test_writes_a_version_from_1_0_0_on
     status, = run_script("1.0.0")
 
@@ -72,6 +78,7 @@ class SetVersionTest < Minitest::Test
     status, _, err = run_script("0.5.0")
 
     assert_equal [1, "set-version.sh: crosslint.usage.kdl has no single line that gives the version\n"], [status.exitstatus, err]
+    assert_equal [LOCK, REFERENCE], files.drop(1)
   end
 
   private
@@ -81,6 +88,8 @@ class SetVersionTest < Minitest::Test
   end
 
   def files = ["crosslint.usage.kdl", "Gemfile.lock", "docs/reference/cli.md"].map { |path| File.binread(File.join(@root, path)) }
+
+  def paths = Dir.glob("**/*", File::FNM_DOTMATCH, base: @root).select { |path| File.file?(File.join(@root, path)) }.sort
 
   def run_script(version)
     out, err, status = Open3.capture3("bash", File.join(@root, ".github/scripts/set-version.sh"), version)
