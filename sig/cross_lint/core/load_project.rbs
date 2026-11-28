@@ -194,6 +194,10 @@ module CrossLint
       # Checks a policy's artifact, condition, and rules.
       def check_policy: (Plugin plugin, Policy policy, Array[Plugin] plugins) -> void
 
+      # Checks that no rule of the policy repeats an earlier rule's name and
+      # arguments, since both would report each violation with one identity.
+      def check_repeats: (String file, Policy policy) -> void
+
       # Whether a helper declares the plugin's artifacts, in Ruby or by a
       # program, from its settings.
       def declared_by_helper?: (Manifest manifest) -> bool

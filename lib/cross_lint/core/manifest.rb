@@ -35,7 +35,9 @@ module CrossLint
     class AppliesTo < Data.define(:artifact, :line); end
 
     class PolicyRule < Data.define(:name, :arguments, :severity, :line)
-      def explanation = name + arguments.map { |argument, value| " #{argument}=#{value.to_s.dump}" }.join
+      def explanation = name + written_arguments
+
+      def written_arguments = arguments.map { |argument, value| " #{argument}=#{value.to_s.dump}" }.join
     end
 
     class Policy < Data.define(:name, :applies_to, :condition, :rules, :line)

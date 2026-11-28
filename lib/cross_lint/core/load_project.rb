@@ -417,8 +417,21 @@ module CrossLint
         end
       end
 
+      # A repeated rule would report each violation twice, under one
+      # identity, which one debt entry excuses.
+      def check_repeats(file, policy)
+        policy.rules.each_with_index do |rule, index|
+          first = policy.rules.take(index).find { |other| other.name == rule.name && other.arguments == rule.arguments }
+          next unless first
+
+          raise Mistake.new("rule #{rule.name.dump}#{rule.written_arguments} is declared twice; the first is on line #{first.line}",
+            file:, line: rule.line)
+        end
+      end
+
       def check_policy(plugin, policy, plugins)
         file = plugin.manifest.file
+        check_repeats(file, policy)
         applies_to = policy.applies_to
         unless applies_to
           policy.rules.each { |rule| check_rule(plugin, nil, rule) }

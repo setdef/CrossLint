@@ -132,6 +132,10 @@ module CrossLint
       # The rule as the debug output says it, written as on its rule
       # line: `piece-exists piece="test"`.
       def explanation: () -> String
+
+      # The rule's arguments as its rule line writes them, each after a
+      # space: ` piece="test"`, or an empty string for none.
+      def written_arguments: () -> String
     end
 
     # A policy: when rules apply, to which artifact, and under what

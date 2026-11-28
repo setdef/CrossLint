@@ -540,6 +540,32 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
     assert_mistake "rules/tests/plugin.kdl", 9, %(policy "has-test" is declared twice; the first is on line 5), manifest:
   end
 
+  def test_stops_at_a_rule_repeated_in_a_policy_with_the_same_arguments_whatever_its_severity
+    repeat = PolicyRule.new(name: "piece-exists", arguments: { "piece" => "test" }, severity: :warning, line: 9)
+    message = %(rule "piece-exists" piece="test" is declared twice; the first is on line 7)
+
+    assert_mistake "rules/tests/plugin.kdl", 9, message, manifest: tests_manifest(policies: [policy(rules: [policy_rule, repeat])])
+    assert_mistake "rules/tests/plugin.kdl", 9, message, manifest: tests_manifest(policies: [policy(rules: [policy_rule, policy_rule("piece-absent"), repeat])])
+  end
+
+  def test_stops_at_a_rule_a_helper_runs_repeated_in_a_policy
+    rules = [RuleDeclaration.new(name: "names-class", ruby: "a.rb", line: 2)]
+    repeat = PolicyRule.new(name: "names-class", arguments: {}, severity: nil, line: 9)
+
+    assert_mistake "rules/tests/plugin.kdl", 9, %(rule "names-class" is declared twice; the first is on line 7),
+      manifest: tests_manifest(rules:, policies: [policy(rules: [policy_rule("names-class"), repeat])])
+  end
+
+  def test_reads_a_rule_that_another_policy_or_another_piece_or_another_rule_makes_different
+    two_pieces = artifact(pieces: [piece("test", line: 3), piece("stub", line: 4)])
+    manifest = tests_manifest(artifacts: [two_pieces], policies: [
+      policy(rules: [policy_rule, policy_rule(arguments: { "piece" => "stub" }), policy_rule("piece-absent")]),
+      policy(rules: [policy_rule], line: 12).with(name: "has-stub"),
+])
+
+    assert_equal [3, 1], load_project(manifests: { "#{APP}/rules/tests" => manifest }).plugins.first.manifest.policies.map { |each| each.rules.size }
+  end
+
   def test_stops_at_a_rule_or_helper_declared_twice
     rules = [RuleDeclaration.new(name: "names-class", ruby: "a.rb", line: 2), RuleDeclaration.new(name: "names-class", ruby: "b.rb", line: 3)]
     helpers = [

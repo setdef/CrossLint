@@ -191,7 +191,7 @@ Some differences have no other way to write them, so CrossLint reads them as Rub
 | --- | --- |
 | `applies-to ROLE` | The role the policy covers: one this plugin declares, or another listed plugin's as `PLUGIN/ROLE`. At most once. Without it, the policy covers each of its plugin's artifacts that has every piece its `when` and its rules name; a policy that would then cover none stops CrossLint with exit status 2, unless the plugin declares its artifacts with a helper. |
 | `when CONDITION` | Apply the policy only to artifacts the condition holds for. Optional; without it, the policy applies to every artifact of the role in `applies-to`. |
-| `rule RULE ...` | A rule the policy runs on each artifact it applies to, with the rule's arguments as properties. At least one. |
+| `rule RULE ...` | A rule the policy runs on each artifact it applies to, with the rule's arguments as properties. At least one. A policy that has the same rule with the same arguments twice stops CrossLint with exit status 2, since each violation would be reported twice, with one identity. |
 
 A `rule` line also takes `severity="error"` or `severity="warning"`, which overrides the rule's default severity for this policy. The project's configuration can override it again.
 
