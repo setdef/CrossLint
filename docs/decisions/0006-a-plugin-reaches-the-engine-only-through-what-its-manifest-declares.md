@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-27
 deciders: setdef's maintainer chose that a plugin adds commands under the plugin's name, in #20; the agent acting as CrossLint's architect chose the rest of the surface, within ADR 0005
 ---
