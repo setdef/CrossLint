@@ -423,7 +423,10 @@ class CLITest < Minitest::Test
     assert_equal [out, "", 0], helping("help", app: app(broken: mistake))
     outside = run_cli("--help", spec: shipped_spec, app: app(debt: true))
 
-    assert_equal [0, true], [outside[2], outside[0].include?("Plugin commands:\n  Not shown, because CrossLint couldn't read the project's plugins: no .config/crosslint/config.kdl\n  in ")]
+    unwrapped = outside[0].split.join(" ")
+
+    assert_equal 0, outside[2]
+    assert_includes unwrapped, "Plugin commands: Not shown, because CrossLint couldn't read the project's plugins: no .config/crosslint/config.kdl in #{Dir.pwd.split.join(' ')} or any folder above it;"
   end
 
   def test_the_program_help_names_a_shared_plugin_not_fetched_yet
