@@ -276,7 +276,7 @@ crosslint VERSION
 
 With [mise](https://mise.jdx.dev/), `mise use 'github:setdef/CrossLint[bin_path=.]'` installs the latest release and puts that folder on the `PATH`.
 
-To check that this repository's release workflow built a file, run `gh attestation verify` from the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) on the archive or on `SHA256SUMS`. It looks up the file's build provenance attestation and fails when none is signed by a workflow of `setdef/CrossLint`:
+To check that this repository's CI workflow built a file, run `gh attestation verify` from the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) on the archive or on `SHA256SUMS`. It looks up the file's build provenance attestation and fails when none is signed by a workflow of `setdef/CrossLint`:
 
 <!--
 SPDX-SnippetBegin
