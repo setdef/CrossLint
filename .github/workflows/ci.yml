@@ -47,7 +47,7 @@
 # push made with a run's token starts none. A run that stops says why, in
 # the Release job; what each message means is in Cutter's reference, under
 # "Why a run stops". A run started by hand on a tag builds and checks it,
-# and releases nothing: only a tag's push releases.
+# and releases and signs nothing: only a tag's push releases.
 
 name: CI
 
@@ -318,8 +318,8 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
 
   # Joins the archives that passed their smoke tests into the one artifact
-  # Cutter publishes, release. On a tag, it also signs a build provenance
-  # attestation for each archive and for SHA256SUMS, so that `gh
+  # Cutter publishes, release. On a tag's push, it also signs a build
+  # provenance attestation for each archive and for SHA256SUMS, so that `gh
   # attestation verify` can check a download against this repository.
   # Cutter writes the SHA256SUMS it publishes, one line for each file,
   # sorted by name, as `sha256sum` writes it; the one this job writes has
@@ -353,7 +353,7 @@ jobs:
           sha256sum --check SHA256SUMS
 
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' && github.event_name == 'push'
         with:
           subject-path: archives/*
 
