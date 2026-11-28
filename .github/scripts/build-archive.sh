@@ -7,12 +7,14 @@
 # PLATFORM is macos-aarch64, linux-x86_64, or windows-x86_64. Run it from a
 # fresh checkout, with the Ruby and tools mise.toml pins on PATH: Fledge
 # packs the whole project folder, so a folder that ran the tests would
-# carry coverage/ into the archive. The script refuses to build when
-# `git status --porcelain --ignored` prints anything, and prints it. The
-# bundle goes outside the checkout for the same reason, unless BUNDLE_PATH
-# says where. After that check, rake build installs the packages each
-# built-in plugin runs with (rake packages), which the app then carries,
-# and lists them in the archive's notices and SBOM.
+# carry coverage/ into the archive. The script refuses to build when the
+# folder holds a file Git doesn't track, ignored or not, and lists them.
+# The bundle goes outside the checkout for the same reason, unless
+# BUNDLE_PATH says where. A tracked file may be changed, as set-version.sh
+# changes the files that hold the version in a tag's run. After that
+# check, rake build installs the packages each built-in plugin runs with
+# (rake packages), which the app then carries, and lists them in the
+# archive's notices and SBOM.
 
 set -eu
 
@@ -28,9 +30,9 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 version=$("$root/.github/scripts/spec-version.sh")
 cd "$root"
 
-found=$(git status --porcelain --ignored)
+found=$(git ls-files --others --directory)
 if [ -n "$found" ]; then
-  echo "build-archive.sh: $root is not a fresh checkout; git status --porcelain --ignored lists:" >&2
+  echo "build-archive.sh: $root is not a fresh checkout; it holds files Git doesn't track:" >&2
   printf '%s\n' "$found" >&2
   exit 1
 fi
