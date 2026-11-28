@@ -7,7 +7,7 @@ If you get stuck, [post on the forum](https://forum.setdef.com/c/crosslint) with
 ## What you need
 
 - **Git, and a shell such as bash or zsh.** On Windows, use Git Bash, which comes with Git for Windows.
-- **CrossLint on your `PATH`,** from [the README's installation steps](../README.md#installation). Check that the shell finds it:
+- **CrossLint on your `PATH`,** from [the README's installation steps](../README.md#installation). Check that the shell finds it, and that it prints `crosslint` and the version you installed:
 
   <!--
   SPDX-SnippetBegin
@@ -16,7 +16,7 @@ If you get stuck, [post on the forum](https://forum.setdef.com/c/crosslint) with
   -->
   ```console
   $ crosslint --version
-  crosslint 0.4.0
+  crosslint VERSION
   ```
   <!-- SPDX-SnippetEnd -->
 

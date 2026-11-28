@@ -247,7 +247,7 @@ CrossLint 1.0.0 carries Ruby 4.1.0-preview1, and a `(crosslint)"ruby"` helper ru
 
 ## Installation
 
-Download the archive for your computer from [the releases page](https://github.com/setdef/CrossLint/releases), with the release's `SHA256SUMS` file, and check the archive against it. On macOS:
+Download the archive for your computer from [the releases page](https://github.com/setdef/CrossLint/releases), with the release's `SHA256SUMS` file, and check the archive against it. Each archive is named `crosslint-VERSION-PLATFORM.tar.gz` (`.zip` on Windows), where `VERSION` is the release's version and `PLATFORM` is `macos-aarch64`, `linux-x86_64`, or `windows-x86_64`. On macOS:
 
 <!--
 SPDX-SnippetBegin
@@ -256,12 +256,12 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```console
 $ shasum -a 256 --ignore-missing -c SHA256SUMS
-crosslint-0.4.0-macos-aarch64.tar.gz: OK
-$ tar -xzf crosslint-0.4.0-macos-aarch64.tar.gz
+crosslint-VERSION-macos-aarch64.tar.gz: OK
+$ tar -xzf crosslint-*-macos-aarch64.tar.gz
 ```
 <!-- SPDX-SnippetEnd -->
 
-The archive unpacks to one folder, with `crosslint` at its top. Keep the folder whole, anywhere you like, since `crosslint` runs on the Ruby inside it, and put the folder on your `PATH`. The archive contains everything CrossLint needs, so you install no Ruby or other runtime. CrossLint sends no usage data anywhere. Check that your shell finds it:
+The archive unpacks to one folder, with `crosslint` at its top. Keep the folder whole, anywhere you like, since `crosslint` runs on the Ruby inside it, and put the folder on your `PATH`. The archive contains everything CrossLint needs, so you install no Ruby or other runtime. CrossLint sends no usage data anywhere. Check that your shell finds it, and that it prints the version you downloaded:
 
 <!--
 SPDX-SnippetBegin
@@ -270,7 +270,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```console
 $ crosslint --version
-crosslint 0.4.0
+crosslint VERSION
 ```
 <!-- SPDX-SnippetEnd -->
 
