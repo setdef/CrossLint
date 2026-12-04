@@ -99,7 +99,7 @@ module CrossLint
         File.join(@cache || @cache_folder.path, "plugins")
       rescue ArgumentError => error
         raise Core::FetchError, "CrossLint keeps what it fetches in a cache folder, and found no home folder for it (#{error.message}); " \
-          "set XDG_CACHE_HOME"
+          "set #{@cache_folder.variable}"
       end
 
       # Fetches into a folder of its own and renames it to `entry`, so that

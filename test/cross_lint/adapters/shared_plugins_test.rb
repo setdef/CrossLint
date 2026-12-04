@@ -682,11 +682,14 @@ class GitSharedPluginsTest < Minitest::Test
     assert_equal File.join(Dir.home, ".cache", "crosslint", "plugins"), File.dirname(elsewhere.folder("https://example.com/OWNER/signatures", "v1.0.0"), 2)
   end
 
-  def test_says_to_set_xdg_cache_home_when_there_is_no_home_folder
-    nothing = Adapters::GitSharedPlugins.new(err: @err, env: {}, windows: false, home: -> { raise ArgumentError, "couldn't find HOME" })
-    error = assert_raises(Core::FetchError) { nothing.fetch("https://example.com/OWNER/signatures", "v1.0.0") }
+  def test_says_to_set_the_variable_this_system_reads_when_there_is_no_home_folder
+    messages = [false, true].map do |windows|
+      nothing = Adapters::GitSharedPlugins.new(err: @err, env: {}, windows:, home: -> { raise ArgumentError, "couldn't find HOME" })
+      assert_raises(Core::FetchError) { nothing.fetch("https://example.com/OWNER/signatures", "v1.0.0") }.message
+    end
+    stem = "CrossLint keeps what it fetches in a cache folder, and found no home folder for it (couldn't find HOME); set"
 
-    assert_equal "CrossLint keeps what it fetches in a cache folder, and found no home folder for it (couldn't find HOME); set XDG_CACHE_HOME", error.message
+    assert_equal ["#{stem} XDG_CACHE_HOME", "#{stem} LOCALAPPDATA"], messages
   end
 
   def test_gives_no_folder_for_a_plugin_when_there_is_no_home_folder_for_the_cache_and_when_the_url_names_no_plugin

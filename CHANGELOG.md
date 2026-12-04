@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Windows, when CrossLint finds no home folder to keep its cache in, the message tells you to set `LOCALAPPDATA`, the variable CrossLint reads there. Before, it told you to set `XDG_CACHE_HOME`, which CrossLint doesn't read on Windows.
 - Ctrl-C or SIGTERM during `crosslint init --from-ng-nudge`, or a debt file that can't be moved, such as one another program has open on Windows, leaves the project as it was, or moved whole when the debt file had already moved. Before, CrossLint could stop with its configuration written and ng-nudge's debt file where it was, or, on Windows, with the debt file in both places.
 
 ## [0.4.2] - 2026-12-04
