@@ -85,6 +85,14 @@ class CommandLineTest < Minitest::Test
     assert_equal [:version, "run"], action_and_command("run", "-V")
   end
 
+  def test_takes_the_version_flag_the_spec_declares_in_place_of_its_own
+    spec = CrossLint::UsageSpec.new(%(name "T"\nbin "t"\nversion "1"\nabout "a"\nflag "-V --version" global=#true help="Say which t this is"\n))
+
+    assert_equal %i[version version], [read("--version", spec:).action, read("-V", spec:).action]
+    assert_equal %w[version help], CrossLint::CommandLine.new(spec, []).known_flags.map(&:long)
+    assert_equal ["Say which t this is", "Print help"], CrossLint::CommandLine.global_flags(spec).map(&:help)
+  end
+
   def test_help_and_version_are_no_flags_of_their_own
     assert_equal({ "color" => "auto" }, read("--help").flags)
     assert_equal({ "color" => "auto" }, read("-V").flags)

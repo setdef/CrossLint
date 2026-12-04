@@ -75,7 +75,7 @@ module CrossLint
       [nearest(word, commands), nearest(word, others), flag].compact.uniq
     end
 
-    private def flag_names = (@spec.global_flags + [CommandLine::HELP, CommandLine::VERSION]).map(&:long)
+    private def flag_names = CommandLine.global_flags(@spec).map(&:long)
 
     private def commands = @spec.commands.map(&:name)
 

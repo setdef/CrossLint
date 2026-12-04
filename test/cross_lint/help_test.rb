@@ -255,6 +255,15 @@ class HelpTest < Minitest::Test
     HELP
   end
 
+  def test_shows_the_version_flag_the_spec_declares_in_place_of_its_own
+    spec = CrossLint::UsageSpec.new(%(name "T"\nbin "t"\nversion "1"\nabout "a"\nflag "-V --version" global=#true help="Say which t this is"\n))
+
+    flags = "  -V, --version  Say which t this is\n  -h, --help     Print help\n"
+
+    assert_equal "Flags:\n#{flags}", CrossLint::Help.new(spec).render[/^Flags:\n.*/m]
+    assert_equal "Global flags:\n#{flags}", CrossLint::Help.new(spec).plugin("debt", [])[/^Global flags:\n.*/m]
+  end
+
   def test_wraps_a_line_wider_than_100_columns_between_words
     exactly = "#{'a' * 98} b"
     spec = CrossLint::UsageSpec.new(<<~KDL)

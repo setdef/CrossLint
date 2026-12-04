@@ -65,9 +65,6 @@ module CrossLint
     # The sections of `command`'s help, nil for one it doesn't have.
     def command_sections: (UsageSpec::Command command) -> Array[String?]
 
-    # --help and --version, which every program has.
-    def extra_flags: () -> Array[UsageSpec::Flag]
-
     # A row for each of `flags`: its names, and the lines that describe
     # it.
     def flag_rows: (Array[_Flag] flags) -> Array[[String, Array[String]]]

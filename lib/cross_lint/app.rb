@@ -37,7 +37,7 @@ module CrossLint
     # How each global flag of `spec`, with --help and --version, is
     # written on a command line, which no flag of a plugin's command takes.
     def self.global_flag_names(spec)
-      (spec.global_flags + [CommandLine::HELP, CommandLine::VERSION]).flat_map { |flag| ["--#{flag.long}", ("-#{flag.short}" if flag.short)].compact }.uniq
+      CommandLine.global_flags(spec).flat_map { |flag| ["--#{flag.long}", ("-#{flag.short}" if flag.short)].compact }.uniq
     end
 
     def load_project(start) = loader.call(start)

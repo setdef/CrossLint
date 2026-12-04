@@ -11,6 +11,10 @@ module CrossLint
     VERSION = UsageSpec::Flag.new(short: "V", long: "version", value: nil, help: "Print version", long_help: nil,
       choices: nil, default: nil, global: true)
 
+    def self.built_in_flags(spec) = [HELP, VERSION].reject { |flag| spec.flags.any? { |declared| declared.long == flag.long } }
+
+    def self.global_flags(spec) = spec.global_flags + built_in_flags(spec)
+
     # Quoting keeps every message ASCII.
     def self.shown(word) = word.match?(/\A[!-~]+\z/) ? word : word.dump
 
@@ -52,7 +56,7 @@ module CrossLint
 
     def given?(long) = @given.include?(long)
 
-    def known_flags = base_flags + declared_flags + [HELP, VERSION]
+    def known_flags = base_flags + declared_flags + built_in_flags
 
     # Whether --help or -h is a flag of the line, not an argument after --.
     private def helping?(argv) = argv.take_while { |word| word != "--" }.any? { |word| ["--help", "-h"].include?(word) }
@@ -66,7 +70,9 @@ module CrossLint
 
     # The flag a block finds, among the spec's flags first, so the project
     # is read for a plugin's flags only when a flag isn't one of them.
-    private def find_flag(&matches) = (base_flags + [HELP, VERSION]).find(&matches) || declared_flags.find(&matches)
+    private def find_flag(&matches) = (base_flags + built_in_flags).find(&matches) || declared_flags.find(&matches)
+
+    private def built_in_flags = self.class.built_in_flags(@spec)
 
     # The flags that the plugin's command, named by the first two words,
     # declares, once both are read, which the project's plugins say. Only the
@@ -127,8 +133,8 @@ module CrossLint
     end
 
     private def set(flag, value)
-      return @action = :help if flag == HELP
-      return @action = :version if flag == VERSION
+      return @action = :help if flag.long == HELP.long
+      return @action = :version if flag.long == VERSION.long
 
       if flag.value
         @flags[flag.long] = flag_value(flag, value)

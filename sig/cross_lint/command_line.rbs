@@ -13,13 +13,21 @@ module CrossLint
     class Error < StandardError
     end
 
-    # The --help flag, which usage adds to every program and the spec
-    # doesn't list.
+    # The --help flag, which usage adds to every program, for a spec that
+    # declares no flag of that name.
     HELP: UsageSpec::Flag
 
-    # The --version flag, which usage adds to every program and the spec
-    # doesn't list.
+    # The --version flag, which usage adds to every program, for a spec
+    # that declares no flag of that name.
     VERSION: UsageSpec::Flag
+
+    # HELP and VERSION, but for each one that `spec` declares a flag of
+    # the same long name in place of, with help of its own.
+    def self.built_in_flags: (UsageSpec spec) -> Array[UsageSpec::Flag]
+
+    # The global flags of `spec`, then --help and --version where `spec`
+    # declares neither.
+    def self.global_flags: (UsageSpec spec) -> Array[UsageSpec::Flag]
 
     # What the person asked for: :help, :version, or :run.
     attr_reader action: :help | :version | :run
@@ -89,6 +97,9 @@ module CrossLint
     # The flag a block finds among the spec's flags, and only when none is
     # there, among those a plugin's command declares.
     def find_flag: () { (_Flag) -> boolish } -> _Flag?
+
+    # --help and --version, for each that the spec doesn't declare.
+    def built_in_flags: () -> Array[UsageSpec::Flag]
 
     # The flags that the plugin's command, named by the first two words,
     # declares, once both are read; none before.

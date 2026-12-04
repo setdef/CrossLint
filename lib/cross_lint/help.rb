@@ -23,7 +23,7 @@ module CrossLint
         block("The commands of the #{name} plugin"),
         "Usage: #{@spec.bin} #{name} COMMAND [FLAGS]\n",
         section("Commands", commands.map { |command| [command.name, [command.help]] }),
-        section("Global flags", flag_rows(@spec.global_flags + extra_flags)),
+        section("Global flags", flag_rows(CommandLine.global_flags(@spec))),
       ].join("\n")
     end
 
@@ -32,7 +32,7 @@ module CrossLint
         block(command.help),
         "Usage: #{@spec.bin} #{name} #{command.name} [FLAGS]\n",
         section("Flags", flag_rows(command.flags)),
-        section("Global flags", flag_rows(@spec.global_flags + extra_flags)),
+        section("Global flags", flag_rows(CommandLine.global_flags(@spec))),
       ].compact.join("\n")
     end
 
@@ -52,7 +52,7 @@ module CrossLint
         "Usage: #{@spec.bin} [FLAGS] [SUBCOMMAND]\n",
         section("Commands", @spec.commands.map { |command| [command.name, [command.help]] }),
         plugin_commands,
-        section("Flags", flag_rows(@spec.flags + extra_flags)),
+        section("Flags", flag_rows(@spec.flags + CommandLine.built_in_flags(@spec))),
         examples(@spec.examples),
         exit_codes,
         after && block(after),
@@ -75,13 +75,11 @@ module CrossLint
         "Usage: #{[@spec.bin, command.name, '[FLAGS]', *command.arguments.map { |argument| "[#{argument.name}]" }].join(' ')}\n",
         section("Arguments", command.arguments.map { |argument| ["[#{argument.name}]", [argument.help]] }),
         section("Flags", flag_rows(command.flags)),
-        section("Global flags", flag_rows(@spec.global_flags + extra_flags)),
+        section("Global flags", flag_rows(CommandLine.global_flags(@spec))),
         examples(command.examples),
         exit_codes,
       ]
     end
-
-    private def extra_flags = [CommandLine::HELP, CommandLine::VERSION]
 
     private def flag_rows(flags)
       flags.map do |flag|
