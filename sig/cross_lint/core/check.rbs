@@ -97,36 +97,6 @@ module CrossLint
       @helpers: _Helpers
 
       @debug: _DebugOutput?
-
-      # The violations of every plugin that didn't stop, and each fault
-      # that stopped one, with Ruby rules calling `helpers` and seeing
-      # `files`, frozen, as the project's files.
-      def run_plugins: (Project project, Array[[Plugin, Policy]] policies, FoundArtifacts found,
-                        _RunningHelpers helpers, Array[String] files) -> [Array[Violation], Array[Fault]]
-
-      # Each policy the configuration doesn't disable, with its plugin.
-      # Says under "policy" on the debug output each one it disables, with
-      # the line that does.
-      def enabled_policies: (Project project) -> Array[[Plugin, Policy]]
-
-      # Each rule an enabled policy runs that is no built-in rule, loaded, by
-      # its plugin's and its name: a Ruby rule, seeing `files` as the
-      # project's files and reading them with `read`, or a rule a helper
-      # runs. And the fault of each plugin that stopped while loading.
-      def load_rules: (Array[[Plugin, Policy]] policies, _RunningHelpers helpers, Array[String] files, ^(String path) -> String read) -> [Hash[[String, String], RubyRule | HelperRule], Array[Fault]]
-
-      # What `plugin`'s helper `name` answers `input` with. Raises
-      # PluginError when the plugin declares no such helper.
-      def call_helper: (_RunningHelpers helpers, Plugin plugin, String name, untyped input) -> untyped
-
-      # The kinds of artifact an enabled policy applies to, as plugin and
-      # artifact names, in the order the plugins declare them.
-      def checked_kinds: (Project project, Array[[Plugin, Policy]] policies) -> Array[[String, String]]
-
-      # What each step of each plugin that didn't stop at a fault does with
-      # every violation.
-      def run_steps: (Project project, Array[Violation] violations, Array[Fault] faults, [String, String]? command,
-                       Hash[String, String | true] flags) -> StepResults
     end
   end
 end

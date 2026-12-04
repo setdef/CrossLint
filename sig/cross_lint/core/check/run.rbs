@@ -1,0 +1,72 @@
+module CrossLint
+  module Core
+    class Check
+      # One check of one project, from its listed files to its result:
+      # finds the artifacts, loads and runs the rules of the enabled
+      # policies, runs the steps, and reports. A plugin stops at its first
+      # fault, whether finding its artifacts, loading its rules, or running
+      # them, and every later part of the check leaves it out.
+      class Run
+        # A check of `project`, shown as `output` shows it, through the
+        # ports Check was given.
+        def initialize: (project: Project, output: Output, project_files: _ProjectFiles, crosslint_ruby: _CrossLintRuby, helpers: _Helpers,
+                         steps: Hash[String, _Step], ?debug: _DebugOutput?) -> void
+
+        # The check's result, as Check#call gives it for `command`, `flags`,
+        # and `started`.
+        def call: (command: [String, String]?, flags: Hash[String, String | true], started: (^(Array[[String, Integer]] kinds) -> void)?) -> CheckResult
+
+        private
+
+        @project: Project
+
+        @output: Output
+
+        @project_files: _ProjectFiles
+
+        @crosslint_ruby: _CrossLintRuby
+
+        @helpers: _Helpers
+
+        @steps: Hash[String, _Step]
+
+        @debug: _DebugOutput?
+
+        @faults: Array[Fault]
+
+        # Whether `plugin` has stopped at no fault yet.
+        def running?: (Plugin plugin) -> bool
+
+        # The project's plugins that have stopped at no fault yet.
+        def running_plugins: () -> Array[Plugin]
+
+        # Each policy the configuration doesn't disable, with its plugin.
+        # Says under "policy" on the debug output each one it disables, with
+        # the line that does.
+        def enabled_policies: () -> Array[[Plugin, Policy]]
+
+        # The project's files, as the project-files port lists them. Says
+        # each, in order, under "file" on the debug output.
+        def listed_files: () -> Array[String]
+
+        # The artifacts of every plugin among `files`, and of the kinds
+        # `policies` apply to, the ones a check checks. A plugin that stops
+        # while its artifacts are found has none, and its fault is kept.
+        def find: (Array[[Plugin, Policy]] policies, Array[String] files) -> FoundArtifacts
+
+        # The kinds of artifact one of `policies` applies to, as plugin and
+        # artifact names, in the order the plugins declare them.
+        def checked_kinds: (Array[[Plugin, Policy]] policies) -> Array[[String, String]]
+
+        # The violations of the `policies` of every plugin still running,
+        # with Ruby rules calling `helpers` and seeing `files`, frozen, as the
+        # project's files. Keeps the fault of each plugin that stops.
+        def run_rules: (Array[[Plugin, Policy]] policies, FoundArtifacts found, _RunningHelpers helpers, Array[String] files) -> Array[Violation]
+
+        # What each step of each plugin still running does with every
+        # violation.
+        def run_steps: (Array[Violation] violations, [String, String]? command, Hash[String, String | true] flags) -> StepResults
+      end
+    end
+  end
+end

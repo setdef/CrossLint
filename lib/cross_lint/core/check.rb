@@ -1,16 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "artifact"
-require_relative "helper_exchange"
-require_relative "started_helpers"
-require_relative "artifact_finder"
 require_relative "check_result"
-require_relative "check/policy_run"
-require_relative "check/report"
-require_relative "found_artifacts"
-require_relative "ruby_rule"
-require_relative "helper_rule"
-require_relative "step"
+require_relative "check/run"
 
 module CrossLint
   module Core
@@ -49,110 +40,10 @@ module CrossLint
       end
 
       def call(project, warnings: nil, verbosity: nil, all: false, command: nil, flags: {}, started: nil)
-        output = Output.new(warnings: warnings || project.configuration.warnings, verbosity: verbosity || project.configuration.verbosity || :normal, all:)
-        policies = enabled_policies(project)
-        files = @project_files.files(project.root)
-        @debug&.write("file") { files.sort.join("\n") }
-        finder = ArtifactFinder.new(project_files: @project_files, root: project.root, files:, debug: @debug)
-        stopped = [] #: Array[Fault]
-        kinds = project.plugins.to_h do |plugin|
-          [plugin.name, finder.artifacts(plugin)]
-        rescue ArtifactFinder::Stopped => error
-          stopped << error.fault
-          [plugin.name, plugin.manifest.artifacts.to_h { |declaration| [declaration.name, []] }]
-        end
-        found = FoundArtifacts.new(kinds:, checked: checked_kinds(project, policies))
-        # Before any rule runs, since a rule that asks a helper to read a
-        # language's files can keep a large project silent for a while.
-        started&.call(found.counts) if output.normal?
-        running = policies.reject { |plugin, _| stopped.any? { |fault| fault.plugin == plugin.name } }
-        violations, faults = StartedHelpers.around(@helpers, project.root, project.plugins) do |helpers|
-          run_plugins(project, running, found, helpers, files.map(&:-@).freeze)
-        end
-        faults = stopped + faults
-        steps = run_steps(project, violations, faults, command, flags)
-        Report.new(project:, found:, violations:, faults:, steps:, output:, command:).result
-      end
-
-      private def enabled_policies(project)
-        project.plugins.flat_map do |plugin|
-          plugin.manifest.policies.filter_map do |policy|
-            off = project.configuration.policy_setting(plugin.name, policy.name)
-            next [plugin, policy] unless off&.off?
-
-            @debug&.write("policy") { "#{plugin.name}/#{policy.name} doesn't run, since it is off in #{off.place}" }
-            nil
-          end
-        end
-      end
-
-      private def run_plugins(project, policies, found, helpers, files)
-        read = -> (path) { @project_files.read(project.root, path) }
-        rules, faults = load_rules(policies, helpers, files, read)
-        run = PolicyRun.new(project:, found:, rules:, read:, debug: @debug)
-        stopped = faults.map(&:plugin)
-        violations = project.plugins.reject { |plugin| stopped.include?(plugin.name) }.flat_map do |plugin|
-          policies.select { |owner, _| owner == plugin }.flat_map { |_, policy| run.call(plugin, policy) }
-        rescue RubyRule::Stopped => error
-          faults << error.fault
-          []
-        end
-        [violations, faults]
-      end
-
-      # Each plugin's files run in a namespace of the plugin's own, and a
-      # plugin stops at its first fault.
-      private def load_rules(policies, helpers, files, read)
-        loaded = {} #: Hash[[String, String], RubyRule | HelperRule]
-        faults = [] #: Array[Fault]
-        policies.group_by(&:first).each do |plugin, owned|
-          namespace = Module.new
-          declarations = plugin.manifest.rules.to_h { |rule| [rule.name, rule] }
-          names = owned.flat_map { |_, policy| policy.rules.map(&:name) }.uniq.reject { |name| BuiltInRule.named(name) }
-          call = -> (name, input) { call_helper(helpers, plugin, name, input) }
-          names.each do |name|
-            declaration = declarations.fetch(name)
-            loaded[[plugin.name, name]] = if declaration.helper
-              HelperRule.new(plugin:, name:, helper: declaration.helper, call:)
-            else
-              RubyRule.load(@crosslint_ruby, plugin, declaration, namespace, call, files, read)
-            end
-          end
-        rescue RubyRule::Stopped => error
-          faults << error.fault
-        end
-        [loaded, faults]
-      end
-
-      private def call_helper(helpers, plugin, name, input)
-        unless plugin.manifest.helper?(name)
-          raise PluginError, "called helper #{name.inspect}, which plugin #{plugin.name} doesn't declare"
-        end
-
-        HelperExchange.said(@debug, "#{plugin.name}/#{name}", input) { helpers.call(plugin, name, input) }
-      end
-
-      private def checked_kinds(project, policies)
-        targets = policies.flat_map { |plugin, policy| plugin.targets(policy) }
-        kinds = project.plugins.flat_map do |plugin|
-          plugin.manifest.artifacts.map do |declaration|
-            [plugin.name, declaration.name] #: [String, String]
-          end
-        end
-        kinds.select { |kind| targets.include?(kind) }
-      end
-
-      # Each step of each plugin that didn't stop, run on every violation.
-      private def run_steps(project, violations, faults, command, flags)
-        faulted = faults.map(&:plugin)
-        owner, name = command
-        results = project.plugins.reject { |plugin| faulted.include?(plugin.name) }.flat_map do |plugin|
-          given = (name if owner == plugin.name)
-          plugin.manifest.steps.map do |declaration|
-            @steps.fetch(declaration.name).call(StepInput.new(project:, plugin:, violations:, faulted:, command: given, flags: (given ? flags : {})))
-          end
-        end
-        StepResults.new(results:)
+        configuration = project.configuration
+        output = Output.new(warnings: warnings || configuration.warnings, verbosity: verbosity || configuration.verbosity || :normal, all:)
+        Run.new(project:, output:, project_files: @project_files, crosslint_ruby: @crosslint_ruby, helpers: @helpers, steps: @steps, debug: @debug)
+          .call(command:, flags:, started:)
       end
     end
   end

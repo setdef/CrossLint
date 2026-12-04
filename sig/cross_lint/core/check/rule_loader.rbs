@@ -1,0 +1,43 @@
+module CrossLint
+  module Core
+    class Check
+      # Loads the rules a check runs, each plugin's in a module of its own:
+      # a Ruby rule through CrossLint's Ruby, or a rule a helper runs, with
+      # every helper a rule calls checked against its plugin's manifest.
+      class RuleLoader
+        # A loader of Ruby rules through `crosslint_ruby`, whose rules call
+        # the running `helpers`, see `files`, frozen, as the project's files,
+        # and read them with `read`. With `debug`, says under "helper" what
+        # each helper a rule calls gets and answers.
+        def initialize: (crosslint_ruby: _CrossLintRuby, helpers: _RunningHelpers, files: Array[String], read: ^(String path) -> String,
+                         ?debug: _DebugOutput?) -> void
+
+        # Each rule the `policies` run that is no built-in rule, loaded, by
+        # its plugin's and its name, and the fault of each plugin that
+        # stopped while loading, whose rules are left out.
+        def load: (Array[[Plugin, Policy]] policies) -> [Hash[[String, String], RubyRule | HelperRule], Array[Fault]]
+
+        private
+
+        @crosslint_ruby: _CrossLintRuby
+
+        @helpers: _RunningHelpers
+
+        @files: Array[String]
+
+        @read: ^(String path) -> String
+
+        @debug: _DebugOutput?
+
+        # The rules of `plugin` that its `policies` run, by its plugin's
+        # and its name, in a module of the plugin's own. Raises
+        # RubyRule::Stopped at the plugin's first fault.
+        def rules: (Plugin plugin, Array[Policy] policies) -> Hash[[String, String], RubyRule | HelperRule]
+
+        # What `plugin`'s helper `name` answers `input` with. Raises
+        # PluginError when the plugin declares no such helper.
+        def call_helper: (Plugin plugin, String name, untyped input) -> untyped
+      end
+    end
+  end
+end
