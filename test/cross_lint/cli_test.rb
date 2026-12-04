@@ -104,22 +104,40 @@ class CLITest < Minitest::Test
     end
   end
 
-  def test_says_at_once_that_it_is_stopping_on_ctrl_c_or_sigterm_and_exits_with_128_and_the_signals_number
+  # Windows' way.
+  def test_says_at_once_that_it_is_stopping_on_ctrl_c_or_sigterm_and_ending_by_status_exits_with_128_and_the_signals_number
     ran = %w[INT TERM].map do |name|
       err = StringIO.new
       said = nil
-      status = CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: SignaledSpec.new(name, -> { said = err.string.dup })).run
+      status = CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: SignaledSpec.new(name, -> { said = err.string.dup }),
+        ending: CrossLint::CLI::BY_STATUS).run
       [said, err.string, status]
     end
 
     assert_equal [(["crosslint: stopping on SIGINT\n"] * 2) + [130], (["crosslint: stopping on SIGTERM\n"] * 2) + [143]], ran
   end
 
+  # The way of macOS and Linux: Ruby ends a process that a SignalException
+  # reaches by the signal, and prints a trace only for an Interrupt.
+  def test_says_at_once_that_it_is_stopping_on_ctrl_c_or_sigterm_and_ending_by_signal_raises_a_plain_signal_exception_for_it
+    ran = %w[INT TERM].map do |name|
+      err = StringIO.new
+      said = nil
+      raised = assert_raises(SignalException) do
+        CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: SignaledSpec.new(name, -> { said = err.string.dup }),
+          ending: CrossLint::CLI::BY_SIGNAL).run
+      end
+      [said, err.string, raised.class, raised.signo]
+    end
+
+    assert_equal [(["crosslint: stopping on SIGINT\n"] * 2) + [SignalException, 2], (["crosslint: stopping on SIGTERM\n"] * 2) + [SignalException, 15]], ran
+  end
+
   def test_stops_on_a_signal_even_when_standard_error_takes_no_line
     err = StringIO.new
     err.define_singleton_method(:puts) { |*| raise Errno::EPIPE }
 
-    assert_equal 143, CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: SignaledSpec.new("TERM", -> {})).run
+    assert_equal 143, CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: SignaledSpec.new("TERM", -> {}), ending: CrossLint::CLI::BY_STATUS).run
   end
 
   def test_leaves_the_handling_of_ctrl_c_and_sigterm_as_it_found_it
@@ -130,9 +148,9 @@ class CLITest < Minitest::Test
     assert_equal before, handlers.call
   end
 
-  def test_exits_with_130_when_interrupted
+  def test_ending_by_status_exits_with_130_when_interrupted
     result = begin
-      run_cli(spec: BrokenSpec.new(Interrupt.new))
+      run_cli(spec: BrokenSpec.new(Interrupt.new), ending: CrossLint::CLI::BY_STATUS)
     rescue Interrupt
       "the interrupt reached the caller"
     end
@@ -1171,10 +1189,10 @@ class CLITest < Minitest::Test
     def tty? = true
   end
 
-  private def run_cli(*argv, spec: fixture_spec, env: {}, app: nil, stamp: nil)
+  private def run_cli(*argv, spec: fixture_spec, env: {}, app: nil, stamp: nil, ending: CrossLint::CLI::ENDING)
     out = StringIO.new
     err = StringIO.new
-    status = CrossLint::CLI.new(argv, out:, err:, env:, spec:, app:, stamp:).run
+    status = CrossLint::CLI.new(argv, out:, err:, env:, spec:, app:, stamp:, ending:).run
     [out.string, err.string, status]
   end
 

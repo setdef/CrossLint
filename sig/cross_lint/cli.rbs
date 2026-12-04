@@ -43,19 +43,41 @@ module CrossLint
     # Ruby raises as Interrupt, and SIGTERM.
     SIGNALS: Array[String]
 
+    # How CrossLint ends once a signal has stopped it, given what the
+    # signal raised.
+    type ending = ^(SignalException signal) -> Integer
+
+    # Ends with an exit status of 128 and the signal's number, 130 for
+    # Ctrl-C and 143 for SIGTERM: the way CrossLint ends on Windows, whose
+    # Ruby ends a process that a signal exception reaches with status 3.
+    BY_STATUS: ending
+
+    # Ends by the signal itself: raises a SignalException of the signal,
+    # which ends the process by that signal once it reaches Ruby, with no
+    # message. The way CrossLint ends on macOS and Linux, so that a shell,
+    # make, or a loop that runs it sees that it was interrupted.
+    BY_SIGNAL: ending
+
+    # How CrossLint ends on this system: BY_STATUS on Windows, BY_SIGNAL
+    # elsewhere.
+    ENDING: ending
+
     # `argv` is the command line's words, `out` and `err` standard output
     # and standard error, and `env` the environment. `spec` is the usage
     # spec, which is read from UsageSpec::PATH when it is nil; `app` is
-    # the composition root, an App when it is nil; and `stamp` is what the
+    # the composition root, an App when it is nil; `stamp` is what the
     # build recorded in this copy, which is read from Stamp::PATH when it
-    # is nil.
+    # is nil; and `ending` is how CrossLint ends once a signal has
+    # stopped it, ENDING unless given.
     def initialize: (Array[String] argv, out: _Output, err: _Output, env: _Environment,
-                     ?spec: UsageSpec?, ?app: App?, ?stamp: Stamp?) -> void
+                     ?spec: UsageSpec?, ?app: App?, ?stamp: Stamp?, ?ending: ending) -> void
 
     # Runs the command line, and returns the exit status. On Ctrl-C or
     # SIGTERM, says on `err` at once that it is stopping, ends what it
-    # started, and returns 128 and the signal's number: 130 for Ctrl-C,
-    # 143 for SIGTERM. Leaves each signal's handler as it found it.
+    # started, and then ends as `ending` does: returns 128 and the
+    # signal's number, 130 for Ctrl-C and 143 for SIGTERM, or raises a
+    # SignalException of the signal. Leaves each signal's handler as it
+    # found it.
     def run: () -> Integer
 
     private
@@ -86,6 +108,8 @@ module CrossLint
     @app: App?
 
     @stamp: Stamp?
+
+    @ending: ending
 
     # Writes the program's name and version, with the commit and platform
     # of the build, and the Ruby that runs it, and returns 0.

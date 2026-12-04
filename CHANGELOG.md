@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- On SIGTERM, CrossLint exits with status 143. Before, on macOS and Linux, it ended by the signal itself, which a shell shows as 143 too, but which a program that starts CrossLint sees as the signal, with no exit status.
+- On macOS and Linux, Ctrl-C ends CrossLint by SIGINT once it has ended its helpers, so a shell script that runs it stops too. Before, CrossLint exited with status 130, which a shell shows the same, but which told the script that CrossLint had handled the interrupt itself, so the script went on to its next command. On Windows, CrossLint exits with 130 on Ctrl-C, as before.
 - `crosslint --version` prints three lines, for a bug report: the version, with the commit the archive was built from as Semantic Versioning build metadata, as in `crosslint 0.5.0+e83c516`; the platform the archive was built for, as in `built for linux-x86_64`; and the Ruby the archive carries, as `ruby --version` prints it. A script that reads the version reads the first line. Before, it printed only `crosslint` and the version. Run from a clone of the repository, the first line has no commit, and the second says that no build stamped the copy.
 
 ### Fixed

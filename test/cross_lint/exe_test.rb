@@ -144,29 +144,33 @@ class ExeTest < Minitest::Test
   CTRL_C_ON = 'require "cross_lint/adapters/kernel32"; ' \
     'CrossLint::Adapters::Kernel32.new.call("SetConsoleCtrlHandler", %i[pointer int], :int, nil, 0); load ARGV.shift'
 
-  # How the tests start crosslint so that they can signal it, and each
-  # signal this system can send it, by name, with how to send it. Ruby on
-  # Windows sends no SIGTERM (Process.kill raises EINVAL), and Ctrl-C
-  # reaches only the process group it is sent to there once the group
-  # handles Ctrl-C again; Process.kill(:INT) sends Ctrl-Break, which
-  # Windows ends a process on outright.
+  # How the tests start crosslint so that they can signal it, each signal
+  # this system can send it, by name, with how to send it, and the number
+  # of the signal that the way crosslint ended gives. Ruby on Windows
+  # sends no SIGTERM (Process.kill raises EINVAL), and Ctrl-C reaches only
+  # the process group it is sent to there once the group handles Ctrl-C
+  # again; Process.kill(:INT) sends Ctrl-Break, which Windows ends a
+  # process on outright. On Windows, crosslint exits with 128 and the
+  # signal's number; elsewhere, the signal ends it.
   SIGNALING = {
     true => {
       command: [RbConfig.ruby, "-I", File.join(ROOT, "lib"), "-e", CTRL_C_ON, EXE],
       spawn: { new_pgroup: true },
       signals: { "INT" => -> (pid) { CrossLint::Adapters::Kernel32.new.call("GenerateConsoleCtrlEvent", %i[int int], :int, 0, pid) } },
+      ended_on: -> (status) { status.exitstatus - 128 },
     },
     false => {
       command: [RbConfig.ruby, EXE],
       spawn: {},
       signals: { "INT" => -> (pid) { Process.kill(:INT, pid) }, "TERM" => -> (pid) { Process.kill(:TERM, pid) } },
+      ended_on: lambda(&:termsig),
     },
   }.fetch(CrossLint::Adapters::ProcessHelpers::WINDOWS)
 
   # The longest the test waits for an event, in seconds.
   EVENT_LIMIT = 30
 
-  def test_says_at_once_that_it_is_stopping_ends_every_helper_and_exits_with_128_and_the_signals_number
+  def test_says_at_once_that_it_is_stopping_ends_every_helper_and_ends_as_this_system_ends_on_the_signal
     SIGNALING.fetch(:signals).each do |name, send|
       Dir.mktmpdir("crosslint") do |project|
         HANGS.each { |path, text| write(project, path, text) }
@@ -179,7 +183,7 @@ class ExeTest < Minitest::Test
         send.call(pid)
         status = waited_for("crosslint to exit") { Process.wait2(pid, Process::WNOHANG)&.last }
 
-        assert_equal ["crosslint: stopping on SIG#{name}\n", 128 + Signal.list.fetch(name)], [reader.read, status.exitstatus]
+        assert_equal ["crosslint: stopping on SIG#{name}\n", Signal.list.fetch(name)], [reader.read, SIGNALING.fetch(:ended_on).call(status)], status.inspect
         pids.each { |file| waited_for("process #{File.read(file).strip} to end") { !system("sh", "-c", "kill -0 #{File.read(file).strip} 2>/dev/null") } }
       ensure
         Process.kill(:KILL, pid) if pid && !status

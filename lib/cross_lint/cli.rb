@@ -13,7 +13,18 @@ module CrossLint
 
     SIGNALS = %w[INT TERM].freeze
 
-    def initialize(argv, out:, err:, env:, spec: nil, app: nil, stamp: nil)
+    BY_STATUS = -> (signal) { 128 + signal.signo }
+
+    # Ruby ends a process that a SignalException reaches by the signal,
+    # once its ensure clauses and at_exit hooks have run: it puts back the
+    # signal's default action and sends the signal to itself. It prints a
+    # trace for an Interrupt, and for a plain SignalException nothing.
+    BY_SIGNAL = -> (signal) { raise SignalException, signal.signo }
+
+    # A table, not a branch, since each system ends only its own way.
+    ENDING = { true => BY_STATUS, false => BY_SIGNAL }.fetch(Adapters::ProcessHelpers::WINDOWS)
+
+    def initialize(argv, out:, err:, env:, spec: nil, app: nil, stamp: nil, ending: ENDING)
       @argv = argv
       @out = out
       @err = err
@@ -21,6 +32,7 @@ module CrossLint
       @spec = spec
       @app = app
       @stamp = stamp
+      @ending = ending
     end
 
     def run
@@ -28,7 +40,7 @@ module CrossLint
       begin
         run_command_line
       rescue SignalException => signal
-        128 + signal.signo
+        @ending.call(signal)
       ensure
         handlers.each { |name, handler| Signal.trap(name, handler) }
       end

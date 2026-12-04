@@ -9,7 +9,7 @@ CrossLint checks a project's artifacts, such as its components or its routes: th
 
 Findings go to standard output, one per line. The lines CrossLint prints about itself go to standard error, and each begins with "crosslint:".
 
-On Ctrl-C or SIGTERM, CrossLint says at once on standard error that it is stopping, as "crosslint: stopping on SIGINT" or "crosslint: stopping on SIGTERM", with --quiet and --silent too. It then ends every plugin's helper and everything each started, and exits with 130 or 143. A file it was replacing, such as the debt file, keeps either its old contents or its new ones, whole. On Windows, Ctrl-Break ends CrossLint at once, with no line and with neither 130 nor 143; its helpers end with it.
+On Ctrl-C or SIGTERM, CrossLint says at once on standard error that it is stopping, as "crosslint: stopping on SIGINT" or "crosslint: stopping on SIGTERM", with --quiet and --silent too. It then ends every plugin's helper and everything each started, and a file it was replacing, such as the debt file, keeps either its old contents or its new ones, whole. On macOS and Linux, CrossLint then ends by the signal it got, as a program without a handler for it would, so a shell shows 130 or 143, and a shell script that runs it stops at Ctrl-C instead of going on to its next command. On Windows, it exits with 130, and Ctrl-Break ends it at once, with no line and with neither 130 nor 143; its helpers end with it.
 
 
 ## Examples
@@ -53,8 +53,8 @@ crosslint init --from-ng-nudge
 | `0` | Every check passed, or the command did what it was asked. |
 | `1` | A check failed: there is a violation that fails it, or a paid-off entry in the debt file. |
 | `2` | CrossLint couldn't run: the command line, the configuration, or a plugin has a mistake, or a plugin's helper couldn't start, or a plugin stopped at a fault. |
-| `130` | You interrupted CrossLint with Ctrl-C. |
-| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another. |
+| `130` | You interrupted CrossLint with Ctrl-C. On macOS and Linux, SIGINT ended CrossLint, which a shell shows as 130. |
+| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another, which a shell shows as 143. Windows sends no SIGTERM. |
 
 ## `crosslint check`
 
@@ -123,8 +123,8 @@ A plugin's step can excuse violations, as the debt plugin does for those its deb
 | `0` | Every check passed, or the command did what it was asked. |
 | `1` | A check failed: there is a violation that fails it, or a paid-off entry in the debt file. |
 | `2` | CrossLint couldn't run: the command line, the configuration, or a plugin has a mistake, or a plugin's helper couldn't start, or a plugin stopped at a fault. |
-| `130` | You interrupted CrossLint with Ctrl-C. |
-| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another. |
+| `130` | You interrupted CrossLint with Ctrl-C. On macOS and Linux, SIGINT ended CrossLint, which a shell shows as 130. |
+| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another, which a shell shows as 143. Windows sends no SIGTERM. |
 
 ### Examples
 
@@ -165,8 +165,8 @@ With --from-ng-nudge, reads .config/ng-nudge/rc.json instead, and writes a confi
 | `0` | Every check passed, or the command did what it was asked. |
 | `1` | A check failed: there is a violation that fails it, or a paid-off entry in the debt file. |
 | `2` | CrossLint couldn't run: the command line, the configuration, or a plugin has a mistake, or a plugin's helper couldn't start, or a plugin stopped at a fault. |
-| `130` | You interrupted CrossLint with Ctrl-C. |
-| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another. |
+| `130` | You interrupted CrossLint with Ctrl-C. On macOS and Linux, SIGINT ended CrossLint, which a shell shows as 130. |
+| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another, which a shell shows as 143. Windows sends no SIGTERM. |
 
 ### Examples
 
@@ -204,8 +204,8 @@ Writes one line to standard error for each shared plugin, saying what changed or
 | `0` | Every check passed, or the command did what it was asked. |
 | `1` | A check failed: there is a violation that fails it, or a paid-off entry in the debt file. |
 | `2` | CrossLint couldn't run: the command line, the configuration, or a plugin has a mistake, or a plugin's helper couldn't start, or a plugin stopped at a fault. |
-| `130` | You interrupted CrossLint with Ctrl-C. |
-| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another. |
+| `130` | You interrupted CrossLint with Ctrl-C. On macOS and Linux, SIGINT ended CrossLint, which a shell shows as 130. |
+| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another, which a shell shows as 143. Windows sends no SIGTERM. |
 
 ### Examples
 
@@ -242,8 +242,8 @@ With a command, explains it, as crosslint COMMAND --help does. Without one, list
 | `0` | Every check passed, or the command did what it was asked. |
 | `1` | A check failed: there is a violation that fails it, or a paid-off entry in the debt file. |
 | `2` | CrossLint couldn't run: the command line, the configuration, or a plugin has a mistake, or a plugin's helper couldn't start, or a plugin stopped at a fault. |
-| `130` | You interrupted CrossLint with Ctrl-C. |
-| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another. |
+| `130` | You interrupted CrossLint with Ctrl-C. On macOS and Linux, SIGINT ended CrossLint, which a shell shows as 130. |
+| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another, which a shell shows as 143. Windows sends no SIGTERM. |
 
 ### Examples
 
