@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The quality gates, as `bundle exec rake` runs them, which bin/setup's
-# pre-commit hook runs before each commit. It checks the working tree.
+# The quality gates, as `bundle exec rake` runs them, which the pre-commit
+# hook that tasks/setup.rb installs runs before each commit. It checks the
+# working tree.
 
 set -euo pipefail
 
