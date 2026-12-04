@@ -83,6 +83,16 @@ ng-nudge's checks for Angular projects: a spec for every component, directive, p
 | `tsconfig PATH` | The `tsconfig.json` the helper reads, relative to the project's root, once a component has a stub or an interface. | `tsconfig.json` |
 | `role NAME files=PATTERN { expects PIECE ... }` | Find each artifact of the role by this [path pattern](plugin.md#artifact) for its primary piece, which ends in `.ts`, relative to `src-dir`, in place of `{path}.NAME.ts`; for a role the plugin doesn't have, add it. Each piece is at the primary piece's path with `.ts` replaced, such as `.spec.ts`. `expects` takes only `spec`; without a block, the role expects a spec. | |
 
+The plugin finds a component's inputs and outputs as Angular's compiler does: properties with `@Input()` or `@Output()`, and properties whose value is a call of `input()`, `input.required()`, `model()`, `model.required()`, `output()`, or `outputFromObservable()`, alone, in parentheses, or with `as`. Each name has to come from an import from `@angular/core`, or `@angular/core/rxjs-interop` for `outputFromObservable()`, under any name or through a namespace, as `ng.input()`.
+
+**Known limits.** The plugin doesn't count these as inputs or outputs, because Angular's compiler doesn't either:
+
+- a property whose value reaches one of those functions any other way, such as through `satisfies` or a function of the project, or that has only a type, as `value!: InputSignal<number>`;
+- a property that calls a function or decorator the project declares, even one named `input` or `Input`;
+- a property with a computed name, as `['label'] = input('')`.
+
+Angular's compiler reports an error for an alias in the options of `input()`, `model()`, or `output()` that isn't a string written there, such as a constant; the plugin reads such an input or output by its property's name.
+
 ### `debt`
 
 Debt tracking: violations listed in the debt file don't fail the check, and an entry no violation matches does, because its debt is paid off. Its words, such as entry and paid-off entry, are in [its glossary](../../plugins/debt/glossary.md).

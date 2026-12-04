@@ -8,7 +8,7 @@ import { MissingMember } from './missing-member.js';
 /** @import { ClassDeclaration, Decorator, Expression, SourceFile } from 'ts-morph' */
 /** @typedef {{ hasInput(name: string): boolean, hasOutput(name: string): boolean }} MemberLookup */
 
-// Ported from ng-nudge's lib/artifact/api.js; it keeps public names rather than types, which ng-nudge collected and never compared; reads decorated properties with no initializer, accessors, model(), outputFromObservable(), and aliases; finds a base class through its type, so through mixins; skips static and private members; and takes a source file rather than a path and a project.
+// Ported from ng-nudge's lib/artifact/api.js; it keeps public names rather than types, which ng-nudge collected and never compared; reads decorated properties with no initializer, accessors, model(), outputFromObservable(), and aliases; finds Angular's decorators and functions through the file's imports, as Angular's compiler does; finds a base class through its type, so through mixins; skips static and private members; and takes a source file rather than a path and a project.
 export class ComponentApi {
   /** @type {Set<string>} */
   inputs;
@@ -47,7 +47,7 @@ export class ComponentApi {
 
   /** @param {SourceFile} sourceFile */
   static from(sourceFile) {
-    const componentClass = sourceFile.getClasses().find((c) => c.getDecorator('Component') !== undefined);
+    const componentClass = sourceFile.getClasses().find((c) => ComponentApi.#angularDecorator(c, 'Component') !== undefined);
     if (!componentClass) return null;
 
     /** @type {Set<string>} */
@@ -71,7 +71,8 @@ export class ComponentApi {
   }
 
   // A subclass's input or output hides a base class's of the same
-  // property name.
+  // property name. Angular's compiler names a member by its identifier
+  // or its quoted name, and skips a computed one.
   /**
    * @param {ClassDeclaration} cls
    * @param {Set<string>} inputs
@@ -80,12 +81,14 @@ export class ComponentApi {
    */
   static #collectProperties(cls, inputs, outputs, taken) {
     for (const member of [...cls.getProperties(), ...cls.getGetAccessors(), ...cls.getSetAccessors()]) {
-      const name = member.getName();
-      if (Node.isPrivateIdentifier(member.getNameNode()) || member.isStatic() || taken.has(name)) continue;
+      const nameNode = member.getNameNode();
+      if (!Node.isIdentifier(nameNode) && !Node.isStringLiteral(nameNode)) continue;
+      const name = Node.isStringLiteral(nameNode) ? nameNode.getLiteralValue() : nameNode.getText();
+      if (member.isStatic() || taken.has(name)) continue;
 
       const signal = Node.isPropertyDeclaration(member) ? ComponentApi.#signal(member.getInitializer()) : null;
-      const input = member.getDecorator('Input');
-      const output = member.getDecorator('Output');
+      const input = ComponentApi.#angularDecorator(member, 'Input');
+      const output = ComponentApi.#angularDecorator(member, 'Output');
       /**
        * @param {Set<string>} set
        * @param {string} publicName
@@ -110,41 +113,86 @@ export class ComponentApi {
     }
   }
 
-  // What a property's initializer makes it, and the alias it gives:
-  // input(), input.required(), model(), model.required(), output(), or
-  // outputFromObservable(), each by the name Angular exports it under.
+  // What a property's initializer makes it, and the alias it gives, as
+  // Angular's compiler reads them: a call of input(), input.required(),
+  // model(), model.required(), output(), or outputFromObservable(), in
+  // parentheses or with as or neither, each imported from Angular under
+  // any name or through a namespace.
   /** @param {Expression | undefined} initializer */
   static #signal(initializer) {
-    if (!initializer || !Node.isCallExpression(initializer)) return null;
-    const callee = initializer.getExpression();
-    const root = Node.isPropertyAccessExpression(callee) ? callee.getExpression() : callee;
-    if (!Node.isIdentifier(root)) return null;
+    let call = initializer;
+    while (Node.isParenthesizedExpression(call) || Node.isAsExpression(call)) call = call.getExpression();
+    if (!Node.isCallExpression(call)) return null;
 
-    const required = callee !== root;
-    const [first, second] = initializer.getArguments();
-    const kind = root.getText();
-    if (kind === 'input' || kind === 'model') return { kind, alias: ComponentApi.#alias(required ? first : second) };
+    const callee = call.getExpression();
+    const required = Node.isPropertyAccessExpression(callee) && callee.getName() === 'required';
+    const api = ComponentApi.#imported(required ? callee.getExpression() : callee);
+    const [first, second] = call.getArguments();
+    if (api?.module === '@angular/core' && (api.name === 'input' || api.name === 'model')) {
+      return { kind: api.name, alias: ComponentApi.#alias(required ? first : second) };
+    }
     if (required) return null;
-    if (kind === 'output') return { kind, alias: ComponentApi.#alias(first) };
-    if (kind === 'outputFromObservable') return { kind: 'output', alias: ComponentApi.#alias(second) };
+    if (api?.module === '@angular/core' && api.name === 'output') return { kind: 'output', alias: ComponentApi.#alias(first) };
+    if (api?.module === '@angular/core/rxjs-interop' && api.name === 'outputFromObservable') return { kind: 'output', alias: ComponentApi.#alias(second) };
     return null;
   }
 
   // The alias an options object gives, as in input(0, { alias: 'x' }).
+  // Angular's compiler takes it only as a string written there.
   /** @param {Node | undefined} options */
   static #alias(options) {
     if (!options || !Node.isObjectLiteralExpression(options)) return null;
     const property = options.getProperty('alias');
-    const value = property && Node.isPropertyAssignment(property) ? property.getInitializer() : null;
-    return value && Node.isStringLiteral(value) ? value.getLiteralValue() : null;
+    const value = property && Node.isPropertyAssignment(property) ? property.getInitializer() : undefined;
+    return Node.isStringLiteral(value) || Node.isNoSubstitutionTemplateLiteral(value) ? value.getLiteralValue() : null;
   }
 
   // The alias @Input or @Output gives, as a string or in its options.
+  // Angular's compiler evaluates it, so it may be a constant's.
   /** @param {Decorator} decorator */
   static #decoratorAlias(decorator) {
     const [first] = decorator.getArguments();
-    if (first && Node.isStringLiteral(first)) return first.getLiteralValue();
-    return ComponentApi.#alias(first);
+    const property = Node.isObjectLiteralExpression(first) ? first.getProperty('alias') : undefined;
+    const alias = Node.isPropertyAssignment(property) ? property.getInitializer() : first;
+    const type = alias?.getType();
+    return type?.isStringLiteral() ? String(type.getLiteralValue()) : null;
+  }
+
+  // The decorator named for Angular's of this name, as Angular's
+  // compiler finds it: through an import from @angular/core, under any
+  // name or through a namespace.
+  /**
+   * @param {{ getDecorators(): Decorator[] }} decorated
+   * @param {string} name
+   */
+  static #angularDecorator(decorated, name) {
+    return decorated.getDecorators().find((decorator) => {
+      const expression = decorator.getExpression();
+      const api = ComponentApi.#imported(Node.isCallExpression(expression) ? expression.getExpression() : expression);
+      return api?.module === '@angular/core' && api.name === name;
+    });
+  }
+
+  // The module and the name a reference is imported by, from the file's
+  // import declarations, as in `input`, `sigInput` from
+  // `import { input as sigInput }`, or `ng.input`; null for a name the
+  // file declares itself.
+  /**
+   * @param {Node} reference
+   * @returns {{ module: string | undefined, name: string } | null}
+   */
+  static #imported(reference) {
+    const namespace = Node.isPropertyAccessExpression(reference) ? reference.getExpression() : null;
+    const name = Node.isPropertyAccessExpression(reference) ? reference.getName() : reference.getText();
+    const declarations = (namespace ?? reference).getSymbol()?.getDeclarations() ?? [];
+    const declaration = declarations.length === 1 ? declarations[0] : undefined;
+
+    if (namespace) {
+      if (!Node.isNamespaceImport(declaration)) return null;
+      return { module: declaration.getFirstAncestor(Node.isImportDeclaration)?.getModuleSpecifierValue(), name };
+    }
+    if (!Node.isImportSpecifier(declaration)) return null;
+    return { module: declaration.getImportDeclaration().getModuleSpecifierValue(), name: declaration.getName() };
   }
 
   // The class a class extends, found through its type, so through

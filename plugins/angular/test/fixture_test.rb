@@ -14,6 +14,21 @@ class AngularFixtureTest < Minitest::Test
 
   Core = CrossLint::Core
 
+  # The inputs and outputs the plugin finds in each component whose stub
+  # and interface have none of them.
+  MISSING = {
+    # A decorated input with no initializer, a setter, model(),
+    # outputFromObservable(), and aliases (lib/artifact/api.js:52-88).
+    "card" => %w[input:caption input:noInit input:open input:size input:tip output:changes output:openChange],
+    # Each form Angular's compiler resolves to its API, by the name the
+    # API is imported under.
+    "forms" => [
+      *%w[renamedInput renamedModel renamedDecorated namespacedInput namespacedRequired namespacedModel namespacedDecorated].map { "input:#{it}" },
+      *%w[parenthesized asserted quoted-name fromConst fromTemplateConst fromTemplate].map { "input:#{it}" },
+      *%w[renamedModelChange renamedOutput namespacedModelChange namespacedOutput].map { "output:#{it}" },
+],
+  }.freeze
+
   # ng-nudge reports, on the same project, each line here marked "both".
   # Each other line is one ng-nudge's defects hide, and ng-nudge reports
   # three that aren't here: card's interface missing title, which it
@@ -29,14 +44,14 @@ class AngularFixtureTest < Minitest::Test
     # An exception that stops every check (lib/artifact/interface-api.js:20-25).
     "src/app/bare/bare.component.ts: interface file at src/app/bare/bare.component.i.d.ts has no interface, where it should have one " \
       "(angular/interface-matches-component)",
-    # A decorated input with no initializer, a setter, model(),
-    # outputFromObservable(), and aliases (lib/artifact/api.js:52-88).
-    *%w[input:caption input:noInit input:open input:size input:tip output:changes output:openChange].flat_map do |member|
-      kind, name = member.split(":")
-      [
-        "src/app/card/card.component.ts: interface missing #{kind}: #{name} (angular/interface-matches-component)",
-        "src/app/card/card.component.ts: stub missing #{kind}: #{name} (angular/stub-matches-component)",
+    *MISSING.flat_map do |component, members|
+      members.flat_map do |member|
+        kind, name = member.split(":")
+        [
+          "src/app/#{component}/#{component}.component.ts: interface missing #{kind}: #{name} (angular/interface-matches-component)",
+          "src/app/#{component}/#{component}.component.ts: stub missing #{kind}: #{name} (angular/stub-matches-component)",
 ]
+      end
     end,
     # Both.
     "src/app/directives/highlight.directive.ts: no spec file at src/app/directives/highlight.directive.spec.ts (angular/spec-exists)",
@@ -62,11 +77,11 @@ class AngularFixtureTest < Minitest::Test
     assert_equal REPORTED, result.violations.map { |violation| "#{violation.artifact}: #{violation.message} (#{violation.plugin}/#{violation.policy})" }
     assert_equal [:warning], result.violations.select { |violation| violation.policy == "prefer-css-over-scss" }.map(&:severity)
     # The detail of a missing member, which tells a debt entry which one it excuses.
-    members = %w[input\ caption input\ noInit input\ open input\ size input\ tip output\ changes output\ openChange]
+    members = MISSING.values.flatten.map { |member| member.tr(":", " ") }
     assert_equal (members * 2).sort, result.violations.select { |violation| violation.message.match?(/ missing (in|out)put: /) }.map(&:detail).sort
     assert_equal [
-      "checked 12 component, 1 directive, 1 pipe, 2 service, 1 guard, 1 resolver, 1 interceptor, and 1 store artifacts: " \
-        "23 errors, 1 warning, 3 accepted as debt",
+      "checked 13 component, 1 directive, 1 pipe, 2 service, 1 guard, 1 resolver, 1 interceptor, and 1 store artifacts: " \
+        "57 errors, 1 warning, 3 accepted as debt",
       true,
       [],
 ], [result.summary.line, result.failed, result.faults]
