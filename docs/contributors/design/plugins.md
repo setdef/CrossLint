@@ -1,6 +1,6 @@
 # Plugins
 
-How CrossLint loads and runs plugins, and why each is done the way it is. The decisions these rest on are [ADR 0005](../decisions/0005-crosslint-is-ruby-and-a-plugins-code-may-be-in-any-language.md) and [ADR 0006](../decisions/0006-a-plugin-reaches-the-engine-only-through-what-its-manifest-declares.md). What a plugin can declare is in [the plugin reference](../reference/plugin.md), and how a project lists one is in [the configuration reference](../reference/configuration.md#plugin).
+How CrossLint loads and runs plugins, and why each is done the way it is. The decisions these rest on are [ADR 0005](../decisions/0005-crosslint-is-ruby-and-a-plugins-code-may-be-in-any-language.md) and [ADR 0006](../decisions/0006-a-plugin-reaches-the-engine-only-through-what-its-manifest-declares.md). What a plugin can declare is in [the plugin reference](../../reference/plugin.md), and how a project lists one is in [the configuration reference](../../reference/configuration.md#plugin).
 
 ## The engine and its plugins
 

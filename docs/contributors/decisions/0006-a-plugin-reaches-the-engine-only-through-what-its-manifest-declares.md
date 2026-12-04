@@ -30,7 +30,7 @@ Chosen: option 1. A plugin declares each thing it adds in its `plugin.kdl`, and 
 
 Option 2 lost because `check`'s flags would change with the configuration, a shared plugin could take any flag name, including one CrossLint adds later, and a fixed `--help` couldn't list them. Option 3 lost because the engine would know about debt, which ADR 0005 rules out, and every project's `--help` would show a debt flag. Option 4 lost for the same reason, and because a project that tracks no debt would carry it.
 
-How a plugin declares each of these, and what CrossLint prints for plugin commands, is in `docs/design/plugins.md` and `docs/reference/plugin.md`.
+How a plugin declares each of these, and what CrossLint prints for plugin commands, is in `docs/contributors/design/plugins.md` and `docs/reference/plugin.md`.
 
 Confidence: the debt plugin is built on a step, settings, and `crosslint debt update`, a command under its name, and the Angular plugin on settings, artifacts its helper declares from them, and keys; their tests pass, and the built app runs `crosslint debt update` in `rake build:check`. No comparison of the options was recorded beyond the reasons here.
 

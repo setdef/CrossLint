@@ -12,6 +12,6 @@ Where to start depends on what you're doing:
   - [Glossary](glossary.md): the words CrossLint's checking is made of, and the words it avoids.
   - [Glossary for plugin authors](reference/plugin-glossary.md): the words for writing a plugin.
   - The [debt plugin's](../plugins/debt/glossary.md) and the [Angular plugin's](../plugins/angular/glossary.md) glossaries: the words only those plugins use.
-- **Working on CrossLint itself?** Read [CONTRIBUTING.md](../CONTRIBUTING.md), then the [design pages](design/README.md), which say how each part works and why, and the [decision log](decisions/), which says why it's built the way it is.
+- **Working on CrossLint itself?** The pages for the people who change CrossLint are in [`contributors/`](contributors/), and every other page in `docs/` is for its users. Read [CONTRIBUTING.md](../CONTRIBUTING.md), then the [design pages](contributors/design/README.md), which say how each part works and why, and the [decision log](contributors/decisions/README.md), which says why it's built the way it is.
 
 To report a mistake in any page, [post on the forum](https://forum.setdef.com/c/crosslint) naming the page.

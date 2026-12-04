@@ -1,5 +1,5 @@
 // Every Ruby file under lib/ has its signature at the matching path under
-// sig/ (docs/design/architecture.md).
+// sig/ (docs/contributors/design/architecture.md).
 artifact "ruby-file" {
   primary "lib/{path}.rb"
   piece "signature" "sig/{path}.rbs"

@@ -1,6 +1,6 @@
 # Debt
 
-How the debt plugin keeps a project's debt, and why each is done the way it is. The debt file's format and settings are in [the configuration reference](../reference/configuration.md#debt).
+How the debt plugin keeps a project's debt, and why each is done the way it is. The debt file's format and settings are in [the configuration reference](../../reference/configuration.md#debt).
 
 ## The file
 

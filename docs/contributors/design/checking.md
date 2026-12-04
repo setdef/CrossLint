@@ -1,6 +1,6 @@
 # Checking
 
-How `crosslint check` finds a project's files, runs its plugins, and reports, and why each is done the way it is. What it does for users is in [the README](../../README.md) and [the command reference](../reference/cli.md); what it does exactly is in its tests.
+How `crosslint check` finds a project's files, runs its plugins, and reports, and why each is done the way it is. What it does for users is in [the README](../../../README.md) and [the command reference](../../reference/cli.md); what it does exactly is in its tests.
 
 ## Finding the project and its files
 

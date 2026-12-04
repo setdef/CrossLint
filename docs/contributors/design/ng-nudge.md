@@ -1,6 +1,6 @@
 # Replacing ng-nudge
 
-What CrossLint must keep from [ng-nudge](https://github.com/OverTheTopMarketing/ng-nudge) 0.3.0, and the defects in it that CrossLint must not copy. File and line references are to ng-nudge at commit [`10a7224`](https://github.com/OverTheTopMarketing/ng-nudge/tree/10a722456daacca08f6425c5b74e5586183c654b). How a project moves is in [the README](../../README.md#moving-from-ng-nudge); how to meet each requirement is the implementer's choice.
+What CrossLint must keep from [ng-nudge](https://github.com/OverTheTopMarketing/ng-nudge) 0.3.0, and the defects in it that CrossLint must not copy. File and line references are to ng-nudge at commit [`10a7224`](https://github.com/OverTheTopMarketing/ng-nudge/tree/10a722456daacca08f6425c5b74e5586183c654b). How a project moves is in [the README](../../../README.md#moving-from-ng-nudge); how to meet each requirement is the implementer's choice.
 
 ## What must carry over
 
