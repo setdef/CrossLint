@@ -1,23 +1,20 @@
 # frozen_string_literal: true
 
-require "open3"
-
 require_relative "../core"
+require_relative "posix"
 
 module CrossLint
   module Adapters
     class ProcessGroup
-      def self.popen3(command, root, environment)
-        env = environment #: untyped
-        Open3.popen3(env, *command, chdir: root, pgroup: true)
-      end
+      def self.popen3(command, root, environment, posix: Posix.new) = posix.popen3(command, root, environment)
 
       def self.close_input(input) = input.close
 
-      def initialize(pid)
+      def initialize(pid, posix: Posix.new)
         @pid = pid
+        @posix = posix
         # Ruby starts the process in its group before popen3 returns.
-        raise Core::PluginError, "wasn't put in a process group of its own" unless Process.getpgid(pid) == pid
+        raise Core::PluginError, "wasn't put in a process group of its own" unless posix.group_of(pid) == pid
       rescue Errno::ESRCH
         # The process has exited, and left nothing to end.
       end
@@ -25,7 +22,7 @@ module CrossLint
       # The group outlives its first process while any process in it is
       # running, and is gone, so Ruby raises ESRCH, once none is.
       def kill
-        Process.kill("KILL", -@pid)
+        @posix.kill_group(@pid)
       rescue Errno::ESRCH, Errno::EPERM
         nil
       end

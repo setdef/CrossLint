@@ -1,0 +1,9 @@
+module CrossLint
+  module Adapters
+    # The process-group calls of macOS and Linux, which Windows lacks: the
+    # whole of CrossLint's binding to them.
+    class Posix
+      include ProcessGroup::_Posix
+    end
+  end
+end

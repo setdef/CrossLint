@@ -18,9 +18,9 @@ SimpleCov.start do
   windows = RbConfig::CONFIG.fetch("host_os").match?(/mswin|mingw/)
   # kernel32.rb binds Windows' kernel32.dll, which only Windows has.
   add_filter "lib/cross_lint/adapters/kernel32.rb" unless windows
-  # process_group.rb binds the POSIX process groups, which only macOS and
+  # posix.rb binds the process-group calls of POSIX, which only macOS and
   # Linux have.
-  add_filter "lib/cross_lint/adapters/process_group.rb" if windows
+  add_filter "lib/cross_lint/adapters/posix.rb" if windows
   # One process runs every test, so there is nothing to merge. SimpleCov
   # would merge in the result of any run in the same folder within the
   # last ten minutes, such as one of a few tests, or of other code, and
