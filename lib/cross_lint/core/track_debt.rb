@@ -5,49 +5,12 @@ require_relative "debt_file"
 require_relative "mistake"
 require_relative "spelling"
 require_relative "step"
+require_relative "track_debt/settings"
+require_relative "track_debt/matching"
 
 module CrossLint
   module Core
     class TrackDebt
-      class Report < Data.define(:commented, :matching); end
-
-      class Settings < Data.define(:file, :report); end
-
-      # A violation's identity, by which an entry matches it.
-      class Identity < Data.define(:plugin, :policy, :artifact, :role, :detail, :key, :built_in)
-        def self.of(violation) = new(plugin: violation.plugin, policy: violation.policy, artifact: violation.artifact,
-          role: violation.role, detail: violation.detail.to_s, key: violation.key, built_in: violation.built_in)
-
-        def rule = "#{plugin}/#{policy}"
-
-        # What an entry's Artifact column can hold for it: its name or its
-        # key, such as the base path ng-nudge writes, each alone or with
-        # its role.
-        def artifacts = [artifact, key].compact.flat_map { |name| [name, "#{name}.#{role}"] }
-      end
-
-      # An entry of a policy CrossLint checks, with the identities it
-      # matches.
-      class Match < Data.define(:entry, :plugin, :policy, :identities)
-        def rule = "#{plugin}/#{policy}"
-
-        def paid_off? = identities.empty?
-
-        # The warning for an entry that matches more than one artifact, or
-        # every detail on its artifact, or nil.
-        def coarse
-          artifacts = identities.map { |identity| [identity.artifact, identity.role] }.uniq
-          if artifacts.size > 1
-            "the entry for #{rule} on #{entry.artifact} matches the violations of #{artifacts.size} artifacts, " \
-              "#{Spelling.list(artifacts.map { |artifact, role| "#{artifact} as #{role}" }, 'and')}; " \
-              "crosslint debt update writes one entry for each"
-          elsif !identities.all? { |identity| identity.detail == entry.detail.to_s }
-            "the entry for #{rule} on #{entry.artifact} has no detail, so it matches every violation of #{rule} on it; " \
-              "crosslint debt update writes one entry for each, with its detail"
-          end
-        end
-      end
-
       # What an update does with one entry: keeps it, removes it, or
       # rewrites it as the entries it writes in its place.
       class Change < Data.define(:entry, :written, :kind)
@@ -81,50 +44,7 @@ module CrossLint
 
       DRY_RUN = "dry-run"
 
-      SEVERITIES = %w[error warning none].freeze
-
-      REPORT = %w[commented matching].freeze
-
       EXCUSED_AS = "accepted as debt"
-
-      def self.settings(settings)
-        found = {} #: Hash[String, Setting]
-        settings.each do |setting|
-          fail_at = -> (message) { raise Mistake.new(message, place: setting.place) }
-          first = found[setting.name]
-          fail_at.call("#{setting.name} is set twice; the first is on line #{first.place.line}") if first
-          fail_at.call("#{setting.name} takes no settings inside it") unless setting.children.empty?
-          found[setting.name] = setting
-        end
-        Settings.new(file: found["file"]&.then { |setting| debt_file(setting) } || FILE,
-          report: found["report-entries"]&.then { |setting| report(setting) })
-      end
-
-      def self.debt_file(setting)
-        path = setting.arguments.first
-        unless setting.arguments.size == 1 && path.is_a?(String) && setting.properties.empty?
-          raise Mistake.new("file takes one path and nothing else, as in file #{FILE.dump}", place: setting.place)
-        end
-        return path unless path.empty? || path.match?(%r{\A(?:[/\\]|[A-Za-z]:)}) || path.split(%r{[/\\]}).include?("..")
-
-        raise Mistake.new("file takes a path relative to the project's root, not #{path.dump}", place: setting.place)
-      end
-
-      def self.report(setting)
-        fail_at = -> (message) { raise Mistake.new(message, place: setting.place) }
-        fail_at.call("report-entries takes no arguments, only commented= and matching=") unless setting.arguments.empty?
-        unknown = setting.properties.keys - REPORT
-        fail_at.call("#{Spelling.unknown('property', unknown.fetch(0), REPORT)} for report-entries") unless unknown.empty?
-        commented = setting.properties["commented"]
-        unless commented.nil? || SEVERITIES.include?(commented)
-          fail_at.call("commented= takes #{Spelling.list(SEVERITIES.map(&:dump))}, not #{commented.inspect}")
-        end
-        matching = setting.properties["matching"]
-        fail_at.call("matching= takes a regular expression, as a string") unless matching.nil? || matching.is_a?(String)
-        Report.new(commented: commented&.to_sym, matching: matching && Regexp.new(matching))
-      rescue RegexpError => error
-        raise Mistake.new("matching= isn't a regular expression CrossLint reads: #{error}", place: setting.place)
-      end
 
       def initialize(debt_files:, debug: nil)
         @debt_files = debt_files
@@ -134,22 +54,21 @@ module CrossLint
       def policies = [POLICY]
 
       def check_settings(settings)
-        self.class.settings(settings)
+        Settings.read(settings)
       end
 
       def call(input)
         project = input.project
-        settings = self.class.settings(input.plugin.listing.settings)
+        settings = Settings.read(input.plugin.listing.settings)
         debt = @debt_files.read(project.root, settings.file)
         debt = debt.with(entries: debt.entries.map { |entry| slashed(entry) })
-        identities = input.violations.map { |violation| Identity.of(violation) }.uniq
         wrote = [] #: Array[String]
         if input.command == COMMAND
           dry_run = input.flags.key?(DRY_RUN)
-          wrote.concat(update(input, settings, debt, matches(input, debt, identities), identities, dry_run:))
+          wrote.concat(update(input, settings, Matching.new(input, debt), dry_run:))
           debt = @debt_files.read(project.root, settings.file) unless dry_run
         end
-        state(input, settings, debt, matches(input, debt, identities), wrote)
+        state(input, settings, Matching.new(input, debt), wrote)
       end
 
       private
@@ -158,13 +77,13 @@ module CrossLint
       # matches elsewhere, and is written back with /.
       def slashed(entry) = entry.artifact.include?("\\") ? entry.with(artifact: entry.artifact.tr("\\", "/"), source: nil) : entry
 
-      def state(input, settings, debt, matches, wrote)
-        matches.each { |entry, match| said(debt, entry, match) }
-        checked = matches.filter_map(&:last)
-        excused = checked.flat_map(&:identities)
-        StepResult.new(excused: input.violations.select { |violation| excused.include?(Identity.of(violation)) },
-          violations: report_entries(input, settings, debt, checked), paid_off: checked.select(&:paid_off?).map { |match| paid_off(debt, match) },
-          notices: notices(debt, checked), wrote:, excused_as: EXCUSED_AS)
+      def state(input, settings, matching, wrote)
+        debt = matching.debt
+        matching.pairs.each { |entry, match| said(debt, entry, match) }
+        checked = matching.checked
+        StepResult.new(excused: matching.excused, violations: report_entries(input, settings, debt, checked),
+          paid_off: checked.select(&:paid_off?).map { |match| paid_off(debt, match) }, notices: notices(debt, checked), wrote:,
+          excused_as: EXCUSED_AS)
       end
 
       def said(debt, entry, match)
@@ -194,61 +113,14 @@ module CrossLint
         end
       end
 
-      # Each entry, with what it matches, or with nil when CrossLint
-      # doesn't check its policy and leaves it alone.
-      def matches(input, debt, identities)
-        named = debt.entries.select(&:detail).flat_map { |entry| match(input, debt, entry, identities, [])&.identities || [] }
-        debt.entries.map { |entry| [entry, match(input, debt, entry, identities, named)] }
-      end
-
-      # What an entry matches, or nil when CrossLint doesn't check its
-      # policy. An entry with no detail matches every detail of a violation
-      # a built-in rule reported, which gave none before it did, unless an
-      # entry has its detail, as the identities in `named` do; one ng-nudge
-      # wrote, with a policy's name alone, matches every detail of any
-      # violation.
-      def match(input, debt, entry, identities, named)
-        plugin, policy = resolve(input, debt, entry)
-        return unless plugin && policy
-
-        legacy = !entry.rule.include?("/") && entry.detail.nil?
-        undetailed = entry.detail.nil?
-        matched = identities.select do |identity|
-          [identity.plugin, identity.policy] == [plugin, policy] && identity.artifacts.include?(entry.artifact) &&
-            (legacy || (undetailed && identity.built_in && !named.include?(identity)) || identity.detail == entry.detail.to_s)
-        end
-        Match.new(entry:, plugin:, policy:, identities: matched)
-      end
-
-      # The plugin and policy an entry is for, or nil when CrossLint
-      # doesn't check it: its plugin isn't listed or stopped at a fault, or
-      # its policy is disabled.
-      def resolve(input, debt, entry)
-        project = input.project
-        rule = entry.rule
-        name, slash, policy = rule.partition("/")
-        if slash.empty?
-          owners = project.plugins.select { |plugin| plugin.manifest.policies.any? { |each| each.name == rule } }
-          if owners.size > 1
-            raise Mistake.new("has an entry for #{rule.dump}, a policy of #{Spelling.list(owners.map(&:name), 'and')}; " \
-              "write it as PLUGIN/POLICY", place: Place.new(file: debt.file, line: entry.line))
-          end
-          owner = owners.first
-          return unless owner
-
-          name = owner.name
-          policy = rule
-        end
-        listed = project.plugins.any? { |plugin| plugin.name == name }
-        [name, policy] if listed && !project.configuration.off?(name, policy) && !input.faulted.include?(name)
-      end
-
       # Writes the debt file, or with dry_run only lists what it would
       # change, in the order it writes it; and returns the lines that say so,
       # the last of them the counts.
-      def update(input, settings, debt, matches, identities, dry_run:)
+      def update(input, settings, matching, dry_run:)
+        debt = matching.debt
+        identities = matching.identities
         covered = [] #: Array[Identity]
-        changes = matches.map do |entry, match|
+        changes = matching.pairs.map do |entry, match|
           next Change.keep(entry) unless match
 
           left = match.identities - covered
@@ -290,8 +162,7 @@ module CrossLint
         checked.filter_map do |match|
           entry = match.entry
           comment = entry.comment
-          commented = !comment.empty? && (report.matching.nil? || report.matching.match?(comment))
-          level = commented ? (report.commented || severity) : severity
+          level = report.severity(comment, severity)
           next if level == :none
 
           said = comment.empty? ? ", with no comment" : ": #{comment}"

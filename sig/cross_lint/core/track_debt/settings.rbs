@@ -1,0 +1,62 @@
+module CrossLint
+  module Core
+    class TrackDebt
+      # What `report-entries` says: the severity of an entry with a
+      # comment, and the expression a comment matches to count as one.
+      class Report < Data
+        # `:error`, `:warning`, or `:none`, or nil for the policy's.
+        attr_reader commented: (:error | :warning | :none)?
+
+        # What a comment matches to count, or nil for any comment.
+        attr_reader matching: Regexp?
+
+        # A report with these fields.
+        def self.new: (commented: (:error | :warning | :none)?, matching: Regexp?) -> instance
+
+        # A report with these fields.
+        def initialize: (commented: (:error | :warning | :none)?, matching: Regexp?) -> void
+
+        # The values of `commented=`.
+        SEVERITIES: Array[String]
+
+        # The properties of `report-entries`.
+        PROPERTIES: Array[String]
+
+        # What `report-entries` says in `setting`. Raises Mistake, at the
+        # setting's place, for an argument, an unknown property, a
+        # severity it doesn't have, or an expression that isn't one.
+        def self.read: (Setting setting) -> Report
+
+        # The severity of the violation of `has-debt` for an entry with
+        # `comment`: `commented=`'s when the comment counts, and otherwise
+        # `otherwise`, the policy's.
+        def severity: (String comment, severity otherwise) -> (severity | :none)
+      end
+
+      # The debt plugin's settings: the debt file's path, and whether to
+      # report entries.
+      class Settings < Data
+        # The debt file's path, relative to the project's root.
+        attr_reader file: String
+
+        # What `report-entries` says, or nil when entries aren't reported.
+        attr_reader report: Report?
+
+        # Settings with these fields.
+        def self.new: (file: String, report: Report?) -> instance
+
+        # Settings with these fields.
+        def initialize: (file: String, report: Report?) -> void
+
+        # The settings in `settings`, from the configuration. Raises
+        # Mistake, at the setting's place, for a setting given twice, or
+        # given in a form the step can't use.
+        def self.read: (Array[Setting] settings) -> Settings
+
+        # The path `file PATH` gives in `setting`. Raises Mistake unless it
+        # is one path, relative to the project's root.
+        private def self.file: (Setting setting) -> String
+      end
+    end
+  end
+end

@@ -519,17 +519,17 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
   end
 
   def test_reads_the_settings
-    assert_equal TrackDebt::Settings.new(file: FILE, report: nil), TrackDebt.settings([])
-    settings = TrackDebt.settings([setting("file", "debt.tsv"), setting("report-entries", commented: "warning", matching: "^T-")])
+    assert_equal TrackDebt::Settings.new(file: FILE, report: nil), TrackDebt::Settings.read([])
+    settings = TrackDebt::Settings.read([setting("file", "debt.tsv"), setting("report-entries", commented: "warning", matching: "^T-")])
 
     assert_equal ["debt.tsv", :warning, /^T-/], [settings.file, settings.report&.commented, settings.report&.matching]
-    assert_equal [nil, nil], TrackDebt.settings([setting("report-entries")]).report.then { |report| [report&.commented, report&.matching] }
+    assert_equal [nil, nil], TrackDebt::Settings.read([setting("report-entries")]).report.then { |report| [report&.commented, report&.matching] }
   end
 
   # The KDL adapter gives each string as a String that knows its line.
   def test_reads_settings_whose_strings_are_of_a_kind_of_string
     word = Class.new(String)
-    settings = TrackDebt.settings([setting("file", word.new("d.tsv")), setting("report-entries", matching: word.new("x"))])
+    settings = TrackDebt::Settings.read([setting("file", word.new("d.tsv")), setting("report-entries", matching: word.new("x"))])
 
     assert_equal ["d.tsv", /x/], [settings.file, settings.report&.matching]
   end
@@ -537,7 +537,7 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
   def test_accepts_a_path_whose_names_merely_contain_two_dots
     path = "a..b/..c/d..tsv"
 
-    assert_equal path, TrackDebt.settings([setting("file", path)]).file
+    assert_equal path, TrackDebt::Settings.read([setting("file", path)]).file
   end
 
   def test_stops_at_a_setting_it_cant_use_naming_the_line
@@ -562,7 +562,7 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
       [setting("report-entries", matching: 1)] => "matching= takes a regular expression, as a string",
       [setting("report-entries", matching: "(")] => "matching= isn't a regular expression CrossLint reads: end pattern with unmatched parenthesis: /(/",
     }.each do |settings, message|
-      mistake = assert_raises(Mistake) { TrackDebt.settings(settings) }
+      mistake = assert_raises(Mistake) { TrackDebt::Settings.read(settings) }
 
       assert_equal [CONFIG, settings.last.line, message], [mistake.file, mistake.line, mistake.message]
     end
