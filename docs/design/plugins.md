@@ -24,6 +24,16 @@ How CrossLint loads and runs plugins, and why each is done the way it is. The de
 - **Helpers end in parallel** at the end of a check, so one slow helper doesn't hold up the rest.
 - **On Windows, a helper is written to in binary mode,** or Ruby turns each `\n` into `\r\n`, and a helper that has already exited makes closing its input raise `EPIPE`, which isn't an error of the check.
 
+## The Angular plugin's JavaScript types
+
+- **The types are JSDoc in the plugin's `.js` files, and the plugin has no `.d.ts` files.** The files run on Node as written, with no build step, and `tsc` checks the only types there are. A `.d.ts` beside a `.js` file types the files that import it, but not the file's body, so strict mode fails on every parameter of the body; passing by relaxing `noImplicitAny` would leave a check that proves little. A type shared by several files is a `@typedef`, brought in with `@import`, as `lib/helper.js` does. The cost is annotations in code meant to read as clearly as ng-nudge's (ADR 0005).
+- **`plugins/angular/jsconfig.json` checks `lib/**/*.js` in strict mode,** with `checkJs`, NodeNext modules, and `noEmit`. Its `types` is `["node"]`, and `maxNodeModuleJsDepth` is 0, so a package is typed by its declarations and `tsc` reads no JavaScript inside `node_modules`. Tests and fixtures aren't in it.
+- **`rake typecheck` runs `tsc` for every `plugins/*/jsconfig.json`,** and `rake check`, so the gate, runs it. It installs the plugin's dev dependencies, `typescript` and `@types/node`, with `npm ci` from the plugin's `package-lock.json` into a temporary folder, and runs `tsc` from there with `--typeRoots` at that folder's `@types`. The plugin's `node_modules` holds only the packages the app carries (`rake packages` installs them without dev dependencies), so the checker and the Node types never ship; a second `package.json` or `npx` would give up the lockfile's pins. `typecheck` depends on `packages` because `tsc` finds ts-morph beside the plugin's files.
+- **`@types/node` is a dev dependency,** not a hand-written declaration of the `node:*` modules, because the project reuses before it builds.
+- **The `typescript` that checks the plugin isn't the TypeScript the plugin reads with.** The dev dependency only checks the plugin's code; at run time the plugin reads a project's TypeScript with the one ts-morph carries.
+- **A change to the plugin's `package.json` dev dependencies or `package-lock.json` changes what `rake typecheck` installs.** Running `tsc` by hand from the plugin's folder finds neither `typescript` nor `@types/node`, since they aren't installed there.
+- **What it deliberately doesn't do:** it emits nothing, it doesn't check the plugin's tests or fixtures, and it relaxes no strict option to make a file pass. A folder under `plugins/` with no `jsconfig.json` isn't checked.
+
 ## Helpers on CrossLint's Ruby
 
 - **A helper on `command=(crosslint)"ruby"` runs inside CrossLint's process,** on the Ruby CrossLint carries, so a project needs no Ruby, and its rules keep what CrossLint guarantees about files (exact names, ignored files left out, links out of the project refused), a trace for each fault, and a time limit for each artifact. `(crosslint)` marks the runtime in the same notation as any other command, so a plugin author writes every helper one way, but CrossLint starts no program for it.
