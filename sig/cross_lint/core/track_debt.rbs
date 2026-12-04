@@ -182,19 +182,19 @@ module CrossLint
       # The properties of `report-entries`.
       REPORT: Array[String]
 
-      # The settings in `settings`, from the configuration at `file`.
-      # Raises Mistake for a setting given twice, or given in a form the
-      # step can't use, naming `file` and the line.
-      def self.settings: (Array[Setting] settings, String file) -> Settings
+      # The settings in `settings`, from the configuration. Raises Mistake
+      # for a setting given twice, or given in a form the step can't use,
+      # at the setting's place.
+      def self.settings: (Array[Setting] settings) -> Settings
 
       # The path `file PATH` gives. Raises Mistake unless it is one path,
       # relative to the project's root.
-      def self.debt_file: (Setting setting, String file) -> String
+      def self.debt_file: (Setting setting) -> String
 
       # What `report-entries` says. Raises Mistake for an argument, an
       # unknown property, a severity it doesn't have, or an expression
       # that isn't one.
-      def self.report: (Setting setting, String file) -> Report
+      def self.report: (Setting setting) -> Report
 
       # A step that reads and writes debt files through `debt_files`, and,
       # with `debug`, says on it under "debt" what each entry matched, or

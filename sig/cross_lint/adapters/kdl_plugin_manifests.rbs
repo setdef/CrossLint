@@ -53,22 +53,22 @@ module CrossLint
         # Its file, relative to the plugin's folder.
         attr_reader file: String
 
-        # The line it is declared on.
-        attr_reader line: Integer
+        # Where it is declared in its manifest.
+        attr_reader place: Core::Place
 
         # A helper with these fields.
-        def self.new: (name: String, file: String, line: Integer) -> instance
+        def self.new: (name: String, file: String, place: Core::Place) -> instance
 
         # A helper with these fields.
-        def initialize: (name: String, file: String, line: Integer) -> void
+        def initialize: (name: String, file: String, place: Core::Place) -> void
       end
 
       # Each node at the top of `document` called `name`, read by `read`.
       def nodes: [T] (KDLDocument document, String name) { (KDLDocument::Node node) -> T } -> Array[T]
 
       # Each node at the top of `document` called `name` that takes a name
-      # alone, read by the block from its name and line.
-      def named_nodes: [T] (KDLDocument document, String name) { (String name, Integer line) -> T } -> Array[T]
+      # alone, read by the block from its name and place.
+      def named_nodes: [T] (KDLDocument document, String name) { (String name, Core::Place place) -> T } -> Array[T]
 
       # The name of `node`, which takes nothing else, as `usage` shows.
       def named: (KDLDocument document, KDLDocument::Node node, String usage) -> String

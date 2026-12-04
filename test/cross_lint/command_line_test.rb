@@ -178,8 +178,8 @@ class CommandLineTest < Minitest::Test
   def test_reads_the_flags_a_plugins_command_declares_once_it_has_the_plugins_name_and_the_commands
     asked = []
     declared = [
-      CrossLint::Core::CommandFlag.new(short: "s", long: "since", value: "rev", help: "H", line: 1),
-      CrossLint::Core::CommandFlag.new(short: "d", long: "dry", value: nil, help: "H", line: 2),
+      CrossLint::Core::CommandFlag.new(short: "s", long: "since", value: "rev", help: "H", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 1)),
+      CrossLint::Core::CommandFlag.new(short: "d", long: "dry", value: nil, help: "H", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 2)),
 ]
     plugin_flags = -> (words, project) { (asked << [words, project]) && declared }
     line = -> (*words) { CrossLint::CommandLine.new(fixture_spec, words, plugin_flags:) }
@@ -196,7 +196,7 @@ class CommandLineTest < Minitest::Test
 
   def test_asks_for_no_plugins_flags_before_two_words_or_after_a_command_of_crosslints_own
     asked = []
-    declared = [CrossLint::Core::CommandFlag.new(short: "z", long: "zed", value: nil, help: "H", line: 2)]
+    declared = [CrossLint::Core::CommandFlag.new(short: "z", long: "zed", value: nil, help: "H", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 2))]
     plugin_flags = -> (words, project) { (asked << [words, project]) && declared }
     ["--zed", "-z"].each do |flag|
       [[flag], ["debt", flag], ["help", "debt", "update", flag], ["run", flag]].each do |words|
@@ -219,7 +219,7 @@ class CommandLineTest < Minitest::Test
   end
 
   def test_stops_at_a_flag_the_plugins_command_doesnt_declare_naming_the_nearest_spelling
-    declared = [CrossLint::Core::CommandFlag.new(short: "d", long: "dry-run", value: nil, help: "H", line: 2)]
+    declared = [CrossLint::Core::CommandFlag.new(short: "d", long: "dry-run", value: nil, help: "H", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 2))]
     line = -> (*words) { CrossLint::CommandLine.new(fixture_spec, words, plugin_flags: -> (_words, _project) { declared }) }
 
     error = assert_raises(CrossLint::CommandLine::Error) { line.call("debt", "update", "--dry-ran") }

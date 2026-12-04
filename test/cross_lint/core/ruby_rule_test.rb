@@ -460,18 +460,18 @@ Violation.new(plugin: "tests", policy: "names-match", artifact: "lib/b.rb", role
       source = others
       code = code.merge("../../other/rules/names_class.rb" => source)
     end
-    rule = PolicyRule.new(name:, arguments: {}, severity:, line: 7)
-    policies = (1..policies).map { |index| Policy.new(name: "names-match#{index if index > 1}", applies_to: AppliesTo.new(artifact: "ruby-file", line: 6), condition: nil, rules: [rule], line: 5) }
-    declaration = RuleDeclaration.new(name:, ruby: "rules/#{name.tr('-', '_')}.rb", line: 3)
-    declared = helpers.keys.map { |helper| HelperDeclaration.new(name: helper, command: "node", file: "#{helper}.mjs", line: 9) }
+    rule = PolicyRule.new(name:, arguments: {}, severity:, place: Place.new(file: ".config/tests/plugin.kdl", line: 7))
+    policies = (1..policies).map { |index| Policy.new(name: "names-match#{index if index > 1}", applies_to: AppliesTo.new(artifact: "ruby-file", place: Place.new(file: ".config/tests/plugin.kdl", line: 6)), condition: nil, rules: [rule], place: Place.new(file: ".config/tests/plugin.kdl", line: 5)) }
+    declaration = RuleDeclaration.new(name:, ruby: "rules/#{name.tr('-', '_')}.rb", place: Place.new(file: ".config/tests/plugin.kdl", line: 3))
+    declared = helpers.keys.map { |helper| HelperDeclaration.new(name: helper, command: "node", file: "#{helper}.mjs", place: Place.new(file: ".config/tests/plugin.kdl", line: 9)) }
     plugins = [plugin("tests", Manifest.new(file: ".config/tests/plugin.kdl", artifacts: [artifact], policies:, rules: [declaration], helpers: declared))]
     if others
-      everything = source ? rule.with(name: "names-class") : PolicyRule.new(name: "piece-exists", arguments: { "piece" => "signature" }, severity: nil, line: 3)
+      everything = source ? rule.with(name: "names-class") : PolicyRule.new(name: "piece-exists", arguments: { "piece" => "signature" }, severity: nil, place: Place.new(file: ".config/tests/plugin.kdl", line: 3))
       plugins << plugin("other", Manifest.new(file: ".config/other/plugin.kdl", artifacts: [],
-        policies: [Policy.new(name: "all", applies_to: AppliesTo.new(artifact: "tests/ruby-file", line: 2), condition: nil, rules: [everything], line: 1)],
-        rules: source ? [RuleDeclaration.new(name: "names-class", ruby: "rules/names_class.rb", line: 3)] : [], helpers: []))
+        policies: [Policy.new(name: "all", applies_to: AppliesTo.new(artifact: "tests/ruby-file", place: Place.new(file: ".config/tests/plugin.kdl", line: 2)), condition: nil, rules: [everything], place: Place.new(file: ".config/tests/plugin.kdl", line: 1))],
+        rules: source ? [RuleDeclaration.new(name: "names-class", ruby: "rules/names_class.rb", place: Place.new(file: ".config/tests/plugin.kdl", line: 3))] : [], helpers: []))
     end
-    settings = [PolicySetting.new(name: "tests/names-match", enabled:, severity: override, line: 4)]
+    settings = [PolicySetting.new(name: "tests/names-match", enabled:, severity: override, place: Place.new(file: ".config/crosslint/config.kdl", line: 4))]
     configuration = Configuration.new(file: ".config/crosslint/config.kdl", plugins: plugins.map(&:listing), policies: settings, warnings: nil, verbosity: nil)
     # Unfrozen, as Git's list is.
     project_files = CrossLint::Adapters::MemoryProjectFiles.new({ ROOT => files.keys.map(&:dup) }, contents: { ROOT => files })
@@ -484,11 +484,11 @@ Violation.new(plugin: "tests", policy: "names-match", artifact: "lib/b.rb", role
   end
 
   def ruby_file
-    ArtifactDeclaration.new(name: "ruby-file", primary: PathPattern.new(source: "lib/{path}.rb"), line: 1,
-      pieces: [PieceDeclaration.new(name: "signature", pattern: PathPattern.new(source: "sig/{path}.rbs"), line: 2)])
+    ArtifactDeclaration.new(name: "ruby-file", primary: PathPattern.new(source: "lib/{path}.rb"), place: Place.new(file: ".config/tests/plugin.kdl", line: 1),
+      pieces: [PieceDeclaration.new(name: "signature", pattern: PathPattern.new(source: "sig/{path}.rbs"), place: Place.new(file: ".config/tests/plugin.kdl", line: 2))])
   end
 
   def plugin(name, manifest)
-    Plugin.new(name:, folder: "#{ROOT}/.config/#{name}", listing: ListedPlugin.new(name: "./.config/#{name}", ref: nil, settings: [], line: 1), manifest:)
+    Plugin.new(name:, folder: "#{ROOT}/.config/#{name}", listing: ListedPlugin.new(name: "./.config/#{name}", ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)), manifest:)
   end
 end

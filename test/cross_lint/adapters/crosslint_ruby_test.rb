@@ -28,14 +28,14 @@ class FileCrossLintRubyTest < Minitest::Test
 "tests/lib/names.rb" => "CrossLintRubyTestNames = -> { \"a\" }\n",
 })
     namespace = Module.new
-    port.load(ruby_plugin("tests"), "rules/a.rb", 3, namespace)
+    port.load(ruby_plugin("tests"), "rules/a.rb", manifest_place("tests", 3), namespace)
 
     assert_equal "a", namespace.const_get(:A, false)::NAME
   end
 
   def test_raises_the_load_error_of_a_gem_crosslint_wasnt_built_with
     port = crosslint_ruby_port({ "tests/a.rb" => %(require "crosslint_no_such_gem"\n) })
-    error = assert_raises(LoadError) { port.load(ruby_plugin("tests"), "a.rb", 3, Module.new) }
+    error = assert_raises(LoadError) { port.load(ruby_plugin("tests"), "a.rb", manifest_place("tests", 3), Module.new) }
 
     assert_equal "crosslint_no_such_gem", error.path
   end
@@ -43,7 +43,7 @@ class FileCrossLintRubyTest < Minitest::Test
   def test_takes_a_folder_for_no_file
     FileUtils.mkdir_p(File.join(@base, "tests/rules"))
 
-    assert_raises(CrossLint::Core::Mistake) { CrossLint::Adapters::FileCrossLintRuby.new.load(ruby_plugin("tests"), "rules", 3, Module.new) }
+    assert_raises(CrossLint::Core::Mistake) { CrossLint::Adapters::FileCrossLintRuby.new.load(ruby_plugin("tests"), "rules", manifest_place("tests", 3), Module.new) }
   end
 end
 
@@ -66,12 +66,12 @@ class MemoryCrossLintRubyTest < Minitest::Test
   def test_finds_a_file_given_by_a_path_that_is_not_expanded
     files = { File.join(plugin_base, "extra", "..", "a.rb") => -> (namespace) { namespace.const_set(:A, 1) } }
     namespace = Module.new
-    CrossLint::Adapters::MemoryCrossLintRuby.new(files).load(ruby_plugin("tests"), "../a.rb", 1, namespace)
+    CrossLint::Adapters::MemoryCrossLintRuby.new(files).load(ruby_plugin("tests"), "../a.rb", manifest_place("tests", 1), namespace)
 
     assert_equal 1, namespace::A
   end
 
   def test_holds_no_file_unless_it_is_given_some
-    assert_raises(CrossLint::Core::Mistake) { CrossLint::Adapters::MemoryCrossLintRuby.new.load(ruby_plugin("tests"), "a.rb", 1, Module.new) }
+    assert_raises(CrossLint::Core::Mistake) { CrossLint::Adapters::MemoryCrossLintRuby.new.load(ruby_plugin("tests"), "a.rb", manifest_place("tests", 1), Module.new) }
   end
 end

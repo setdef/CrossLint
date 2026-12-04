@@ -9,18 +9,18 @@ module CrossLint
       # Where the piece is for each primary piece.
       attr_reader pattern: PathPattern
 
-      # The line the declaration is on.
-      attr_reader line: Integer
+      # Where the declaration is in its manifest.
+      attr_reader place: Place
 
       # The regex the piece is a match of in the file at its path, or nil
       # for a piece that is the whole file.
       attr_reader regex: Regex?
 
       # A piece with these fields, and no regex unless given.
-      def self.new: (name: String, pattern: PathPattern, line: Integer, ?regex: Regex?) -> instance
+      def self.new: (name: String, pattern: PathPattern, place: Place, ?regex: Regex?) -> instance
 
       # A piece with these fields, as for `new`.
-      def initialize: (name: String, pattern: PathPattern, line: Integer, ?regex: Regex?) -> void
+      def initialize: (name: String, pattern: PathPattern, place: Place, ?regex: Regex?) -> void
     end
 
     # A kind of artifact a plugin declares: the pattern that finds its
@@ -36,8 +36,8 @@ module CrossLint
       # The artifact's pieces, in the order they are declared.
       attr_reader pieces: Array[PieceDeclaration]
 
-      # The line the declaration is on.
-      attr_reader line: Integer
+      # Where the declaration is in its manifest.
+      attr_reader place: Place
 
       # The pattern that gives each artifact's key, the name a debt entry
       # can give it by in place of its primary piece's path, or nil for none.
@@ -64,11 +64,11 @@ module CrossLint
 
       # An artifact with these fields, with no key or name pattern and no
       # regex, not optional, and with dot-named files unless given.
-      def self.new: (name: String, primary: PathPattern, pieces: Array[PieceDeclaration], line: Integer,
+      def self.new: (name: String, primary: PathPattern, pieces: Array[PieceDeclaration], place: Place,
                      ?key: PathPattern?, ?optional: bool, ?dotfiles: bool, ?name_pattern: PathPattern?, ?regex: Regex?) -> instance
 
       # An artifact with these fields, as for `new`.
-      def initialize: (name: String, primary: PathPattern, pieces: Array[PieceDeclaration], line: Integer,
+      def initialize: (name: String, primary: PathPattern, pieces: Array[PieceDeclaration], place: Place,
                        ?key: PathPattern?, ?optional: bool, ?dotfiles: bool, ?name_pattern: PathPattern?, ?regex: Regex?) -> void
 
       # The placeholders a piece's pattern or regex, and the name, may
@@ -97,14 +97,14 @@ module CrossLint
       # The artifact's name, or PLUGIN/ARTIFACT.
       attr_reader artifact: String
 
-      # The line `applies-to` is on.
-      attr_reader line: Integer
+      # Where `applies-to` is in its manifest.
+      attr_reader place: Place
 
-      # The artifact `artifact`, named on `line`.
-      def self.new: (artifact: String, line: Integer) -> instance
+      # The artifact `artifact`, named at `place`.
+      def self.new: (artifact: String, place: Place) -> instance
 
-      # The artifact `artifact`, named on `line`.
-      def initialize: (artifact: String, line: Integer) -> void
+      # The artifact `artifact`, named at `place`.
+      def initialize: (artifact: String, place: Place) -> void
     end
 
     # A rule a policy runs: the rule's name, its arguments, and the
@@ -120,14 +120,14 @@ module CrossLint
       # for the rule's default.
       attr_reader severity: severity?
 
-      # The line the rule is on.
-      attr_reader line: Integer
+      # Where the rule line is in its manifest.
+      attr_reader place: Place
 
       # A policy's rule with these fields.
-      def self.new: (name: String, arguments: Hash[String, untyped], severity: severity?, line: Integer) -> instance
+      def self.new: (name: String, arguments: Hash[String, untyped], severity: severity?, place: Place) -> instance
 
       # A policy's rule with these fields.
-      def initialize: (name: String, arguments: Hash[String, untyped], severity: severity?, line: Integer) -> void
+      def initialize: (name: String, arguments: Hash[String, untyped], severity: severity?, place: Place) -> void
 
       # The rule as the debug output says it, written as on its rule
       # line: `piece-exists piece="test"`.
@@ -157,16 +157,16 @@ module CrossLint
       # The rules the policy runs, one or more.
       attr_reader rules: Array[PolicyRule]
 
-      # The line the policy is on.
-      attr_reader line: Integer
+      # Where the policy is in its manifest.
+      attr_reader place: Place
 
       # A policy with these fields.
       def self.new: (name: String, applies_to: AppliesTo?, condition: condition?, rules: Array[PolicyRule],
-                     line: Integer) -> instance
+                     place: Place) -> instance
 
       # A policy with these fields.
       def initialize: (name: String, applies_to: AppliesTo?, condition: condition?, rules: Array[PolicyRule],
-                       line: Integer) -> void
+                       place: Place) -> void
 
       # The names of the pieces its condition and its rules name,
       # each once.
@@ -188,14 +188,14 @@ module CrossLint
       # runs; or nil.
       attr_reader helper: String?
 
-      # The line the declaration is on.
-      attr_reader line: Integer
+      # Where the declaration is in its manifest.
+      attr_reader place: Place
 
       # A rule with these fields, one of `ruby` and `helper` given.
-      def self.new: (name: String, ?ruby: String?, ?helper: String?, line: Integer) -> instance
+      def self.new: (name: String, ?ruby: String?, ?helper: String?, place: Place) -> instance
 
       # A rule with these fields, one of `ruby` and `helper` given.
-      def initialize: (name: String, ?ruby: String?, ?helper: String?, line: Integer) -> void
+      def initialize: (name: String, ?ruby: String?, ?helper: String?, place: Place) -> void
     end
 
     # A helper a plugin declares: a program in another language that its
@@ -210,21 +210,21 @@ module CrossLint
       # The helper's file, relative to the plugin's folder.
       attr_reader file: String
 
-      # The line the declaration is on.
-      attr_reader line: Integer
+      # Where the declaration is in its manifest.
+      attr_reader place: Place
 
       # The words the program takes before the helper's file, such as
       # `["exec", "ruby"]` for `bundle exec ruby`.
       attr_reader arguments: Array[String]
 
       # A helper with these fields, and no arguments unless given.
-      def self.new: (name: String, command: String, file: String, line: Integer, ?arguments: Array[String]) -> instance
+      def self.new: (name: String, command: String, file: String, place: Place, ?arguments: Array[String]) -> instance
 
       # A helper with these fields, and no arguments unless given.
-      def initialize: (name: String, command: String, file: String, line: Integer, ?arguments: Array[String]) -> void
+      def initialize: (name: String, command: String, file: String, place: Place, ?arguments: Array[String]) -> void
 
       # The mistake to stop at when `plugin`'s helper has no command on the
-      # PATH: it names the plugin's manifest, the line, the plugin, and the
+      # PATH, at the helper's place: it names the plugin and the
       # command.
       def missing_command: (Plugin plugin) -> Mistake
     end
@@ -235,14 +235,14 @@ module CrossLint
       # The policy's name.
       attr_reader name: String
 
-      # The line it is declared on.
-      attr_reader line: Integer
+      # Where it is declared in its manifest.
+      attr_reader place: Place
 
       # A step's policy with these fields.
-      def self.new: (name: String, line: Integer) -> instance
+      def self.new: (name: String, place: Place) -> instance
 
       # A step's policy with these fields.
-      def initialize: (name: String, line: Integer) -> void
+      def initialize: (name: String, place: Place) -> void
     end
 
     # A setting the plugin takes in its block in the configuration,
@@ -251,14 +251,14 @@ module CrossLint
       # The setting's name, such as "file".
       attr_reader name: String
 
-      # The line it is declared on.
-      attr_reader line: Integer
+      # Where it is declared in its manifest.
+      attr_reader place: Place
 
       # A setting declaration with these fields.
-      def self.new: (name: String, line: Integer) -> instance
+      def self.new: (name: String, place: Place) -> instance
 
       # A setting declaration with these fields.
-      def initialize: (name: String, line: Integer) -> void
+      def initialize: (name: String, place: Place) -> void
     end
 
     # A flag a command declares, as `flag "-n --dry-run" help=TEXT` inside
@@ -277,8 +277,8 @@ module CrossLint
       # The flag's line of help.
       attr_reader help: String
 
-      # The line it is declared on.
-      attr_reader line: Integer
+      # Where it is declared in its manifest.
+      attr_reader place: Place
 
       # The flag's longer help, or nil for none.
       attr_reader long_help: String?
@@ -291,12 +291,12 @@ module CrossLint
 
       # A flag with these fields, and no longer help, choices, or default
       # unless given.
-      def self.new: (short: String?, long: String, value: String?, help: String, line: Integer, ?long_help: String?,
+      def self.new: (short: String?, long: String, value: String?, help: String, place: Place, ?long_help: String?,
                      ?choices: Array[String]?, ?default: String?) -> instance
 
       # A flag with these fields, and no longer help, choices, or default
       # unless given.
-      def initialize: (short: String?, long: String, value: String?, help: String, line: Integer, ?long_help: String?,
+      def initialize: (short: String?, long: String, value: String?, help: String, place: Place, ?long_help: String?,
                        ?choices: Array[String]?, ?default: String?) -> void
 
       # How the flag is written with its value, such as "--since <rev>".
@@ -317,17 +317,17 @@ module CrossLint
       # The command's one line of help.
       attr_reader help: String
 
-      # The line it is declared on.
-      attr_reader line: Integer
+      # Where it is declared in its manifest.
+      attr_reader place: Place
 
       # The flags the command takes, besides CrossLint's global ones.
       attr_reader flags: Array[CommandFlag]
 
       # A command declaration with these fields, and no flags unless given.
-      def self.new: (name: String, help: String, line: Integer, ?flags: Array[CommandFlag]) -> instance
+      def self.new: (name: String, help: String, place: Place, ?flags: Array[CommandFlag]) -> instance
 
       # A command declaration with these fields, and no flags unless given.
-      def initialize: (name: String, help: String, line: Integer, ?flags: Array[CommandFlag]) -> void
+      def initialize: (name: String, help: String, place: Place, ?flags: Array[CommandFlag]) -> void
     end
 
     # A step the plugin runs after every rule has run, declared as
@@ -336,14 +336,14 @@ module CrossLint
       # The step's name, such as "track-debt".
       attr_reader name: String
 
-      # The line it is declared on.
-      attr_reader line: Integer
+      # Where it is declared in its manifest.
+      attr_reader place: Place
 
       # A step declaration with these fields.
-      def self.new: (name: String, line: Integer) -> instance
+      def self.new: (name: String, place: Place) -> instance
 
       # A step declaration with these fields.
-      def initialize: (name: String, line: Integer) -> void
+      def initialize: (name: String, place: Place) -> void
     end
 
     # What a plugin's manifest declares: its artifacts, policies, rules,
@@ -408,14 +408,14 @@ module CrossLint
       # The file, relative to the plugin's folder.
       attr_reader ruby: String
 
-      # The line it is declared on.
-      attr_reader line: Integer
+      # Where it is declared in its manifest.
+      attr_reader place: Place
 
       # A declaration with these fields.
-      def self.new: (ruby: String, line: Integer) -> instance
+      def self.new: (ruby: String, place: Place) -> instance
 
       # A declaration with these fields.
-      def initialize: (ruby: String, line: Integer) -> void
+      def initialize: (ruby: String, place: Place) -> void
     end
 
     # The helper of a plugin that declares artifacts from its settings,
@@ -424,14 +424,14 @@ module CrossLint
       # The helper's name, one the plugin declares.
       attr_reader helper: String
 
-      # The line it is declared on.
-      attr_reader line: Integer
+      # Where it is declared in its manifest.
+      attr_reader place: Place
 
       # A declaration with these fields.
-      def self.new: (helper: String, line: Integer) -> instance
+      def self.new: (helper: String, place: Place) -> instance
 
       # A declaration with these fields.
-      def initialize: (helper: String, line: Integer) -> void
+      def initialize: (helper: String, place: Place) -> void
     end
   end
 end

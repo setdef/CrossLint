@@ -88,20 +88,20 @@ class HelperRuleTest < Minitest::Test
   private
 
   def ruby_file
-    ArtifactDeclaration.new(name: "ruby-file", primary: PathPattern.new(source: "lib/{path}.rb"), line: 1, key: PathPattern.new(source: "{path}"),
-      pieces: %w[signature test].map { |name| PieceDeclaration.new(name:, pattern: PathPattern.new(source: (name == "test") ? "test/{path}_test.rb" : "sig/{path}.rbs"), line: 2) })
+    ArtifactDeclaration.new(name: "ruby-file", primary: PathPattern.new(source: "lib/{path}.rb"), place: Place.new(file: ".config/tests/plugin.kdl", line: 1), key: PathPattern.new(source: "{path}"),
+      pieces: %w[signature test].map { |name| PieceDeclaration.new(name:, pattern: PathPattern.new(source: (name == "test") ? "test/{path}_test.rb" : "sig/{path}.rbs"), place: Place.new(file: ".config/tests/plugin.kdl", line: 2)) })
   end
 
   def check(files:, answer:, contents: {}, severity: nil, others: false, artifact: ruby_file, debug: nil)
-    rule = PolicyRule.new(name: "names-class", arguments: {}, severity:, line: 7)
-    policy = Policy.new(name: "names-match", applies_to: AppliesTo.new(artifact: "ruby-file", line: 6), condition: nil, rules: [rule], line: 5)
+    rule = PolicyRule.new(name: "names-class", arguments: {}, severity:, place: Place.new(file: ".config/tests/plugin.kdl", line: 7))
+    policy = Policy.new(name: "names-match", applies_to: AppliesTo.new(artifact: "ruby-file", place: Place.new(file: ".config/tests/plugin.kdl", line: 6)), condition: nil, rules: [rule], place: Place.new(file: ".config/tests/plugin.kdl", line: 5))
     manifest = Manifest.new(file: ".config/tests/plugin.kdl", artifacts: [artifact], policies: [policy],
-      rules: [RuleDeclaration.new(name: "names-class", helper: "reader", line: 3)], helpers: [HelperDeclaration.new(name: "reader", command: "node", file: "reader.mjs", line: 9)])
+      rules: [RuleDeclaration.new(name: "names-class", helper: "reader", place: Place.new(file: ".config/tests/plugin.kdl", line: 3))], helpers: [HelperDeclaration.new(name: "reader", command: "node", file: "reader.mjs", place: Place.new(file: ".config/tests/plugin.kdl", line: 9))])
     plugins = [plugin("tests", manifest)]
     if others
-      everything = PolicyRule.new(name: "piece-exists", arguments: { "piece" => "test" }, severity: nil, line: 3)
+      everything = PolicyRule.new(name: "piece-exists", arguments: { "piece" => "test" }, severity: nil, place: Place.new(file: ".config/tests/plugin.kdl", line: 3))
       plugins << plugin("other", Manifest.new(file: ".config/other/plugin.kdl", artifacts: [], helpers: [], rules: [],
-        policies: [Policy.new(name: "all", applies_to: AppliesTo.new(artifact: "tests/ruby-file", line: 2), condition: nil, rules: [everything], line: 1)]))
+        policies: [Policy.new(name: "all", applies_to: AppliesTo.new(artifact: "tests/ruby-file", place: Place.new(file: ".config/tests/plugin.kdl", line: 2)), condition: nil, rules: [everything], place: Place.new(file: ".config/tests/plugin.kdl", line: 1))]))
     end
     configuration = Configuration.new(file: ".config/crosslint/config.kdl", plugins: plugins.map(&:listing), policies: [], warnings: nil, verbosity: nil)
     project_files = CrossLint::Adapters::MemoryProjectFiles.new({ ROOT => files }, contents: { ROOT => contents })
@@ -111,6 +111,6 @@ class HelperRuleTest < Minitest::Test
   end
 
   def plugin(name, manifest)
-    Plugin.new(name:, folder: "#{ROOT}/.config/#{name}", listing: ListedPlugin.new(name: "./.config/#{name}", ref: nil, settings: [], line: 1), manifest:)
+    Plugin.new(name:, folder: "#{ROOT}/.config/#{name}", listing: ListedPlugin.new(name: "./.config/#{name}", ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)), manifest:)
   end
 end

@@ -179,8 +179,8 @@ class TrackDebtTest < Minitest::Test
 
     assert_equal violations, result.excused
     assert_equal [
-Notice.new(file: FILE, line: 3, message: "the entry for tests/has-test on app/card matches the violations of 2 artifacts, " \
-                                  "app/card as component and app/card as service; crosslint debt update writes one entry for each"),
+Notice.new(place: Place.new(file: FILE, line: 3), message: "the entry for tests/has-test on app/card matches the violations of 2 artifacts, " \
+                                                    "app/card as component and app/card as service; crosslint debt update writes one entry for each"),
 ], result.notices
   end
 
@@ -200,8 +200,8 @@ Notice.new(file: FILE, line: 3, message: "the entry for tests/has-test on app/ca
 
     assert_equal violations, result.excused
     assert_equal [
-Notice.new(file: FILE, line: 2, message: "the entry for tests/has-test on app/card has no detail, so it matches every " \
-                                  "violation of tests/has-test on it; crosslint debt update writes one entry for each, with its detail"),
+Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/has-test on app/card has no detail, so it matches every " \
+                                                    "violation of tests/has-test on it; crosslint debt update writes one entry for each, with its detail"),
 ], result.notices
   end
 
@@ -211,8 +211,8 @@ Notice.new(file: FILE, line: 2, message: "the entry for tests/has-test on app/ca
 
     assert_equal violations, result.excused
     assert_equal [
-Notice.new(file: FILE, line: 2, message: "the entry for tests/has-test on app/card has no detail, so it matches every " \
-                                  "violation of tests/has-test on it; crosslint debt update writes one entry for each, with its detail"),
+Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/has-test on app/card has no detail, so it matches every " \
+                                                    "violation of tests/has-test on it; crosslint debt update writes one entry for each, with its detail"),
 ], result.notices
     assert_empty result.paid_off
   end
@@ -513,23 +513,23 @@ Notice.new(file: FILE, line: 2, message: "the entry for tests/has-test on app/ca
     track = TrackDebt.new(debt_files: @files)
 
     assert_equal ["has-debt"], track.policies
-    mistake = assert_raises(Mistake) { track.check_settings([setting("file", "/abs.tsv")], CONFIG) }
+    mistake = assert_raises(Mistake) { track.check_settings([setting("file", "/abs.tsv")]) }
 
     assert_equal [CONFIG, 2], [mistake.file, mistake.line]
   end
 
   def test_reads_the_settings
-    assert_equal TrackDebt::Settings.new(file: FILE, report: nil), TrackDebt.settings([], CONFIG)
-    settings = TrackDebt.settings([setting("file", "debt.tsv"), setting("report-entries", commented: "warning", matching: "^T-")], CONFIG)
+    assert_equal TrackDebt::Settings.new(file: FILE, report: nil), TrackDebt.settings([])
+    settings = TrackDebt.settings([setting("file", "debt.tsv"), setting("report-entries", commented: "warning", matching: "^T-")])
 
     assert_equal ["debt.tsv", :warning, /^T-/], [settings.file, settings.report&.commented, settings.report&.matching]
-    assert_equal [nil, nil], TrackDebt.settings([setting("report-entries")], CONFIG).report.then { |report| [report&.commented, report&.matching] }
+    assert_equal [nil, nil], TrackDebt.settings([setting("report-entries")]).report.then { |report| [report&.commented, report&.matching] }
   end
 
   # The KDL adapter gives each string as a String that knows its line.
   def test_reads_settings_whose_strings_are_of_a_kind_of_string
     word = Class.new(String)
-    settings = TrackDebt.settings([setting("file", word.new("d.tsv")), setting("report-entries", matching: word.new("x"))], CONFIG)
+    settings = TrackDebt.settings([setting("file", word.new("d.tsv")), setting("report-entries", matching: word.new("x"))])
 
     assert_equal ["d.tsv", /x/], [settings.file, settings.report&.matching]
   end
@@ -537,7 +537,7 @@ Notice.new(file: FILE, line: 2, message: "the entry for tests/has-test on app/ca
   def test_accepts_a_path_whose_names_merely_contain_two_dots
     path = "a..b/..c/d..tsv"
 
-    assert_equal path, TrackDebt.settings([setting("file", path)], CONFIG).file
+    assert_equal path, TrackDebt.settings([setting("file", path)]).file
   end
 
   def test_stops_at_a_setting_it_cant_use_naming_the_line
@@ -562,7 +562,7 @@ Notice.new(file: FILE, line: 2, message: "the entry for tests/has-test on app/ca
       [setting("report-entries", matching: 1)] => "matching= takes a regular expression, as a string",
       [setting("report-entries", matching: "(")] => "matching= isn't a regular expression CrossLint reads: end pattern with unmatched parenthesis: /(/",
     }.each do |settings, message|
-      mistake = assert_raises(Mistake) { TrackDebt.settings(settings, CONFIG) }
+      mistake = assert_raises(Mistake) { TrackDebt.settings(settings) }
 
       assert_equal [CONFIG, settings.last.line, message], [mistake.file, mistake.line, mistake.message]
     end
@@ -577,7 +577,7 @@ Notice.new(file: FILE, line: 2, message: "the entry for tests/has-test on app/ca
 
   def test_checks_an_entry_whatever_the_configuration_says_of_other_policies
     entries = [entry("gone/has-test", "lib/a.rb"), entry("tests/has-test", "lib/a.rb")]
-    result = step([], entries, disabled: ["tests/has-signature"], extra: [PolicySetting.new(name: "tests/has-test", enabled: nil, severity: :warning, line: 7)])
+    result = step([], entries, disabled: ["tests/has-signature"], extra: [PolicySetting.new(name: "tests/has-test", enabled: nil, severity: :warning, place: Place.new(file: CONFIG, line: 7))])
 
     assert_equal [3], result.paid_off.map(&:line)
   end
@@ -600,7 +600,7 @@ Notice.new(file: FILE, line: 2, message: "the entry for tests/has-test on app/ca
   end
 
   def test_reads_the_severity_of_has_debt_among_the_configurations_other_policy_lines
-    extra = [PolicySetting.new(name: "tests/has-test", enabled: nil, severity: :error, line: 7)]
+    extra = [PolicySetting.new(name: "tests/has-test", enabled: nil, severity: :error, place: Place.new(file: CONFIG, line: 7))]
     result = step([], [entry("tests/has-test", "lib/a.rb")], settings: [setting("report-entries")], disabled: ["tests/has-signature"],
       severity: :warning, extra:)
 
@@ -634,16 +634,16 @@ Notice.new(file: FILE, line: 2, message: "the entry for tests/has-test on app/ca
   end
 
   def setting(name, *arguments, line: 2, **properties)
-    Setting.new(name:, arguments:, properties: properties.transform_keys(&:to_s), children: [], line:)
+    Setting.new(name:, arguments:, properties: properties.transform_keys(&:to_s), children: [], place: Place.new(file: CONFIG, line:))
   end
 
   def written = @files.read(ROOT, FILE).entries
 
   def plugin(name, policies)
     manifest = Manifest.new(file: "#{name}/plugin.kdl", artifacts: [], rules: [], helpers: [], policies: policies.map do |policy|
-      Policy.new(name: policy, applies_to: AppliesTo.new(artifact: "ruby-file", line: 2), condition: nil, rules: [], line: 1)
+      Policy.new(name: policy, applies_to: AppliesTo.new(artifact: "ruby-file", place: Place.new(file: "debt/plugin.kdl", line: 2)), condition: nil, rules: [], place: Place.new(file: "debt/plugin.kdl", line: 1))
     end)
-    Plugin.new(name:, folder: "#{ROOT}/#{name}", manifest:, listing: ListedPlugin.new(name: "./#{name}", ref: nil, settings: [], line: 1))
+    Plugin.new(name:, folder: "#{ROOT}/#{name}", manifest:, listing: ListedPlugin.new(name: "./#{name}", ref: nil, settings: [], place: Place.new(file: CONFIG, line: 1)))
   end
 
   def step(violations, entries, plugins: %w[tests], settings: [], disabled: [], faulted: [], update: false, command: nil, severity: nil, extra: [], dry_run: false,
@@ -652,8 +652,8 @@ Notice.new(file: FILE, line: 2, message: "the entry for tests/has-test on app/ca
     @files.write(ROOT, FILE, DebtFile.new(file: FILE, entries:, header: nil)) if entries
     debt = plugin("debt", []).then { |found| found.with(listing: found.listing.with(name: "debt", settings:)) }
     listed = { "tests" => %w[has-test has-signature], "other" => %w[has-test names-class] }.slice(*plugins).map { |name, owned| plugin(name, owned) }
-    policies = disabled.map { |name| PolicySetting.new(name:, enabled: false, severity: nil, line: 5) }
-    policies << PolicySetting.new(name: "debt/has-debt", enabled: nil, severity:, line: 6) if severity
+    policies = disabled.map { |name| PolicySetting.new(name:, enabled: false, severity: nil, place: Place.new(file: CONFIG, line: 5)) }
+    policies << PolicySetting.new(name: "debt/has-debt", enabled: nil, severity:, place: Place.new(file: CONFIG, line: 6)) if severity
     policies.concat(extra)
     configuration = Configuration.new(file: CONFIG, plugins: [debt, *listed].map(&:listing), policies:, warnings: nil, verbosity: nil)
     project = Project.new(root: ROOT, configuration:, plugins: [debt, *listed])

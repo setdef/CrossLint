@@ -16,23 +16,27 @@ module CrossLint
       # The settings inside this one.
       attr_reader children: Array[Setting]
 
-      # The line the setting is on.
-      attr_reader line: Integer
+      # Where the setting is in the configuration.
+      attr_reader place: Place
 
       # A setting with these fields.
       def self.new: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Setting],
-                     line: Integer) -> instance
+                     place: Place) -> instance
 
       # A setting with these fields.
       def initialize: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Setting],
-                       line: Integer) -> void
+                       place: Place) -> void
+
+      # The line the setting is on, as a helper is given it.
+      def line: () -> Integer?
     end
 
     # A plugin the configuration lists: its name as listed, the ref of a
     # shared plugin, and its settings.
     #
     # ```ruby
-    # listing = CrossLint::Core::ListedPlugin.new(name: ".config/crosslint/tests", ref: nil, settings: [], line: 1)
+    # place = CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl", line: 1)
+    # listing = CrossLint::Core::ListedPlugin.new(name: ".config/crosslint/tests", ref: nil, settings: [], place:)
     # listing.kind # => :local
     # listing.with(name: "debt").kind # => :built_in
     # ```
@@ -53,14 +57,14 @@ module CrossLint
       # The plugin's settings.
       attr_reader settings: Array[Setting]
 
-      # The line the plugin is listed on.
-      attr_reader line: Integer
+      # Where the plugin is listed in the configuration.
+      attr_reader place: Place
 
       # A listed plugin with these fields, and no path unless given one.
-      def self.new: (name: String, ref: String?, settings: Array[Setting], line: Integer, ?path: String?) -> instance
+      def self.new: (name: String, ref: String?, settings: Array[Setting], place: Place, ?path: String?) -> instance
 
       # A listed plugin with these fields, and no path unless given one.
-      def initialize: (name: String, ref: String?, settings: Array[Setting], line: Integer, ?path: String?) -> void
+      def initialize: (name: String, ref: String?, settings: Array[Setting], place: Place, ?path: String?) -> void
 
       # What the plugin is called: the last part of its path, or the name
       # of its repository.
@@ -91,14 +95,14 @@ module CrossLint
       # its plugin gives it.
       attr_reader severity: severity?
 
-      # The line the setting is on.
-      attr_reader line: Integer
+      # Where the setting is in the configuration.
+      attr_reader place: Place
 
       # A policy setting with these fields.
-      def self.new: (name: String, enabled: bool?, severity: severity?, line: Integer) -> instance
+      def self.new: (name: String, enabled: bool?, severity: severity?, place: Place) -> instance
 
       # A policy setting with these fields.
-      def initialize: (name: String, enabled: bool?, severity: severity?, line: Integer) -> void
+      def initialize: (name: String, enabled: bool?, severity: severity?, place: Place) -> void
 
       # Whether the setting turns its policy off.
       def off?: () -> bool

@@ -62,10 +62,10 @@ module CrossLint
           policies: policies.map { |node| policy(document, node) },
           rules: nodes(document, "rule") { |node| rule(document, node, carried) },
           helpers:,
-          step_policies: blockless.map { |node| Core::StepPolicy.new(name: named(document, node, "policy NAME { ... }"), line: node.line) },
-          settings: named_nodes(document, "setting") { |name, line| Core::SettingDeclaration.new(name:, line:) },
+          step_policies: blockless.map { |node| Core::StepPolicy.new(name: named(document, node, "policy NAME { ... }"), place: node.place) },
+          settings: named_nodes(document, "setting") { |name, place| Core::SettingDeclaration.new(name:, place:) },
           commands: nodes(document, "command") { |node| command(document, node) },
-          steps: named_nodes(document, "step") { |name, line| Core::StepDeclaration.new(name:, line:) },
+          steps: named_nodes(document, "step") { |name, place| Core::StepDeclaration.new(name:, place:) },
           **artifacts(document, carried))
       end
 
@@ -73,7 +73,7 @@ module CrossLint
 
       # A helper on CrossLint's Ruby: its file runs in CrossLint,
       # as the Ruby of the rules and the artifacts that name it.
-      class Carried < Data.define(:name, :file, :line); end
+      class Carried < Data.define(:name, :file, :place); end
 
       # The manifest's path, as messages name it: relative to `root`.
       def shown(folder) = folder.empty? ? FILE : "#{folder}/#{FILE}"
@@ -81,7 +81,7 @@ module CrossLint
       def nodes(document, name, &read) = document.nodes.select { |node| node.name == name }.map(&read)
 
       def named_nodes(document, name)
-        nodes(document, name) { |node| yield named(document, node, "#{name} NAME"), node.line }
+        nodes(document, name) { |node| yield named(document, node, "#{name} NAME"), node.place }
       end
 
       # The name of a node that takes nothing else.
@@ -99,7 +99,7 @@ module CrossLint
         primary_pattern = pattern(document, primary, document.string(primary, "primary PATTERN"))
         document.properties(primary, ["regex"])
         no_children(document, primary)
-        declared = Core::ArtifactDeclaration.new(name:, primary: primary_pattern, pieces: [], line: node.line,
+        declared = Core::ArtifactDeclaration.new(name:, primary: primary_pattern, pieces: [], place: node.place,
           regex: primary_regex(document, primary, primary_pattern))
         name_pattern = document.optional_child(node, "name")&.then { |child| name_pattern(document, child, declared) }
         declared.with(name_pattern:, pieces: node.children.select { |child| child.name == "piece" }.map { |child| piece(document, child, declared) })
@@ -117,7 +117,7 @@ module CrossLint
         words = document.strings(node, "piece NAME PATTERN", 2)
         document.properties(node, ["regex"])
         no_children(document, node)
-        Core::PieceDeclaration.new(name: words.first, pattern: pattern(document, node, words.last, declared.captures), line: node.line,
+        Core::PieceDeclaration.new(name: words.first, pattern: pattern(document, node, words.last, declared.captures), place: node.place,
           regex: regex(document, node, declared.placeholders))
       end
 
@@ -156,7 +156,7 @@ module CrossLint
         applies_to = document.optional_child(node, "applies-to")&.then do |child|
           artifact = document.string(child, "applies-to ARTIFACT")
           no_more(document, child)
-          Core::AppliesTo.new(artifact:, line: child.line)
+          Core::AppliesTo.new(artifact:, place: child.place)
         end
         condition = document.optional_child(node, "when")
         rules = node.children.select { |child| child.name == "rule" }
@@ -164,14 +164,14 @@ module CrossLint
 
         Core::Policy.new(name:, applies_to:,
           condition: condition && when_condition(document, condition), rules: rules.map { |rule| policy_rule(document, rule) },
-          line: node.line)
+          place: node.place)
       end
 
       def when_condition(document, node)
         kind, *rest = node.arguments
         raise document.mistake("when has no condition; write it as when piece-exists PIECE", node) unless kind
 
-        condition(document, KDLDocument::Node.new(name: kind.to_s, line: node.line, arguments: rest,
+        condition(document, KDLDocument::Node.new(name: kind.to_s, place: node.place, arguments: rest,
           properties: node.properties, children: node.children))
       end
 
@@ -181,14 +181,14 @@ module CrossLint
         when "piece-exists"
           piece = document.string(node, "piece-exists PIECE")
           document.children(node, [])
-          Core::Condition::PieceExists.new(piece:, line: node.line)
+          Core::Condition::PieceExists.new(piece:, place: node.place)
         when "not"
           inner = conditions(document, node, "not { CONDITION }")
           raise document.mistake("not has #{inner.size} conditions; write it as not { CONDITION }", node) unless inner.size == 1
 
-          Core::Condition::Not.new(condition: inner.first, line: node.line)
+          Core::Condition::Not.new(condition: inner.first, place: node.place)
         when *GROUPS.keys
-          GROUPS.fetch(node.name).new(conditions: conditions(document, node, "#{node.name} { CONDITION ... }", nonempty: true), line: node.line)
+          GROUPS.fetch(node.name).new(conditions: conditions(document, node, "#{node.name} { CONDITION ... }", nonempty: true), place: node.place)
         else
           raise document.mistake(Core::Spelling.unknown("condition", node.name, CONDITIONS), node)
         end
@@ -206,7 +206,7 @@ module CrossLint
         no_children(document, node)
         severity = document.string_property(node, "severity")
         Core::PolicyRule.new(name:, arguments: node.properties.except("severity"),
-          severity: severity && document.choice(node, "severity", severity, SEVERITIES), line: node.line)
+          severity: severity && document.choice(node, "severity", severity, SEVERITIES), place: node.place)
       end
 
       def rule(document, node, carried)
@@ -219,7 +219,7 @@ module CrossLint
         raise document.mistake("rule #{name.dump} has no helper=, the helper that runs it", node) unless helper
 
         ruby = carried.find { |each| each.name == helper }&.file
-        ruby ? Core::RuleDeclaration.new(name:, ruby:, line: node.line) : Core::RuleDeclaration.new(name:, helper:, line: node.line)
+        ruby ? Core::RuleDeclaration.new(name:, ruby:, place: node.place) : Core::RuleDeclaration.new(name:, helper:, place: node.place)
       end
 
       # The artifacts line, if there is one: the helper that declares
@@ -227,7 +227,7 @@ module CrossLint
       def artifacts(document, carried)
         first, again = document.nodes.select { |node| node.name == "artifacts" }
         return {} unless first
-        raise document.mistake("artifacts is declared twice; the first is on line #{first.line}", again) if again
+        raise document.mistake("artifacts is declared twice; the first is on line #{first.place.line}", again) if again
         raise document.mistake(format(GONE, "artifacts"), first) if first.properties.key?("ruby")
 
         document.arguments(first, "artifacts helper=HELPER", 0)
@@ -237,9 +237,9 @@ module CrossLint
         raise document.mistake("artifacts has no helper=, the helper that declares them", first) unless helper
 
         ruby = carried.find { |each| each.name == helper }&.file
-        return { artifacts_ruby: Core::ArtifactsRuby.new(ruby:, line: first.line) } if ruby
+        return { artifacts_ruby: Core::ArtifactsRuby.new(ruby:, place: first.place) } if ruby
 
-        { artifacts_helper: Core::ArtifactsHelper.new(helper:, line: first.line) }
+        { artifacts_helper: Core::ArtifactsHelper.new(helper:, place: first.place) }
       end
 
       def command(document, node)
@@ -250,7 +250,7 @@ module CrossLint
         raise document.mistake("command #{name.dump} has no help=, its line in --help", node) if help.nil? || help.empty?
 
         flags = node.children.map { |child| command_flag(document, child) }
-        Core::CommandDeclaration.new(name:, help:, line: node.line, flags:)
+        Core::CommandDeclaration.new(name:, help:, place: node.place, flags:)
       end
 
       # A flag in the usage spec's syntax: its names, then help=TEXT.
@@ -263,7 +263,7 @@ module CrossLint
         raise document.mistake("flag #{words.dump} has no help=, its line in --help", node) if help.nil? || help.empty?
 
         short, long, value = UsageSpec.flag_names(words, failing: -> (message) { raise document.mistake(message, node) })
-        Core::CommandFlag.new(short:, long:, value:, help:, line: node.line)
+        Core::CommandFlag.new(short:, long:, value:, help:, place: node.place)
       end
 
       # A helper: a command and a file. The command is a program on the
@@ -286,7 +286,7 @@ module CrossLint
         program, *arguments = words.map { |word| word.is_a?(String) ? word : raise(document.mistake("command= takes a string, not #{word.inspect}", node)) }
         raise document.mistake("helper #{name.dump} has no command=, the program it runs on", node) unless program
 
-        Core::HelperDeclaration.new(name:, command: program, arguments:, file:, line: node.line)
+        Core::HelperDeclaration.new(name:, command: program, arguments:, file:, place: node.place)
       end
 
       def carried(document, node, name, given, file)
@@ -295,7 +295,7 @@ module CrossLint
             "#{given.value.inspect} isn't", node)
         end
 
-        Carried.new(name:, file:, line: node.line)
+        Carried.new(name:, file:, place: node.place)
       end
 
       # The words of a helper's command node: the program, then its
@@ -316,7 +316,7 @@ module CrossLint
           first = helpers.take(index).find { |other| other.name == helper.name }
           next unless first
 
-          raise Core::Mistake.new("helper #{helper.name.dump} is declared twice; the first is on line #{first.line}", file: document.file, line: helper.line)
+          raise Core::Mistake.new("helper #{helper.name.dump} is declared twice; the first is on line #{first.place.line}", place: helper.place)
         end
       end
 

@@ -85,31 +85,31 @@ module CrossLint
 
       REPORT = %w[commented matching].freeze
 
-      def self.settings(settings, file)
+      def self.settings(settings)
         found = {} #: Hash[String, Setting]
         settings.each do |setting|
-          fail_at = -> (message) { raise Mistake.new(message, file:, line: setting.line) }
+          fail_at = -> (message) { raise Mistake.new(message, place: setting.place) }
           first = found[setting.name]
-          fail_at.call("#{setting.name} is set twice; the first is on line #{first.line}") if first
+          fail_at.call("#{setting.name} is set twice; the first is on line #{first.place.line}") if first
           fail_at.call("#{setting.name} takes no settings inside it") unless setting.children.empty?
           found[setting.name] = setting
         end
-        Settings.new(file: found["file"]&.then { |setting| debt_file(setting, file) } || FILE,
-          report: found["report-entries"]&.then { |setting| report(setting, file) })
+        Settings.new(file: found["file"]&.then { |setting| debt_file(setting) } || FILE,
+          report: found["report-entries"]&.then { |setting| report(setting) })
       end
 
-      def self.debt_file(setting, file)
+      def self.debt_file(setting)
         path = setting.arguments.first
         unless setting.arguments.size == 1 && path.is_a?(String) && setting.properties.empty?
-          raise Mistake.new("file takes one path and nothing else, as in file #{FILE.dump}", file:, line: setting.line)
+          raise Mistake.new("file takes one path and nothing else, as in file #{FILE.dump}", place: setting.place)
         end
         return path unless path.empty? || path.match?(%r{\A(?:[/\\]|[A-Za-z]:)}) || path.split(%r{[/\\]}).include?("..")
 
-        raise Mistake.new("file takes a path relative to the project's root, not #{path.dump}", file:, line: setting.line)
+        raise Mistake.new("file takes a path relative to the project's root, not #{path.dump}", place: setting.place)
       end
 
-      def self.report(setting, file)
-        fail_at = -> (message) { raise Mistake.new(message, file:, line: setting.line) }
+      def self.report(setting)
+        fail_at = -> (message) { raise Mistake.new(message, place: setting.place) }
         fail_at.call("report-entries takes no arguments, only commented= and matching=") unless setting.arguments.empty?
         unknown = setting.properties.keys - REPORT
         fail_at.call("#{Spelling.unknown('property', unknown.fetch(0), REPORT)} for report-entries") unless unknown.empty?
@@ -121,7 +121,7 @@ module CrossLint
         fail_at.call("matching= takes a regular expression, as a string") unless matching.nil? || matching.is_a?(String)
         Report.new(commented: commented&.to_sym, matching: matching && Regexp.new(matching))
       rescue RegexpError => error
-        raise Mistake.new("matching= isn't a regular expression CrossLint reads: #{error}", file:, line: setting.line)
+        raise Mistake.new("matching= isn't a regular expression CrossLint reads: #{error}", place: setting.place)
       end
 
       def initialize(debt_files:, debug: nil)
@@ -131,13 +131,13 @@ module CrossLint
 
       def policies = [POLICY]
 
-      def check_settings(settings, file)
-        self.class.settings(settings, file)
+      def check_settings(settings)
+        self.class.settings(settings)
       end
 
       def call(input)
         project = input.project
-        settings = self.class.settings(input.plugin.listing.settings, project.configuration.file)
+        settings = self.class.settings(input.plugin.listing.settings)
         debt = @debt_files.read(project.root, settings.file)
         debt = debt.with(entries: debt.entries.map { |entry| slashed(entry) })
         identities = input.violations.map { |violation| Identity.of(violation) }.uniq
@@ -189,7 +189,7 @@ module CrossLint
         checked.filter_map do |match|
           warning = match.coarse
           line = match.entry.line #: Integer
-          Notice.new(file: debt.file, line:, message: warning) if warning
+          Notice.new(place: Place.new(file: debt.file, line:), message: warning) if warning
         end
       end
 

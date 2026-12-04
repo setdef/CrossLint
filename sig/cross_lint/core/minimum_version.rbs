@@ -7,7 +7,7 @@ module CrossLint
     # versions.
     #
     # ```ruby
-    # minimum = CrossLint::Core::MinimumVersion.parse("1.2", file: "plugin.kdl", line: 1)
+    # minimum = CrossLint::Core::MinimumVersion.parse("1.2", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 1))
     # minimum.met_by?(CrossLint::Core::Version.parse("1.4.0")) # => true
     # minimum.met_by?(CrossLint::Core::Version.parse("1.1.0")) # => false
     # minimum.requirement # => "needs CrossLint 1.2 or later"
@@ -19,16 +19,13 @@ module CrossLint
       # The version `text` names: 1.2.0 for "1.2".
       attr_reader version: Version
 
-      # The file that names it, as messages name the file.
-      attr_reader file: String
+      # Where the file names it.
+      attr_reader place: Place
 
-      # The line of the file that names it.
-      attr_reader line: Integer
-
-      # The minimum version that `text` names, at `line` of `file`, or nil when
+      # The minimum version that `text` names, at `place`, or nil when
       # `text` isn't a bare version of one to three numbers
       # (Version.parse).
-      def self.parse: (String text, file: String, line: Integer) -> MinimumVersion?
+      def self.parse: (String text, place: Place) -> MinimumVersion?
 
       # Whether `running`, the version of a CrossLint, reads the file: it
       # is the minimum version or later.
@@ -39,16 +36,16 @@ module CrossLint
       def requirement: () -> String
 
       # Nothing when `running` meets the minimum version. Otherwise raises Mistake,
-      # at the file's line, that says what needs which CrossLint, `of` such
+      # at its place, that says what needs which CrossLint, `of` such
       # as "plugin links" when it is given, names `running`, and says to
       # upgrade CrossLint.
       def check: (Version running, ?of: String?) -> nil
 
       private
 
-      def self.new: (text: String, version: Version, file: String, line: Integer) -> instance
+      def self.new: (text: String, version: Version, place: Place) -> instance
 
-      def initialize: (text: String, version: Version, file: String, line: Integer) -> void
+      def initialize: (text: String, version: Version, place: Place) -> void
     end
   end
 end

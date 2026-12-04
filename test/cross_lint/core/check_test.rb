@@ -76,9 +76,9 @@ class CheckTest < Minitest::Test
   end
 
   def test_reports_a_piece_that_is_a_match_in_a_file_by_the_line_of_its_first_match
-    style = PieceDeclaration.new(name: "unscoped-style", pattern: PathPattern.new(source: "src/{path}.vue"), line: 2,
+    style = PieceDeclaration.new(name: "unscoped-style", pattern: PathPattern.new(source: "src/{path}.vue"), place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
       regex: Regex.new(source: '<style(?![^>]*\bscoped)[^>]*>'))
-    vue = plugin("vue", artifacts: [ArtifactDeclaration.new(name: "vue-component", primary: PathPattern.new(source: "src/{path}.vue"), pieces: [style], line: 1)],
+    vue = plugin("vue", artifacts: [ArtifactDeclaration.new(name: "vue-component", primary: PathPattern.new(source: "src/{path}.vue"), pieces: [style], place: Place.new(file: ".config/tests/plugin.kdl", line: 1))],
       policies: [policy("scoped-styles", rules: [rule("piece-absent", piece: "unscoped-style")], applies_to: "vue-component")])
     contents = { "src/a.vue" => "<template/>\r\n<style>\n</style>\n<style>\n", "src/b.vue" => "<style scoped>\n</style>\n", "src/c.vue" => "" }
 
@@ -86,13 +86,13 @@ class CheckTest < Minitest::Test
   end
 
   def test_tells_a_piece_whose_file_has_no_match_from_one_with_no_file
-    action = PieceDeclaration.new(name: "action", pattern: PathPattern.new(source: "app/{name}_controller.rb"), line: 2,
+    action = PieceDeclaration.new(name: "action", pattern: PathPattern.new(source: "app/{name}_controller.rb"), place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
       regex: Regex.new(source: 'def {name}\b'))
-    routes = plugin("routes", artifacts: [ArtifactDeclaration.new(name: "page", primary: PathPattern.new(source: "pages/{name}.md"), pieces: [action], line: 1)],
+    routes = plugin("routes", artifacts: [ArtifactDeclaration.new(name: "page", primary: PathPattern.new(source: "pages/{name}.md"), pieces: [action], place: Place.new(file: ".config/tests/plugin.kdl", line: 1))],
       policies: [
         policy("has-action", rules: [rule(piece: "action")], applies_to: "page"),
         policy("documented", rules: [rule("piece-absent", piece: "action")], applies_to: "page",
-          condition: Condition::PieceExists.new(piece: "action", line: 7)),
+          condition: Condition::PieceExists.new(piece: "action", place: Place.new(file: ".config/tests/plugin.kdl", line: 7))),
 ])
     pages = %w[show index edit new].to_h { ["pages/#{it}.md", ""] }
     contents = pages.merge("app/show_controller.rb" => "def show_all\n", "app/index_controller.rb" => "def index\n", "app/edit_controller.rb/x" => "")
@@ -108,9 +108,9 @@ class CheckTest < Minitest::Test
   end
 
   def test_stops_a_plugin_at_a_fault_when_a_pieces_regex_runs_past_its_time_limit_or_meets_text_that_isnt_utf_8
-    slow = PieceDeclaration.new(name: "slow", pattern: PathPattern.new(source: "{path}.txt"), line: 2,
+    slow = PieceDeclaration.new(name: "slow", pattern: PathPattern.new(source: "{path}.txt"), place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
       regex: Regex.new(source: '^(a+)+\1$', time_limit: 0.01))
-    plugin = plugin("texts", artifacts: [ArtifactDeclaration.new(name: "text", primary: PathPattern.new(source: "{path}.txt"), pieces: [slow], line: 1)],
+    plugin = plugin("texts", artifacts: [ArtifactDeclaration.new(name: "text", primary: PathPattern.new(source: "{path}.txt"), pieces: [slow], place: Place.new(file: ".config/tests/plugin.kdl", line: 1))],
       policies: [policy("fast", rules: [rule(piece: "slow")], applies_to: "text")])
 
     assert_equal ["fault in plugin texts: artifact text ran past the 0.01-second time limit searching a.txt with the regex of piece \"slow\""],
@@ -125,9 +125,9 @@ class CheckTest < Minitest::Test
 
   def routes_plugin(source = ROUTE, name: "{verb} {route}", time_limit: Regex::TIME_LIMIT)
     action = PieceDeclaration.new(name: "action", pattern: PathPattern.new(source: "app/controllers/{controller}_controller.rb", captures: %w[controller]),
-      line: 4, regex: Regex.new(source: 'def {action}\b'))
-    spec = PieceDeclaration.new(name: "request-spec", pattern: PathPattern.new(source: "spec/requests/{controller}_spec.rb", captures: %w[controller]), line: 5)
-    route = ArtifactDeclaration.new(name: "route", primary: PathPattern.new(source: "config/routes.rb"), pieces: [action, spec], line: 1,
+      place: Place.new(file: ".config/tests/plugin.kdl", line: 4), regex: Regex.new(source: 'def {action}\b'))
+    spec = PieceDeclaration.new(name: "request-spec", pattern: PathPattern.new(source: "spec/requests/{controller}_spec.rb", captures: %w[controller]), place: Place.new(file: ".config/tests/plugin.kdl", line: 5))
+    route = ArtifactDeclaration.new(name: "route", primary: PathPattern.new(source: "config/routes.rb"), pieces: [action, spec], place: Place.new(file: ".config/tests/plugin.kdl", line: 1),
       regex: Regex.new(source:, time_limit:), name_pattern: name && PathPattern.new(source: name, captures: %w[verb route]))
     plugin("routes", artifacts: [route], policies: [
       policy("has-action", rules: [rule(piece: "action")], applies_to: "route"),
@@ -209,12 +209,12 @@ class CheckTest < Minitest::Test
 
   def test_applies_a_policy_only_where_its_condition_holds
     files = ["lib/a.rb", "lib/b.rb", "lib/c.rb", "lib/d.rb", "sig/a.rbs", "sig/b.rbs", "doc/a.md", "doc/c.md"]
-    has = -> (name) { Condition::PieceExists.new(piece: name, line: 7) }
+    has = -> (name) { Condition::PieceExists.new(piece: name, place: Place.new(file: ".config/tests/plugin.kdl", line: 7)) }
     cases = {
       has.call("signature") => ["lib/a.rb", "lib/b.rb"],
-      Condition::Not.new(condition: has.call("signature"), line: 7) => ["lib/c.rb", "lib/d.rb"],
-      Condition::All.new(conditions: [has.call("signature"), has.call("doc")], line: 7) => ["lib/a.rb"],
-      Condition::Any.new(conditions: [has.call("signature"), has.call("doc")], line: 7) => ["lib/a.rb", "lib/b.rb", "lib/c.rb"],
+      Condition::Not.new(condition: has.call("signature"), place: Place.new(file: ".config/tests/plugin.kdl", line: 7)) => ["lib/c.rb", "lib/d.rb"],
+      Condition::All.new(conditions: [has.call("signature"), has.call("doc")], place: Place.new(file: ".config/tests/plugin.kdl", line: 7)) => ["lib/a.rb"],
+      Condition::Any.new(conditions: [has.call("signature"), has.call("doc")], place: Place.new(file: ".config/tests/plugin.kdl", line: 7)) => ["lib/a.rb", "lib/b.rb", "lib/c.rb"],
     }
     cases.each do |condition, expected|
       plugin = plugin("tests", artifacts: [
@@ -388,7 +388,7 @@ declaration("ruby-file", "lib/{path}.rb", "test" => "test/{path}_test.rb",
       declaration("rake-file", "{path}.rake"),
       declaration("doc", "{path}.md", "test" => "test/{path}_test.md", "note" => "{path}.txt"),
 ]
-    has_note = policy("note", rules: [rule(piece: "test")], applies_to: nil, condition: Condition::PieceExists.new(piece: "note", line: 7))
+    has_note = policy("note", rules: [rule(piece: "test")], applies_to: nil, condition: Condition::PieceExists.new(piece: "note", place: Place.new(file: ".config/tests/plugin.kdl", line: 7)))
     plugin = plugin("tests", artifacts:, policies: [policy("has-test", rules: [rule], applies_to: nil), has_note])
     result = check(project(plugin), files: ["lib/a.rb", "a.rake", "a.md", "a.txt"])
 
@@ -426,14 +426,14 @@ declaration("ruby-file", "lib/{path}.rb", "test" => "test/{path}_test.rb",
     result = check(project(plugin), files: ["lib/a.rb", "test/a_test.rb"])
 
     assert_equal [
-Notice.new(file: ".config/tests/plugin.kdl", line: 9,
+Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 9),
   message: %(no file matches "docs/{path}.md", the primary pattern of role "doc")),
 ], result.notices
     refute result.failed
   end
 
   def test_warns_of_an_optional_artifact_that_matches_no_file_only_when_none_of_its_plugins_does
-    optional = -> (name, files, line) { declaration(name, files, "test" => "{path}.spec.ts").with(line:, optional: true) }
+    optional = -> (name, files, line) { declaration(name, files, "test" => "{path}.spec.ts").with(place: Place.new(file: ".config/tests/plugin.kdl", line:), optional: true) }
     artifacts = [
       declaration("store", "src/{path}.store.ts", line: 4),
       optional.call("pipe", "src/{path}.pipe.ts", 2),
@@ -443,10 +443,10 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 9,
     some = check(project(plugin), files: ["src/a.component.ts"])
     none = check(project(plugin), files: ["app/a.component.ts"])
 
-    assert_equal [Notice.new(file: ".config/tests/plugin.kdl", line: 4, message: %(no file matches "src/{path}.store.ts", the primary pattern of role "store"))],
+    assert_equal [Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 4), message: %(no file matches "src/{path}.store.ts", the primary pattern of role "store"))],
       some.notices
     assert_equal [
-Notice.new(file: ".config/tests/plugin.kdl", line: 2,
+Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
   message: %(no file matches the primary pattern of any role of plugin tests, such as "src/{path}.pipe.ts")),
 ], none.notices
   end
@@ -526,8 +526,8 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 2,
   end
 
   def test_says_under_debug_what_each_policy_applies_to_and_whether_its_when_held_on_each_artifact
-    stub = Condition::PieceExists.new(piece: "stub", line: 7)
-    unstubbed = Condition::Not.new(condition: Condition::All.new(conditions: [stub, Condition::Any.new(conditions: [stub], line: 7)], line: 7), line: 7)
+    stub = Condition::PieceExists.new(piece: "stub", place: Place.new(file: ".config/tests/plugin.kdl", line: 7))
+    unstubbed = Condition::Not.new(condition: Condition::All.new(conditions: [stub, Condition::Any.new(conditions: [stub], place: Place.new(file: ".config/tests/plugin.kdl", line: 7))], place: Place.new(file: ".config/tests/plugin.kdl", line: 7)), place: Place.new(file: ".config/tests/plugin.kdl", line: 7))
     plugin = plugin("tests", artifacts: [declaration("ruby-file", "lib/{path}.rb", "test" => "test/{path}_test.rb", "stub" => "stub/{path}.rb")],
       policies: [policy("has-test", rules: [rule]), policy("unstubbed", rules: [rule], condition: unstubbed)])
     debug = debugged(project(plugin), files: ["lib/a.rb", "named/b.rb", "stub/a.rb"])
@@ -542,7 +542,7 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 2,
 
   def test_says_under_debug_where_a_policy_runs_on_an_artifact_named_apart_from_its_path_and_its_when_holds
     named = declaration("ruby-file", "lib/{path}.rb", "test" => "test/{path}_test.rb").with(name_pattern: PathPattern.new(source: "{path} class"))
-    untested = Condition::Not.new(condition: Condition::PieceExists.new(piece: "test", line: 7), line: 7)
+    untested = Condition::Not.new(condition: Condition::PieceExists.new(piece: "test", place: Place.new(file: ".config/tests/plugin.kdl", line: 7)), place: Place.new(file: ".config/tests/plugin.kdl", line: 7))
     plugin = plugin("tests", artifacts: [named], policies: [policy("has-test", rules: [rule], condition: untested)])
 
     assert_equal [
@@ -576,7 +576,7 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 2,
   def test_warns_of_a_ruby_rule_no_policy_runs
     result = check(project(tests_plugin, unused: true), files: ["lib/a.rb", "test/a_test.rb"])
 
-    assert_equal [Notice.new(file: ".config/tests/plugin.kdl", line: 3, message: %(no policy runs rule "unused", so CrossLint doesn't load it))],
+    assert_equal [Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 3), message: %(no policy runs rule "unused", so CrossLint doesn't load it))],
       result.notices
   end
 
@@ -609,7 +609,7 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 2,
 
     def policies = ["has-debt"]
 
-    def check_settings(_settings, _file) = nil
+    def check_settings(_settings) = nil
 
     def call(input)
       @inputs << input
@@ -619,9 +619,9 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 2,
 
   def stepped(name = "debt", commands: [])
     manifest = Manifest.new(file: "#{name}/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [],
-      step_policies: [StepPolicy.new(name: "has-debt", line: 1)], commands: commands.map { |command| CommandDeclaration.new(name: command, help: "Does #{command}", line: 2) },
-      steps: [StepDeclaration.new(name: "track-debt", line: 3)])
-    Plugin.new(name:, folder: "#{ROOT}/#{name}", manifest:, listing: ListedPlugin.new(name:, ref: nil, settings: [], line: 1))
+      step_policies: [StepPolicy.new(name: "has-debt", place: Place.new(file: ".config/tests/plugin.kdl", line: 1))], commands: commands.map { |command| CommandDeclaration.new(name: command, help: "Does #{command}", place: Place.new(file: ".config/tests/plugin.kdl", line: 2)) },
+      steps: [StepDeclaration.new(name: "track-debt", place: Place.new(file: ".config/tests/plugin.kdl", line: 3))])
+    Plugin.new(name:, folder: "#{ROOT}/#{name}", manifest:, listing: ListedPlugin.new(name:, ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)))
   end
 
   def paid_off(artifact) = PaidOffEntry.new(plugin: "tests", policy: "has-test", artifact:, file: "debt.tsv", line: 2, message: "is paid off")
@@ -706,7 +706,7 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 2,
   end
 
   def test_reports_a_steps_warnings_only_at_the_normal_verbosity_and_never_fails_on_them
-    notice = Notice.new(file: "debt.tsv", line: 3, message: "coarse")
+    notice = Notice.new(place: Place.new(file: "debt.tsv", line: 3), message: "coarse")
     step = ScriptedStep.new(notices: [notice])
     results = [{}, { verbosity: :quiet }, { warnings: :none }, { warnings: :error }].map { |options| check(project(stepped), files: [], steps: { "track-debt" => step }, **options) }
 
@@ -750,7 +750,7 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 2,
   def test_runs_no_step_of_a_plugin_that_stopped_and_tells_the_others_which_stopped
     step = ScriptedStep.new
     broken = tests_plugin(rules: [rule("boom")], ruby: ["boom"]).then do |plugin|
-      plugin.with(manifest: plugin.manifest.with(step_policies: [StepPolicy.new(name: "has-debt", line: 1)], steps: [StepDeclaration.new(name: "track-debt", line: 3)]))
+      plugin.with(manifest: plugin.manifest.with(step_policies: [StepPolicy.new(name: "has-debt", place: Place.new(file: ".config/tests/plugin.kdl", line: 1))], steps: [StepDeclaration.new(name: "track-debt", place: Place.new(file: ".config/tests/plugin.kdl", line: 3))]))
     end
     ruby = { "#{ROOT}/.config/tests/rules/boom.rb" => -> (_namespace) { raise "boom" } }
     result = check(project(broken, stepped), files: ["lib/a.rb"], ruby:, steps: { "track-debt" => step })
@@ -800,23 +800,23 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 2,
   end
 
   def declaration(name, files, line: 1, **pieces)
-    ArtifactDeclaration.new(name:, primary: PathPattern.new(source: files), line:,
-      pieces: pieces.map { |piece, pattern| PieceDeclaration.new(name: piece, pattern: PathPattern.new(source: pattern), line: line + 1) })
+    ArtifactDeclaration.new(name:, primary: PathPattern.new(source: files), place: Place.new(file: ".config/tests/plugin.kdl", line:),
+      pieces: pieces.map { |piece, pattern| PieceDeclaration.new(name: piece, pattern: PathPattern.new(source: pattern), place: Place.new(file: ".config/tests/plugin.kdl", line: line + 1)) })
   end
 
   def rule(name = "piece-exists", piece: "test", severity: nil, line: 6)
     arguments = BuiltInRule.named(name) ? { "piece" => piece } : {}
-    PolicyRule.new(name:, arguments:, severity:, line:)
+    PolicyRule.new(name:, arguments:, severity:, place: Place.new(file: ".config/tests/plugin.kdl", line:))
   end
 
   def policy(name, rules:, applies_to: "ruby-file", condition: nil)
-    Policy.new(name:, applies_to: applies_to && AppliesTo.new(artifact: applies_to, line: 6), condition:, rules:, line: 5)
+    Policy.new(name:, applies_to: applies_to && AppliesTo.new(artifact: applies_to, place: Place.new(file: ".config/tests/plugin.kdl", line: 6)), condition:, rules:, place: Place.new(file: ".config/tests/plugin.kdl", line: 5))
   end
 
   def plugin(name, artifacts:, policies:, ruby: [])
-    rules = ruby.map { |rule| RuleDeclaration.new(name: rule, ruby: "rules/#{rule}.rb", line: 3) }
+    rules = ruby.map { |rule| RuleDeclaration.new(name: rule, ruby: "rules/#{rule}.rb", place: Place.new(file: ".config/tests/plugin.kdl", line: 3)) }
     manifest = Manifest.new(file: ".config/#{name}/plugin.kdl", artifacts:, policies:, rules:, helpers: [])
-    Plugin.new(name:, folder: "#{ROOT}/.config/#{name}", listing: ListedPlugin.new(name: "./.config/#{name}", ref: nil, settings: [], line: 1),
+    Plugin.new(name:, folder: "#{ROOT}/.config/#{name}", listing: ListedPlugin.new(name: "./.config/#{name}", ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)),
       manifest:)
   end
 
@@ -830,12 +830,12 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 2,
       policies: [policy("has-test", rules: [rule]), policy("has-signature", rules: [rule(piece: "signature", severity: :warning)])])
   end
 
-  def setting(name, enabled: nil, severity: nil) = PolicySetting.new(name:, enabled:, severity:, line: 4)
+  def setting(name, enabled: nil, severity: nil) = PolicySetting.new(name:, enabled:, severity:, place: Place.new(file: ".config/crosslint/config.kdl", line: 4))
 
   def project(*plugins, policies: [], warnings: nil, verbosity: nil, unused: false)
     if unused
       first = plugins.first
-      rules = [RuleDeclaration.new(name: "unused", ruby: "unused.rb", line: 3)]
+      rules = [RuleDeclaration.new(name: "unused", ruby: "unused.rb", place: Place.new(file: ".config/tests/plugin.kdl", line: 3))]
       plugins = [first.with(manifest: first.manifest.with(rules:))] + plugins.drop(1)
     end
     configuration = Configuration.new(file: ".config/crosslint/config.kdl", plugins: plugins.map(&:listing), policies:, warnings:, verbosity:)

@@ -97,7 +97,7 @@ class PluginCommandsTest < Minitest::Test
   end
 
   def test_a_shared_plugin_not_fetched_yet_is_listed_by_the_name_its_url_gives
-    unfetched = Core::ListedPlugin.new(name: "https://example.com/OWNER/signatures", ref: "v1.0.0", settings: [], line: 2)
+    unfetched = Core::ListedPlugin.new(name: "https://example.com/OWNER/signatures", ref: "v1.0.0", settings: [], place: Core::Place.new(file: FILE, line: 2))
     listing = Core::PluginListing.new(file: FILE, plugins: [@debt], unfetched: [unfetched])
 
     assert_nil @commands.resolve(%w[signatures update], listing, -> { {} })
@@ -109,9 +109,9 @@ class PluginCommandsTest < Minitest::Test
   private
 
   def plugin(name, commands = {})
-    declared = commands.each_with_index.map { |(command, help), index| Core::CommandDeclaration.new(name: command, help:, line: index + 1) }
+    declared = commands.each_with_index.map { |(command, help), index| Core::CommandDeclaration.new(name: command, help:, place: Core::Place.new(file: "plugin.kdl", line: index + 1)) }
     manifest = Core::Manifest.new(file: "#{name}/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [], commands: declared)
-    Core::Plugin.new(name:, folder: "/x/#{name}", manifest:, listing: Core::ListedPlugin.new(name:, ref: nil, settings: [], line: 1))
+    Core::Plugin.new(name:, folder: "/x/#{name}", manifest:, listing: Core::ListedPlugin.new(name:, ref: nil, settings: [], place: Core::Place.new(file: FILE, line: 1)))
   end
 
   def assert_refused(message, words, plugins: [@plain, @debt], built_in: -> { {} })

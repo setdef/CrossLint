@@ -124,9 +124,9 @@ module CrossLint
         # The lists an `expects` can be, as the Angular plugin reads them.
         EXPECTS: Array[Array[String]]
 
-        # The line number of every setting a conversion makes, which has no
-        # line since it isn't read from a file.
-        LINE: Integer
+        # The place of every setting a conversion makes: the configuration,
+        # on line 0, since it isn't read from a file.
+        PLACE: Place
 
         # An object with no key, for a key that isn't there.
         NONE: Hash[String, untyped]

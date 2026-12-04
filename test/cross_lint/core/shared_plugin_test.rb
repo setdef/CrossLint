@@ -90,7 +90,7 @@ class SharedPluginTest < Minitest::Test
   end
 
   def test_refuses_the_first_plugin_whose_name_is_a_url_with_a_query_or_a_fragment_and_no_other
-    listing = -> (name, line) { CrossLint::Core::ListedPlugin.new(name:, ref: "v1", settings: [], line:) }
+    listing = -> (name, line) { CrossLint::Core::ListedPlugin.new(name:, ref: "v1", settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", line:)) }
     plugins = [
       listing.call("https://example.com/o/ok", 1),
       listing.call("./a?b", 2),
@@ -106,7 +106,7 @@ class SharedPluginTest < Minitest::Test
   end
 
   def test_refuses_the_first_plugin_whose_name_is_a_url_with_a_user_name_or_password_and_no_other
-    listing = -> (name, line, ref = nil) { CrossLint::Core::ListedPlugin.new(name:, ref:, settings: [], line:) }
+    listing = -> (name, line, ref = nil) { CrossLint::Core::ListedPlugin.new(name:, ref:, settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", line:)) }
     plugins = [
       listing.call("./a@b", 1),
       listing.call("https://example.com/o/ok", 2, "v1"),
@@ -162,8 +162,8 @@ class SharedPluginTest < Minitest::Test
   end
 
   def test_a_listed_plugin_is_named_for_its_path_or_else_its_repository_and_has_no_path_unless_given_one
-    listing = -> (path) { CrossLint::Core::ListedPlugin.new(name: "https://example.com/o/repo.git", ref: "v1", path:, settings: [], line: 1) }
-    bare = CrossLint::Core::ListedPlugin.new(name: "https://example.com/o/repo.git", ref: "v1", settings: [], line: 1)
+    listing = -> (path) { CrossLint::Core::ListedPlugin.new(name: "https://example.com/o/repo.git", ref: "v1", path:, settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", line: 1)) }
+    bare = CrossLint::Core::ListedPlugin.new(name: "https://example.com/o/repo.git", ref: "v1", settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", line: 1))
 
     assert_equal %w[markdown-links x repo], [listing.call("plugins/markdown-links").plugin_name, listing.call("x").plugin_name, bare.plugin_name]
     assert_equal [nil, "https://example.com/o/repo.git"], [bare.path, bare.shown]

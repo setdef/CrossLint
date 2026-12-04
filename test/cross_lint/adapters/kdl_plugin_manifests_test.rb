@@ -101,19 +101,19 @@ class KDLPluginManifestsTest < Minitest::Test
     assert_equal [nil, "^export "], regexes.artifacts.first.pieces.map { it.regex&.source }
     assert_equal [["function"], "{path}\#{function}"], [methods.artifacts.first.regex.captures, methods.artifacts.first.name_pattern.source]
     assert_equal [["declares-every-export", "rules/declares_every_export.rb", 2]],
-      ruby_rule.rules.map { |rule| [rule.name, rule.ruby, rule.line] }
-    assert_equal Condition::PieceExists.new(piece: "declaration", line: 6), ruby_rule.policies.first.condition
+      ruby_rule.rules.map { |rule| [rule.name, rule.ruby, rule.place.line] }
+    assert_equal Condition::PieceExists.new(piece: "declaration", place: Place.new(file: "plugins/x/plugin.kdl", line: 6)), ruby_rule.policies.first.condition
     assert_equal [
-      HelperDeclaration.new(name: "declarations", command: "node", file: "rules/declarations.mjs", line: 1),
-      HelperDeclaration.new(name: "types", command: "uv", arguments: ["run"], file: "rules/types.py", line: 2),
+      HelperDeclaration.new(name: "declarations", command: "node", file: "rules/declarations.mjs", place: Place.new(file: "plugins/x/plugin.kdl", line: 1)),
+      HelperDeclaration.new(name: "types", command: "uv", arguments: ["run"], file: "rules/types.py", place: Place.new(file: "plugins/x/plugin.kdl", line: 2)),
 ], helpers.helpers
-    assert_equal [[RuleDeclaration.new(name: "declares-every-export", helper: "declarations", line: 2)], ["declarations"]], [helped.rules, helped.helpers.map(&:name)]
-    assert_equal [ArtifactsHelper.new(helper: "artifacts", line: 4), ["artifacts"]], [artifacts.artifacts_helper, artifacts.helpers.map(&:name)]
+    assert_equal [[RuleDeclaration.new(name: "declares-every-export", helper: "declarations", place: Place.new(file: "plugins/x/plugin.kdl", line: 2))], ["declarations"]], [helped.rules, helped.helpers.map(&:name)]
+    assert_equal [ArtifactsHelper.new(helper: "artifacts", place: Place.new(file: "plugins/x/plugin.kdl", line: 4)), ["artifacts"]], [artifacts.artifacts_helper, artifacts.helpers.map(&:name)]
     assert_equal [["track-debt"], ["has-debt"], ["file", "report-entries"], ["update"]],
       [steps.steps, steps.step_policies, steps.settings, steps.commands].map { |list| list.map(&:name) }
-    flag = CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "List the entries update would add and remove, and write nothing", line: 9)
+    flag = CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "List the entries update would add and remove, and write nothing", place: Place.new(file: "plugins/x/plugin.kdl", line: 9))
 
-    assert_equal [CommandDeclaration.new(name: "update", help: "Rewrite the debt file to list the current violations", line: 8, flags: [flag])], steps.commands
+    assert_equal [CommandDeclaration.new(name: "update", help: "Rewrite the debt file to list the current violations", place: Place.new(file: "plugins/x/plugin.kdl", line: 8), flags: [flag])], steps.commands
   end
 
   def test_reads_the_plugins_in_the_readme_and_the_tutorial
@@ -143,13 +143,13 @@ class KDLPluginManifestsTest < Minitest::Test
         rule "piece-exists" piece="stub"
       }
     KDL
-    stub = Condition::PieceExists.new(piece: "stub", line: 10)
+    stub = Condition::PieceExists.new(piece: "stub", place: Place.new(file: "plugins/x/plugin.kdl", line: 10))
     any = Condition::Any.new(conditions: [
-      Condition::PieceExists.new(piece: "interface", line: 11),
-      Condition::PieceExists.new(piece: "stub", line: 11),
-], line: 11)
+      Condition::PieceExists.new(piece: "interface", place: Place.new(file: "plugins/x/plugin.kdl", line: 11)),
+      Condition::PieceExists.new(piece: "stub", place: Place.new(file: "plugins/x/plugin.kdl", line: 11)),
+], place: Place.new(file: "plugins/x/plugin.kdl", line: 11))
 
-    assert_equal Condition::Not.new(condition: Condition::All.new(conditions: [stub, any], line: 9), line: 8),
+    assert_equal Condition::Not.new(condition: Condition::All.new(conditions: [stub, any], place: Place.new(file: "plugins/x/plugin.kdl", line: 9)), place: Place.new(file: "plugins/x/plugin.kdl", line: 8)),
       manifest.policies.first.condition
   end
 
@@ -159,14 +159,14 @@ class KDLPluginManifestsTest < Minitest::Test
     policy = manifest.policies.first
 
     assert_equal [1, 3, 6, 7, 8, 12, 13], [
-      artifact.line,
-      artifact.pieces.first.line,
-      policy.line,
-      policy.applies_to.line,
-      policy.rules.first.line,
-      manifest.rules.first.line,
-      manifest.helpers.first.line,
-]
+      artifact,
+      artifact.pieces.first,
+      policy,
+      policy.applies_to,
+      policy.rules.first,
+      manifest.rules.first,
+      manifest.helpers.first,
+].map { |declaration| declaration.place.line }
   end
 
   def test_reads_the_example_of_the_minimum_version_in_the_plugin_reference
@@ -174,7 +174,7 @@ class KDLPluginManifestsTest < Minitest::Test
     port = CrossLint::Adapters::KDLPluginManifests.new
     found = port.minimum(@base, "plugins/x")
 
-    assert_equal [["1.2", 1, "plugins/x/plugin.kdl"], ["module"]], [[found&.text, found&.line, found&.file], port.read(@base, "plugins/x")&.artifacts.to_a.map(&:name)]
+    assert_equal [["1.2", 1, "plugins/x/plugin.kdl"], ["module"]], [[found&.text, found&.place&.line, found&.place&.file], port.read(@base, "plugins/x")&.artifacts.to_a.map(&:name)]
   end
 
   def test_refuses_a_crosslint_line_that_is_not_first_or_has_more_than_min
@@ -272,14 +272,14 @@ class KDLPluginManifestsTest < Minitest::Test
   def test_reads_the_file_whose_ruby_declares_artifacts_from_a_helper_on_crosslints_ruby
     carried = read(%(setting "x"\nhelper "roles" command=(crosslint)"ruby" file="roles.rb"\nartifacts helper="roles"\n))
 
-    assert_equal [nil, ArtifactsRuby.new(ruby: "roles.rb", line: 3), nil, []],
+    assert_equal [nil, ArtifactsRuby.new(ruby: "roles.rb", place: Place.new(file: "plugins/x/plugin.kdl", line: 3)), nil, []],
       [read(%(setting "x"\n)).artifacts_ruby, carried.artifacts_ruby, carried.artifacts_helper, carried.helpers]
   end
 
   def test_reads_the_helper_that_declares_artifacts
     helped = read(%(helper "roles" command="node" file="roles.mjs"\nartifacts helper="roles"\n))
 
-    assert_equal [nil, ArtifactsHelper.new(helper: "roles", line: 2), nil],
+    assert_equal [nil, ArtifactsHelper.new(helper: "roles", place: Place.new(file: "plugins/x/plugin.kdl", line: 2)), nil],
       [read(%(setting "x"\n)).artifacts_helper, helped.artifacts_helper, helped.artifacts_ruby]
   end
 
@@ -343,7 +343,7 @@ class KDLPluginManifestsTest < Minitest::Test
   def test_reads_a_policy_with_no_block_as_one_a_step_reports
     manifest = read(%(policy "has-debt"\npolicy "p" {\n  applies-to "a"\n  rule "r"\n}\n))
 
-    assert_equal [[["has-debt", 1]], ["p"]], [manifest.step_policies.map { |policy| [policy.name, policy.line] }, manifest.policies.map(&:name)]
+    assert_equal [[["has-debt", 1]], ["p"]], [manifest.step_policies.map { |policy| [policy.name, policy.place.line] }, manifest.policies.map(&:name)]
   end
 
   def test_refuses_a_setting_or_step_written_wrong
@@ -357,13 +357,13 @@ class KDLPluginManifestsTest < Minitest::Test
   end
 
   def test_reads_a_rule_its_helper_runs
-    assert_equal [RuleDeclaration.new(name: "r", helper: "h", line: 1)], read(%(rule "r" helper="h"\n)).rules
+    assert_equal [RuleDeclaration.new(name: "r", helper: "h", place: Place.new(file: "plugins/x/plugin.kdl", line: 1))], read(%(rule "r" helper="h"\n)).rules
   end
 
   def test_reads_a_rule_whose_helper_is_on_crosslints_ruby_as_that_helpers_ruby
     manifest = read(%(helper "names" command=(crosslint)"ruby" file="names.rb"\nrule "names-class" helper="names"\n))
 
-    assert_equal [[RuleDeclaration.new(name: "names-class", ruby: "names.rb", line: 2)], []], [manifest.rules, manifest.helpers]
+    assert_equal [[RuleDeclaration.new(name: "names-class", ruby: "names.rb", place: Place.new(file: "plugins/x/plugin.kdl", line: 2))], []], [manifest.rules, manifest.helpers]
   end
 
   def test_refuses_a_rule_written_wrong
@@ -376,7 +376,7 @@ class KDLPluginManifestsTest < Minitest::Test
   def test_reads_a_command_with_its_help
     manifest = read(%(step "s"\ncommand "update" help="Rewrite it"\ncommand "check-all" help="Check all"\n))
 
-    assert_equal [CommandDeclaration.new(name: "update", help: "Rewrite it", line: 2), CommandDeclaration.new(name: "check-all", help: "Check all", line: 3)],
+    assert_equal [CommandDeclaration.new(name: "update", help: "Rewrite it", place: Place.new(file: "plugins/x/plugin.kdl", line: 2)), CommandDeclaration.new(name: "check-all", help: "Check all", place: Place.new(file: "plugins/x/plugin.kdl", line: 3))],
       manifest.commands
     assert_empty read(%(step "s")).commands
   end
@@ -394,8 +394,8 @@ class KDLPluginManifestsTest < Minitest::Test
     manifest = read(%(step "s"\ncommand "update" help="Rewrite it" {\n  flag "-n --dry-run" help="Write nothing"\n  flag "--since <rev>" help="From a revision"\n}\n))
 
     assert_equal [
-      CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "Write nothing", line: 3),
-      CommandFlag.new(short: nil, long: "since", value: "rev", help: "From a revision", line: 4),
+      CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "Write nothing", place: Place.new(file: "plugins/x/plugin.kdl", line: 3)),
+      CommandFlag.new(short: nil, long: "since", value: "rev", help: "From a revision", place: Place.new(file: "plugins/x/plugin.kdl", line: 4)),
 ], manifest.commands.first.flags
     assert_empty read(%(command "update" help="Rewrite it" {\n}\n)).commands.first.flags
   end

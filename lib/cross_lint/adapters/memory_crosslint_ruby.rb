@@ -11,9 +11,9 @@ module CrossLint
         @files = files.transform_keys { |path| File.expand_path(path) }
       end
 
-      def load(plugin, file, line, namespace)
+      def load(plugin, file, place, namespace)
         code = @files.fetch(File.expand_path(file, plugin.folder)) do
-          raise Core::Mistake.new("no file #{file.dump} in the plugin's folder", file: plugin.manifest.file, line:)
+          raise Core::Mistake.new("no file #{file.dump} in the plugin's folder", place:)
         end
         code.call(namespace)
       end

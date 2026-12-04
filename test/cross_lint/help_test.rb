@@ -165,10 +165,10 @@ class HelpTest < Minitest::Test
 
   def test_renders_the_flags_of_a_plugins_command_as_it_does_those_of_a_command_of_its_own
     flags = [
-      CrossLint::Core::CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "Write nothing", line: 2),
-      CrossLint::Core::CommandFlag.new(short: nil, long: "since", value: "rev", help: "From a revision", line: 3),
+      CrossLint::Core::CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "Write nothing", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 2)),
+      CrossLint::Core::CommandFlag.new(short: nil, long: "since", value: "rev", help: "From a revision", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 3)),
 ]
-    command = CrossLint::Core::CommandDeclaration.new(name: "update", help: "Rewrite the debt file", line: 1, flags:)
+    command = CrossLint::Core::CommandDeclaration.new(name: "update", help: "Rewrite the debt file", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 1), flags:)
 
     assert_equal <<~HELP, CrossLint::Help.new(fixture_spec).plugin_command("debt", command)
       Rewrite the debt file
@@ -335,8 +335,8 @@ class HelpTest < Minitest::Test
 
   def plugins(commands: nil, notes: [])
     core = CrossLint::Core
-    update = core::CommandDeclaration.new(name: "update", help: "Rewrite the debt file", line: 1)
-    prune = core::CommandDeclaration.new(name: "drop-paid-off-entries", help: "Drop each entry no violation matches", line: 2)
+    update = core::CommandDeclaration.new(name: "update", help: "Rewrite the debt file", place: core::Place.new(file: "plugin.kdl", line: 1))
+    prune = core::CommandDeclaration.new(name: "drop-paid-off-entries", help: "Drop each entry no violation matches", place: core::Place.new(file: "plugin.kdl", line: 2))
     CrossLint::Help::Plugins.new(commands: commands || [["debt", update], ["debt", prune]], notes:)
   end
 end

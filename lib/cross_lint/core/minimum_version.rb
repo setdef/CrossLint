@@ -2,10 +2,10 @@
 
 module CrossLint
   module Core
-    class MinimumVersion < Data.define(:text, :version, :file, :line)
-      def self.parse(text, file:, line:)
+    class MinimumVersion < Data.define(:text, :version, :place)
+      def self.parse(text, place:)
         version = Version.parse(text)
-        new(text:, version:, file:, line:) if version
+        new(text:, version:, place:) if version
       end
 
       # A minimum pairs its text with the version that text names, so only parse makes one.
@@ -19,7 +19,7 @@ module CrossLint
       def check(running, of: nil)
         return if met_by?(running)
 
-        raise Mistake.new([of, requirement].compact.join(" ") + ", and this is CrossLint #{running}; upgrade CrossLint", file:, line:)
+        raise Mistake.new([of, requirement].compact.join(" ") + ", and this is CrossLint #{running}; upgrade CrossLint", place:)
       end
     end
   end

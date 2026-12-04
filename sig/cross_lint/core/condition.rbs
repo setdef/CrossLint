@@ -11,14 +11,14 @@ module CrossLint
         # The piece's name.
         attr_reader piece: String
 
-        # The line the condition is on.
-        attr_reader line: Integer
+        # Where the condition is in its manifest.
+        attr_reader place: Place
 
-        # A condition on the piece `piece`, on `line`.
-        def self.new: (piece: String, line: Integer) -> instance
+        # A condition on the piece `piece`, at `place`.
+        def self.new: (piece: String, place: Place) -> instance
 
-        # A condition on the piece `piece`, on `line`.
-        def initialize: (piece: String, line: Integer) -> void
+        # A condition on the piece `piece`, at `place`.
+        def initialize: (piece: String, place: Place) -> void
 
         # Itself, the one piece-exists condition it holds.
         def piece_conditions: () -> Array[PieceExists]
@@ -37,14 +37,14 @@ module CrossLint
         # The condition inside.
         attr_reader condition: Core::condition
 
-        # The line `not` is on.
-        attr_reader line: Integer
+        # Where `not` is in its manifest.
+        attr_reader place: Place
 
-        # The opposite of `condition`, on `line`.
-        def self.new: (condition: Core::condition, line: Integer) -> instance
+        # The opposite of `condition`, at `place`.
+        def self.new: (condition: Core::condition, place: Place) -> instance
 
-        # The opposite of `condition`, on `line`.
-        def initialize: (condition: Core::condition, line: Integer) -> void
+        # The opposite of `condition`, at `place`.
+        def initialize: (condition: Core::condition, place: Place) -> void
 
         # The piece-exists conditions the condition inside holds.
         def piece_conditions: () -> Array[PieceExists]
@@ -61,14 +61,14 @@ module CrossLint
         # The conditions inside, one or more.
         attr_reader conditions: Array[Core::condition]
 
-        # The line the condition is on.
-        attr_reader line: Integer
+        # Where the condition is in its manifest.
+        attr_reader place: Place
 
-        # A condition on `conditions`, on `line`.
-        def self.new: (conditions: Array[Core::condition], line: Integer) -> instance
+        # A condition on `conditions`, at `place`.
+        def self.new: (conditions: Array[Core::condition], place: Place) -> instance
 
-        # A condition on `conditions`, on `line`.
-        def initialize: (conditions: Array[Core::condition], line: Integer) -> void
+        # A condition on `conditions`, at `place`.
+        def initialize: (conditions: Array[Core::condition], place: Place) -> void
 
         # The piece-exists conditions the conditions inside hold.
         def piece_conditions: () -> Array[PieceExists]

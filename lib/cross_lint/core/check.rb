@@ -84,7 +84,7 @@ module CrossLint
             off = project.configuration.policy_setting(plugin.name, policy.name)
             next [plugin, policy] unless off&.off?
 
-            @debug&.write("policy") { "#{plugin.name}/#{policy.name} doesn't run, since it is off in #{project.configuration.file}:#{off.line}" }
+            @debug&.write("policy") { "#{plugin.name}/#{policy.name} doesn't run, since it is off in #{off.place}" }
             nil
           end
         end
@@ -216,7 +216,7 @@ module CrossLint
 
       def notices(project, kinds)
         project.unused_rules.map do |plugin, rule|
-          Notice.new(file: plugin.manifest.file, line: rule.line, message: "no policy runs rule #{rule.name.dump}, so CrossLint doesn't load it")
+          Notice.new(place: rule.place, message: "no policy runs rule #{rule.name.dump}, so CrossLint doesn't load it")
         end + project.plugins.sum([]) { |plugin| unmatched(plugin, kinds.fetch(plugin.name)) }
       end
 
@@ -229,14 +229,14 @@ module CrossLint
         optional = empty.find(&:optional)
         if optional && empty.size == declarations.size
           return [
-Notice.new(file: plugin.manifest.file, line: optional.line,
+Notice.new(place: optional.place,
   message: "no file matches the primary pattern of any role of plugin #{plugin.name}, such as #{optional.primary.source.dump}"),
 ]
         end
 
         empty.reject(&:optional).map do |declaration|
           found = declaration.regex ? "no file that #{declaration.primary.source.dump} matches has a match of its regex" : "no file matches #{declaration.primary.source.dump}"
-          Notice.new(file: plugin.manifest.file, line: declaration.line, message: "#{found}, the primary pattern of role #{declaration.name.dump}")
+          Notice.new(place: declaration.place, message: "#{found}, the primary pattern of role #{declaration.name.dump}")
         end
       end
 

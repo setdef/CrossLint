@@ -4,7 +4,7 @@ require_relative "spelling"
 
 module CrossLint
   module Core
-    class Notice < Data.define(:file, :line, :message); end
+    class Notice < Data.define(:place, :message); end
 
     class Summary < Data.define(:kinds, :faults, :errors, :warnings, :warnings_shown, :paid_off, :excused, :steps)
       def initialize(paid_off: 0, excused: 0, steps: [], **counts) = super

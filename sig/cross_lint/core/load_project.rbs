@@ -105,20 +105,20 @@ module CrossLint
       # plugin not in the cache.
       def plugin: (String root, Configuration configuration, Integer index, Array[Plugin] loaded, ?fetching: bool) -> Plugin?
 
-      # What a message calls the place `listing`'s manifest should be in,
+      # What a message calls the folder `listing`'s manifest should be in,
       # `folder` for a plugin in a folder.
       def where: (ListedPlugin listing, String folder) -> String
 
       # The folder the listed plugin is in, as a base folder and a path
       # relative to it, or nil for a shared plugin not in the cache when
       # `fetching` is false.
-      def place: (String root, ListedPlugin listing, ^(String message, ?Integer line) -> bot fail_at, bool fetching) -> [String, String]?
+      def base_and_folder: (String root, ListedPlugin listing, ^(String message) -> bot fail_at, bool fetching) -> [String, String]?
 
       # The cache folder of the shared plugin `listing`, as a base folder
       # and an empty path from it. With `fetching`, fetches the plugin the
       # first time; without, nil for a plugin not in the cache. Fails at the
       # listing when it has no ref, can't be named, or can't be fetched.
-      def fetch: (ListedPlugin listing, ^(String message, ?Integer line) -> bot fail_at, bool fetching) -> [String, String]?
+      def fetch: (ListedPlugin listing, ^(String message) -> bot fail_at, bool fetching) -> [String, String]?
 
       # A local plugin's path with no `.`, no `..` that can go, and no
       # empty segment, such as "x" for "./a/../x/".
@@ -137,15 +137,15 @@ module CrossLint
       # goes wrong, naming the manifest's artifacts line.
       def declare_by_helper: (String root, Plugin plugin, ArtifactsHelper declaration, String file) -> Plugin
 
-      # The artifacts the answer of helper `name` declares, each on `line`.
-      # Raises Mistake, in the configuration at `file`, at the mistake it
-      # names, and PluginError at an answer that is neither.
-      def declared: (untyped answer, String name, String file, Integer line) -> Array[ArtifactDeclaration]
+      # The artifacts the answer of helper `name` declares, each at
+      # `place`. Raises Mistake, in the configuration at `file`, at the
+      # mistake it names, and PluginError at an answer that is neither.
+      def declared: (untyped answer, String name, String file, Place place) -> Array[ArtifactDeclaration]
 
       # `plugin` with the artifacts the helper file `ruby` declares, which
       # runs on CrossLint's Ruby. Raises Mistake at whatever the
       # Ruby raises.
-      def declare_in_ruby: (Plugin plugin, ArtifactsRuby ruby, String file) -> Plugin
+      def declare_in_ruby: (Plugin plugin, ArtifactsRuby ruby) -> Plugin
 
       # Checks that a plugin's manifest declares each name once, and
       # agrees with itself and with the other plugins.
@@ -154,12 +154,12 @@ module CrossLint
       # Checks that each of an artifact's pieces has its name once, is not
       # named "primary", the name of the artifact's primary piece, and
       # has only placeholders its primary pattern has.
-      def check_artifact: (ArtifactDeclaration artifact, String file) -> void
+      def check_artifact: (ArtifactDeclaration artifact) -> void
 
       # Checks that no two of `declarations` have the same name.
       def once: (Array[ArtifactDeclaration | PieceDeclaration | RuleDeclaration | HelperDeclaration | Policy | StepPolicy |
                        SettingDeclaration | CommandDeclaration | StepDeclaration] declarations,
-                 String kind, String file) -> void
+                 String kind) -> void
 
       # Checks that the plugin's commands have names that CrossLint reads
       # as a word and none of its own, that the plugin has a name no
@@ -174,9 +174,9 @@ module CrossLint
       # of the command is. Raises Mistake, naming the plugin, at the first.
       def check_flags: (Plugin plugin, CommandDeclaration command) -> void
 
-      # Checks that `command`, declared in the manifest at `file`, is
-      # named by lowercase letters, digits, and -, and isn't "help".
-      def check_command: (CommandDeclaration command, String file) -> void
+      # Checks that `command` is named by lowercase letters, digits, and
+      # -, and isn't "help".
+      def check_command: (CommandDeclaration command) -> void
 
       # Checks that each step is one CrossLint has, that each policy it
       # reports is declared with no block, and that each policy declared
@@ -184,19 +184,19 @@ module CrossLint
       def check_steps: (Manifest manifest) -> void
 
       # Checks that each setting in a plugin's block in the configuration
-      # at `file` is one its manifest declares.
-      def check_setting_names: (Plugin plugin, String file) -> void
+      # is one its manifest declares.
+      def check_setting_names: (Plugin plugin) -> void
 
       # Checks that each of a plugin's steps can read the settings in its
-      # block in the configuration at `file`.
-      def check_settings: (Plugin plugin, String file) -> void
+      # block in the configuration.
+      def check_settings: (Plugin plugin) -> void
 
       # Checks a policy's artifact, condition, and rules.
       def check_policy: (Plugin plugin, Policy policy, Array[Plugin] plugins) -> void
 
       # Checks that no rule of the policy repeats an earlier rule's name and
       # arguments, since both would report each violation with one identity.
-      def check_repeats: (String file, Policy policy) -> void
+      def check_repeats: (Policy policy) -> void
 
       # Whether a helper declares the plugin's artifacts, in Ruby or by a
       # program, from its settings.
@@ -210,8 +210,8 @@ module CrossLint
       # names.
       def check_rule: (Plugin plugin, ArtifactDeclaration? artifact, PolicyRule rule) -> void
 
-      # Checks that `artifact` has a piece called `name`.
-      def piece: (ArtifactDeclaration artifact, String name, String file, Integer line) -> void
+      # Checks that `artifact` has a piece called `name`, named at `place`.
+      def piece: (ArtifactDeclaration artifact, String name, Place place) -> void
 
       # Checks that each policy the configuration changes is a listed
       # plugin's, and is changed once.

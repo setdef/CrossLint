@@ -7,14 +7,14 @@ class MinimumVersionTest < Minitest::Test
 
   Core = CrossLint::Core
 
-  def minimum(text) = Core::MinimumVersion.parse(text, file: "plugin.kdl", line: 1)
+  def minimum(text) = Core::MinimumVersion.parse(text, place: Core::Place.new(file: "plugin.kdl", line: 1))
 
   def version(text) = Core::Version.parse(text)
 
   def test_keeps_the_text_the_file_has_and_reads_its_version
     found = minimum("1.2")
 
-    assert_equal ["1.2", [1, 2, 0], "plugin.kdl", 1], [found.text, found.version.numbers, found.file, found.line]
+    assert_equal ["1.2", [1, 2, 0], "plugin.kdl", 1], [found.text, found.version.numbers, found.place.file, found.place.line]
   end
 
   def test_reads_nothing_from_a_version_that_isnt_bare_numbers

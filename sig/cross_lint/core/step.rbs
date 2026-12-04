@@ -9,10 +9,10 @@ module CrossLint
       # which its plugin's manifest declares with no block.
       def policies: () -> Array[String]
 
-      # Reads `settings`, the plugin's settings in the configuration at
-      # `file`. Raises Mistake, naming `file` and the line, at a setting
-      # the step takes but can't use.
-      def check_settings: (Array[Setting] settings, String file) -> void
+      # Reads `settings`, the plugin's settings in the configuration.
+      # Raises Mistake, at the setting's place, at a setting the step
+      # takes but can't use.
+      def check_settings: (Array[Setting] settings) -> void
 
       # What the step does with `input`.
       def call: (StepInput input) -> StepResult

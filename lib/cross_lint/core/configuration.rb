@@ -2,10 +2,12 @@
 
 module CrossLint
   module Core
-    class Setting < Data.define(:name, :arguments, :properties, :children, :line); end
+    class Setting < Data.define(:name, :arguments, :properties, :children, :place)
+      def line = place.line
+    end
 
-    class ListedPlugin < Data.define(:name, :ref, :path, :settings, :line)
-      def initialize(name:, ref:, settings:, line:, path: nil) = super
+    class ListedPlugin < Data.define(:name, :ref, :path, :settings, :place)
+      def initialize(name:, ref:, settings:, place:, path: nil) = super
 
       # What the plugin is called: its repository's name, or, when it is
       # listed from a folder of the repository, the folder's.
@@ -25,7 +27,7 @@ module CrossLint
       def shown = path ? "#{name} (#{path})" : name
     end
 
-    class PolicySetting < Data.define(:name, :enabled, :severity, :line)
+    class PolicySetting < Data.define(:name, :enabled, :severity, :place)
       def off? = enabled == false
     end
 

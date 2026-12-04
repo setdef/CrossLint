@@ -1,23 +1,20 @@
 module CrossLint
   module Core
     # A warning CrossLint gives about a plugin, not about an artifact,
-    # such as a primary pattern that matches no file: the manifest it is
-    # about, the line, and the message.
+    # such as a primary pattern that matches no file: the place it is
+    # about, and the message.
     class Notice < Data
-      # The manifest's path, relative to the project's root.
-      attr_reader file: String
-
-      # The line in the manifest.
-      attr_reader line: Integer
+      # Where in a manifest, or the debt file, the notice is about.
+      attr_reader place: Place
 
       # What CrossLint warns of.
       attr_reader message: String
 
       # A notice with these fields.
-      def self.new: (file: String, line: Integer, message: String) -> instance
+      def self.new: (place: Place, message: String) -> instance
 
       # A notice with these fields.
-      def initialize: (file: String, line: Integer, message: String) -> void
+      def initialize: (place: Place, message: String) -> void
     end
 
     # How many artifacts of each kind a check checked, how many plugins

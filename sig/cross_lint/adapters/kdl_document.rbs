@@ -1,12 +1,12 @@
 module CrossLint
   module Adapters
-    # A KDL file, parsed into nodes that know their lines, with the checks
-    # the KDL adapters make of a node. Every check raises Core::Mistake,
-    # naming the file and the node's line.
+    # A KDL file, parsed into nodes that know their places, with the
+    # checks the KDL adapters make of a node. Every check raises
+    # Core::Mistake at the node's place.
     #
     # ```ruby
     # document = CrossLint::Adapters::KDLDocument.new("primary \"lib/{path}.rb\"\n", "plugin.kdl")
-    # document.nodes.first.line # => 1
+    # document.nodes.first.place.to_s # => "plugin.kdl:1"
     # document.strings(document.nodes.first, "primary PATTERN", 1) # => ["lib/{path}.rb"]
     # ```
     class KDLDocument
@@ -26,14 +26,14 @@ module CrossLint
         def initialize: (type: String, value: untyped) -> void
       end
 
-      # A node: its name, its line, its arguments and properties as plain
-      # Ruby values, and its children.
+      # A node: its name, its place, its arguments and properties as
+      # plain Ruby values, and its children.
       class Node < Data
         # The node's name.
         attr_reader name: String
 
-        # The line the node's name is on.
-        attr_reader line: Integer
+        # Where the node is: the file, and the line its name is on.
+        attr_reader place: Core::Place
 
         # The node's arguments: strings, numbers, true, false, or nil.
         attr_reader arguments: Array[untyped]
@@ -45,12 +45,15 @@ module CrossLint
         attr_reader children: Array[Node]
 
         # A node with these fields.
-        def self.new: (name: String, line: Integer, arguments: Array[untyped], properties: Hash[String, untyped],
+        def self.new: (name: String, place: Core::Place, arguments: Array[untyped], properties: Hash[String, untyped],
                        children: Array[Node]) -> instance
 
         # A node with these fields.
-        def initialize: (name: String, line: Integer, arguments: Array[untyped], properties: Hash[String, untyped],
+        def initialize: (name: String, place: Core::Place, arguments: Array[untyped], properties: Hash[String, untyped],
                          children: Array[Node]) -> void
+
+        # The line the node's name is on.
+        def line: () -> Integer
       end
 
       # The kdl gem's parser, which also hands over the line of each name
@@ -132,7 +135,7 @@ module CrossLint
       # property's value is a Typed.
       def initialize: (String source, String file, ?typed: Hash[String, Hash[String, Array[String]]]) -> void
 
-      # A mistake in the file, on the node's line.
+      # A mistake in the file, at the node's place.
       def mistake: (String message, Node node) -> Core::Mistake
 
       # The minimum version of the file, which a `crosslint` node at its
@@ -197,8 +200,8 @@ module CrossLint
       # node or on one of its values, but for one `typed` allows.
       def convert: (::KDL::Node node, ?top: bool) -> Node
 
-      # Raises the mistake for the type annotation `type` on `node`, on `line`.
-      def refuse: (::KDL::Node node, String type, Integer line) -> bot
+      # Raises the mistake for the type annotation `type` on `node`, at `place`.
+      def refuse: (::KDL::Node node, String type, Core::Place place) -> bot
     end
   end
 end

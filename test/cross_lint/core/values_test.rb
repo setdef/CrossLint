@@ -22,38 +22,38 @@ class CoreValuesTest < Minitest::Test
 
   def test_a_violation_and_a_rule_line_explain_themselves_with_their_detail_and_arguments_only_when_they_have_some
     violation = Violation.new(plugin: "tests", policy: "p", artifact: "a.md", role: "doc", message: "no title", severity: :error, detail: nil)
-    rules = [PolicyRule.new(name: "titled", arguments: {}, severity: nil, line: 1), PolicyRule.new(name: "piece-exists", arguments: { "piece" => "note" }, severity: nil, line: 2)]
+    rules = [PolicyRule.new(name: "titled", arguments: {}, severity: nil, place: Place.new(file: "plugin.kdl", line: 1)), PolicyRule.new(name: "piece-exists", arguments: { "piece" => "note" }, severity: nil, place: Place.new(file: "plugin.kdl", line: 2))]
 
     assert_equal ["error: no title", %(warning: no title, with detail "title")], [violation, violation.with(severity: :warning, detail: "title")].map(&:explanation)
     assert_equal ["titled", %(piece-exists piece="note")], rules.map(&:explanation)
   end
 
   def test_a_command_flag_is_written_as_the_usage_spec_writes_one_with_each_name_it_takes_and_no_more_than_its_help
-    flag = CommandFlag.new(short: "s", long: "since", value: "rev", help: "H", line: 1)
-    bare = CommandFlag.new(short: nil, long: "dry-run", value: nil, help: "H", line: 2)
+    flag = CommandFlag.new(short: "s", long: "since", value: "rev", help: "H", place: Place.new(file: "plugin.kdl", line: 1))
+    bare = CommandFlag.new(short: nil, long: "dry-run", value: nil, help: "H", place: Place.new(file: "plugin.kdl", line: 2))
 
     assert_equal [["--since <rev>", ["--since", "-s"]], ["--dry-run", ["--dry-run"]]], [flag, bare].map { |each| [each.usage, each.names] }
     assert_equal [[nil, nil, nil]] * 2, [flag, bare].map { |each| [each.long_help, each.choices, each.default] }
-    given = CommandFlag.new(short: nil, long: "mode", value: "m", help: "H", line: 3, long_help: "Long", choices: %w[a b], default: "a")
+    given = CommandFlag.new(short: nil, long: "mode", value: "m", help: "H", place: Place.new(file: "plugin.kdl", line: 3), long_help: "Long", choices: %w[a b], default: "a")
 
     assert_equal ["Long", %w[a b], "a"], [given.long_help, given.choices, given.default]
   end
 
   def test_a_command_declares_no_flag_unless_given
-    assert_equal [], CommandDeclaration.new(name: "update", help: "H", line: 1).flags
+    assert_equal [], CommandDeclaration.new(name: "update", help: "H", place: Place.new(file: "plugin.kdl", line: 1)).flags
   end
 
   def test_an_artifact_declaration_has_no_key_isnt_optional_and_may_match_dot_named_files_unless_given
-    declaration = ArtifactDeclaration.new(name: "doc", primary: PathPattern.new(source: "{path}.md"), pieces: [], line: 1)
+    declaration = ArtifactDeclaration.new(name: "doc", primary: PathPattern.new(source: "{path}.md"), pieces: [], place: Place.new(file: "plugin.kdl", line: 1))
 
     assert_equal [nil, false, true], [declaration.key, declaration.optional, declaration.dotfiles]
   end
 
   def test_a_policy_names_each_piece_its_condition_and_rules_name_once
-    exists = -> (name) { Condition::PieceExists.new(piece: name, line: 2) }
-    rule = -> (arguments) { PolicyRule.new(name: "r", arguments:, severity: nil, line: 3) }
-    policy = Policy.new(name: "p", applies_to: nil, condition: Condition::All.new(conditions: [exists.call("stub"), exists.call("css")], line: 2),
-      rules: [rule.call({ "piece" => "stub" }), rule.call({}), rule.call({ "piece" => "spec" })], line: 1)
+    exists = -> (name) { Condition::PieceExists.new(piece: name, place: Place.new(file: "plugin.kdl", line: 2)) }
+    rule = -> (arguments) { PolicyRule.new(name: "r", arguments:, severity: nil, place: Place.new(file: "plugin.kdl", line: 3)) }
+    policy = Policy.new(name: "p", applies_to: nil, condition: Condition::All.new(conditions: [exists.call("stub"), exists.call("css")], place: Place.new(file: "plugin.kdl", line: 2)),
+      rules: [rule.call({ "piece" => "stub" }), rule.call({}), rule.call({ "piece" => "spec" })], place: Place.new(file: "plugin.kdl", line: 1))
 
     assert_equal %w[stub css spec], policy.pieces
     assert_equal ["spec"], policy.with(condition: nil, rules: [rule.call({ "piece" => "spec" })]).pieces
@@ -61,19 +61,19 @@ class CoreValuesTest < Minitest::Test
 
   def test_a_plugin_applies_a_policy_to_what_its_applies_to_names_or_else_to_each_artifact_with_its_pieces
     declaration = -> (name, *pieces) do
-      ArtifactDeclaration.new(name:, primary: PathPattern.new(source: "{path}.#{name}"), line: 1,
-        pieces: pieces.map { |piece| PieceDeclaration.new(name: piece, pattern: PathPattern.new(source: "{path}.#{piece}"), line: 2) })
+      ArtifactDeclaration.new(name:, primary: PathPattern.new(source: "{path}.#{name}"), place: Place.new(file: "plugin.kdl", line: 1),
+        pieces: pieces.map { |piece| PieceDeclaration.new(name: piece, pattern: PathPattern.new(source: "{path}.#{piece}"), place: Place.new(file: "plugin.kdl", line: 2)) })
     end
     manifest = Manifest.new(file: "plugin.kdl", artifacts: [declaration.call("a", "spec"), declaration.call("b"), declaration.call("c", "spec", "stub")],
       policies: [], rules: [], helpers: [])
-    plugin = Plugin.new(name: "tests", folder: "/tests", listing: ListedPlugin.new(name: "./tests", ref: nil, settings: [], line: 1), manifest:)
-    rule = PolicyRule.new(name: "piece-exists", arguments: { "piece" => "spec" }, severity: nil, line: 3)
-    policy = Policy.new(name: "p", applies_to: nil, condition: nil, rules: [rule], line: 1)
+    plugin = Plugin.new(name: "tests", folder: "/tests", listing: ListedPlugin.new(name: "./tests", ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)), manifest:)
+    rule = PolicyRule.new(name: "piece-exists", arguments: { "piece" => "spec" }, severity: nil, place: Place.new(file: "plugin.kdl", line: 3))
+    policy = Policy.new(name: "p", applies_to: nil, condition: nil, rules: [rule], place: Place.new(file: "plugin.kdl", line: 1))
 
     assert_equal [%w[tests a], %w[tests c]], plugin.targets(policy)
-    assert_equal [%w[tests c]], plugin.targets(policy.with(condition: Condition::PieceExists.new(piece: "stub", line: 2)))
-    assert_equal [%w[tests b]], plugin.targets(policy.with(applies_to: AppliesTo.new(artifact: "b", line: 2)))
-    assert_equal [%w[other b]], plugin.targets(policy.with(applies_to: AppliesTo.new(artifact: "other/b", line: 2)))
+    assert_equal [%w[tests c]], plugin.targets(policy.with(condition: Condition::PieceExists.new(piece: "stub", place: Place.new(file: "plugin.kdl", line: 2))))
+    assert_equal [%w[tests b]], plugin.targets(policy.with(applies_to: AppliesTo.new(artifact: "b", place: Place.new(file: "plugin.kdl", line: 2))))
+    assert_equal [%w[other b]], plugin.targets(policy.with(applies_to: AppliesTo.new(artifact: "other/b", place: Place.new(file: "plugin.kdl", line: 2))))
   end
 
   def test_a_place_says_its_file_and_its_line_where_it_has_one
@@ -117,27 +117,27 @@ class CoreValuesTest < Minitest::Test
   end
 
   def test_a_condition_holds_its_piece_conditions
-    a = Condition::PieceExists.new(piece: "a", line: 1)
-    b = Condition::PieceExists.new(piece: "b", line: 2)
-    c = Condition::PieceExists.new(piece: "c", line: 3)
-    condition = Condition::All.new(conditions: [a, Condition::Not.new(condition: Condition::Any.new(conditions: [b, c], line: 2), line: 2)], line: 1)
+    a = Condition::PieceExists.new(piece: "a", place: Place.new(file: "plugin.kdl", line: 1))
+    b = Condition::PieceExists.new(piece: "b", place: Place.new(file: "plugin.kdl", line: 2))
+    c = Condition::PieceExists.new(piece: "c", place: Place.new(file: "plugin.kdl", line: 3))
+    condition = Condition::All.new(conditions: [a, Condition::Not.new(condition: Condition::Any.new(conditions: [b, c], place: Place.new(file: "plugin.kdl", line: 2)), place: Place.new(file: "plugin.kdl", line: 2))], place: Place.new(file: "plugin.kdl", line: 1))
 
     assert_equal [a, b, c], condition.piece_conditions
-    assert_equal [b, c], Condition::Any.new(conditions: [Condition::All.new(conditions: [b, c], line: 2)], line: 1).piece_conditions
+    assert_equal [b, c], Condition::Any.new(conditions: [Condition::All.new(conditions: [b, c], place: Place.new(file: "plugin.kdl", line: 2))], place: Place.new(file: "plugin.kdl", line: 1)).piece_conditions
     assert_equal [a], a.piece_conditions
   end
 
   def test_an_artifact_finds_its_piece_by_name
-    test = PieceDeclaration.new(name: "test", pattern: PathPattern.new(source: "test/{path}_test.rb"), line: 2)
-    sig = PieceDeclaration.new(name: "sig", pattern: PathPattern.new(source: "sig/{path}.rbs"), line: 3)
-    artifact = ArtifactDeclaration.new(name: "ruby-file", primary: PathPattern.new(source: "lib/{path}.rb"), pieces: [test, sig], line: 1)
+    test = PieceDeclaration.new(name: "test", pattern: PathPattern.new(source: "test/{path}_test.rb"), place: Place.new(file: "plugin.kdl", line: 2))
+    sig = PieceDeclaration.new(name: "sig", pattern: PathPattern.new(source: "sig/{path}.rbs"), place: Place.new(file: "plugin.kdl", line: 3))
+    artifact = ArtifactDeclaration.new(name: "ruby-file", primary: PathPattern.new(source: "lib/{path}.rb"), pieces: [test, sig], place: Place.new(file: "plugin.kdl", line: 1))
 
     assert_equal [test, sig, nil], %w[test sig stub].map { |name| artifact.piece(name) }
   end
 
   def test_a_listed_plugin_is_local_shared_or_built_in_by_its_name
     kinds = [".config/x", "./x", "/x", "https://github.com/o/r", "debt", "http://example.com/x", "x/.y"].map do |name|
-      ListedPlugin.new(name:, ref: nil, settings: [], line: 1).kind
+      ListedPlugin.new(name:, ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)).kind
     end
 
     assert_equal %i[local local local shared built_in built_in built_in], kinds
@@ -147,7 +147,7 @@ class CoreValuesTest < Minitest::Test
     https = CrossLint::Adapters::MemorySharedPlugins.new(err: StringIO.new)
     files = CrossLint::Adapters::MemorySharedPlugins.new(err: StringIO.new, schemes: ["file://"])
     shared = [".config/x", "file:///x", "https://example.com/o/r", "debt"].map do |name|
-      listing = ListedPlugin.new(name:, ref: nil, settings: [], line: 1)
+      listing = ListedPlugin.new(name:, ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1))
       [listing.shared?(https), listing.shared?(files)]
     end
 
@@ -157,7 +157,7 @@ class CoreValuesTest < Minitest::Test
   def test_a_local_plugin_is_never_shared_whatever_the_port_accepts
     everything = CrossLint::Adapters::MemorySharedPlugins.new(err: StringIO.new, schemes: [""])
 
-    assert_equal [false, true], ["./x", "x"].map { |name| ListedPlugin.new(name:, ref: nil, settings: [], line: 1).shared?(everything) }
+    assert_equal [false, true], ["./x", "x"].map { |name| ListedPlugin.new(name:, ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)).shared?(everything) }
   end
 
   def test_the_built_in_rules
@@ -168,10 +168,10 @@ class CoreValuesTest < Minitest::Test
   end
 
   def test_a_project_lists_the_ruby_rules_no_policy_of_their_plugin_runs
-    used = RuleDeclaration.new(name: "used", ruby: "a.rb", line: 1)
-    unused = RuleDeclaration.new(name: "unused", ruby: "b.rb", line: 2)
-    policy = Policy.new(name: "p", applies_to: AppliesTo.new(artifact: "a", line: 4), condition: nil,
-      rules: [PolicyRule.new(name: "used", arguments: {}, severity: nil, line: 5)], line: 3)
+    used = RuleDeclaration.new(name: "used", ruby: "a.rb", place: Place.new(file: "plugin.kdl", line: 1))
+    unused = RuleDeclaration.new(name: "unused", ruby: "b.rb", place: Place.new(file: "plugin.kdl", line: 2))
+    policy = Policy.new(name: "p", applies_to: AppliesTo.new(artifact: "a", place: Place.new(file: "plugin.kdl", line: 4)), condition: nil,
+      rules: [PolicyRule.new(name: "used", arguments: {}, severity: nil, place: Place.new(file: "plugin.kdl", line: 5))], place: Place.new(file: "plugin.kdl", line: 3))
     one = plugin("one", Manifest.new(file: "one/plugin.kdl", artifacts: [], policies: [policy], rules: [used, unused], helpers: []))
     two = plugin("two", Manifest.new(file: "two/plugin.kdl", artifacts: [], policies: [], rules: [used], helpers: []))
     configuration = Configuration.new(file: ".config/crosslint/config.kdl", plugins: [one.listing, two.listing], policies: [],
@@ -184,6 +184,6 @@ class CoreValuesTest < Minitest::Test
   private
 
   def plugin(name, manifest)
-    Plugin.new(name:, folder: "/app/#{name}", listing: ListedPlugin.new(name: "./#{name}", ref: nil, settings: [], line: 1), manifest:)
+    Plugin.new(name:, folder: "/app/#{name}", listing: ListedPlugin.new(name: "./#{name}", ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)), manifest:)
   end
 end

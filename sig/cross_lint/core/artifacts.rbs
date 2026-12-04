@@ -45,13 +45,11 @@ module CrossLint
     def artifact: (untyped name, primary: untyped, ?pieces: untyped, ?key: untyped, ?optional: untyped, ?dotfiles: untyped) -> Core::ArtifactDeclaration
 
     # The mistake to raise for `setting`, one of those `declare` is
-    # given: it names the configuration and the setting's line.
+    # given, at the setting's place: the configuration and its line.
     def mistake: (String message, Core::Setting setting) -> Core::Mistake
 
     private
 
-    @crosslint_line: Integer
-
-    @crosslint_configuration: String
+    @crosslint_place: Core::Place
   end
 end

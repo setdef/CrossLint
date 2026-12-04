@@ -109,11 +109,10 @@ module CrossLint
   interface _CrossLintRuby
     # Runs the Ruby file `file`, relative to `plugin`'s folder, with its
     # constants in `namespace` rather than at the top level, so that two
-    # plugins' classes of one name stay apart. Raises Core::Mistake,
-    # naming the plugin's manifest and `line`, the line with the file's
-    # name, when the folder has no such file; raises whatever the file
-    # raises.
-    def load: (Core::Plugin plugin, String file, Integer line, Module namespace) -> void
+    # plugins' classes of one name stay apart. Raises Core::Mistake at
+    # `place`, where the manifest names the file, when the folder has no
+    # such file; raises whatever the file raises.
+    def load: (Core::Plugin plugin, String file, Core::Place place, Module namespace) -> void
   end
 
   # Where the core runs plugins' helpers, programs in another language

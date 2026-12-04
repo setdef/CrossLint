@@ -72,7 +72,7 @@ module CrossLint
         shared = configuration.plugins.select { |listing| listing.shared?(@shared_plugins) }
         # Plugins listed from folders of one repository share its tags.
         tags = {} #: Hash[String, Array[String]]
-        result = UpdateResult.new(updates: shared.map { |listing| update(listing, configuration.file, tags, latest) }, dry_run:, crosslint: @crosslint)
+        result = UpdateResult.new(updates: shared.map { |listing| update(listing, tags, latest) }, dry_run:, crosslint: @crosslint)
         changes = result.changes
         @configuration.set_refs(root, refs(changes)) unless dry_run || changes.empty?
         @debug&.write("write") { writing(configuration.file, changes, dry_run) }
@@ -88,8 +88,9 @@ module CrossLint
         changes.map { |change| "#{file}: #{set} ref=#{change.newest} of #{change.listing.shown}, where it was #{change.listing.ref}" }.join("\n")
       end
 
-      def considered(listing, ref, file, current)
-        line = "#{listing.shown}: listed at #{ref} on line #{listing.line} of #{file}"
+      def considered(listing, ref, current)
+        place = listing.place
+        line = "#{listing.shown}: listed at #{ref} on line #{place.line} of #{place.file}"
         current ? line : "#{line}, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update asks for no tags"
       end
 
@@ -102,12 +103,12 @@ module CrossLint
         end
       end
 
-      def update(listing, file, tags, latest)
-        ref = ref_of(listing, file)
+      def update(listing, tags, latest)
+        ref = ref_of(listing)
         # No request for a ref that is no version: a prerelease or a
         # commit is somewhere a person put it.
         current = VersionTag.parse(ref)
-        @debug&.write("plugin") { considered(listing, ref, file, current) }
+        @debug&.write("plugin") { considered(listing, ref, current) }
         return Update.new(listing:, newest: nil) unless current
 
         listed = tags[listing.name] ||= @shared_plugins.tags(listing.name)
@@ -118,19 +119,19 @@ module CrossLint
         target = latest ? versions.newest(keep: current) : versions.compatible_update(current)
         return Update.new(listing:, newest: target&.text, newer:) unless target && target.version > current.version
 
-        found, skipped = readable(listing, reachable.above(current), file)
+        found, skipped = readable(listing, reachable.above(current))
         @debug&.write("tag") { "#{listing.shown}: takes no tag above #{current.text}, so it stays" } unless found
         Update.new(listing:, newest: (found || current).text, newer:, skipped:)
       rescue FetchError => error
-        raise Mistake.new("couldn't list the tags of shared plugin #{listing.name}: " + error.message, file:, line: listing.line)
+        raise Mistake.new("couldn't list the tags of shared plugin #{listing.name}: " + error.message, place: listing.place)
       end
 
       # The ref of `listing`, once its ref= and path= are ones a plugin can
       # have, so that no path leads out of the plugin's repository.
-      def ref_of(listing, file)
-        ref = listing.ref || raise(Mistake.new("shared plugin #{listing.shown.dump} needs ref=, a tag or a full commit SHA", file:, line: listing.line))
+      def ref_of(listing)
+        ref = listing.ref || raise(Mistake.new("shared plugin #{listing.shown.dump} needs ref=, a tag or a full commit SHA", place: listing.place))
         refusal = SharedPlugin.path_refusal(listing.name, ref, listing.path)
-        raise Mistake.new(refusal, file:, line: listing.line) if refusal
+        raise Mistake.new(refusal, place: listing.place) if refusal
 
         ref
       end
@@ -139,10 +140,10 @@ module CrossLint
       # CrossLint reads, and each one before it, with why it can't. Each
       # is fetched in turn, so a tag below the one found is never fetched,
       # and the one found is in the cache for the check that follows.
-      def readable(listing, candidates, file)
+      def readable(listing, candidates)
         skipped = [] #: Array[[String, String]]
         found = candidates.find do |tag|
-          reason = unreadable(listing, tag, file)
+          reason = unreadable(listing, tag)
           skipped << [tag.text, reason] if reason
           @debug&.write("tag") { tried(listing, tag, reason) }
           reason.nil?
@@ -157,12 +158,12 @@ module CrossLint
       end
 
       # Why this CrossLint can't read the plugin at `tag`, or nil when it can.
-      def unreadable(listing, tag, file)
+      def unreadable(listing, tag)
         folder = @shared_plugins.fetch(listing.name, tag.text)
         unread(folder, listing.path || "")
       rescue FetchError => error
         raise Mistake.new("couldn't fetch shared plugin #{listing.plugin_name} from #{listing.name} at #{tag.text}: " + error.message,
-          file:, line: listing.line)
+          place: listing.place)
       end
 
       # A tag whose crosslint line is a mistake is one this CrossLint can't

@@ -88,7 +88,7 @@ class AngularFixtureTest < Minitest::Test
       ".config/crosslint/debt.tsv:3: the entry for angular/spec-exists on app/pipes/currency has no detail, so it matches every violation of " \
         "angular/spec-exists on it; crosslint debt update writes one entry for each, with its detail",
 ],
-      result.notices.map { |notice| "#{notice.file}:#{notice.line}: #{notice.message}" }
+      result.notices.map { |notice| "#{notice.place}: #{notice.message}" }
   end
 
   # A project without the helper's command gets exit status 2, naming the

@@ -62,7 +62,7 @@ module CrossLint
       def command(plugin, helper)
         program = find(helper.command) || raise(helper.missing_command(plugin))
         file = File.expand_path(helper.file, plugin.folder)
-        raise Core::Mistake.new("no file #{helper.file.dump} in the plugin's folder", file: plugin.manifest.file, line: helper.line) unless File.file?(file)
+        raise Core::Mistake.new("no file #{helper.file.dump} in the plugin's folder", place: helper.place) unless File.file?(file)
 
         [program, *helper.arguments, file]
       end

@@ -3,7 +3,7 @@
 module CrossLint
   module Core
     module Condition
-      class PieceExists < Data.define(:piece, :line)
+      class PieceExists < Data.define(:piece, :place)
         def piece_conditions = [self]
 
         def holds?(artifact) = artifact.piece(piece).exist?
@@ -11,7 +11,7 @@ module CrossLint
         def explanation(artifact) = %(piece-exists #{piece.dump} (#{holds?(artifact) ? 'exists' : 'missing'}))
       end
 
-      class Not < Data.define(:condition, :line)
+      class Not < Data.define(:condition, :place)
         def piece_conditions = condition.piece_conditions
 
         def holds?(artifact) = !condition.holds?(artifact)
@@ -19,7 +19,7 @@ module CrossLint
         def explanation(artifact) = "not { #{condition.explanation(artifact)} }"
       end
 
-      class Group < Data.define(:conditions, :line)
+      class Group < Data.define(:conditions, :place)
         def piece_conditions = conditions.flat_map(&:piece_conditions)
 
         def explanation(artifact) = "#{keyword} { #{conditions.map { |condition| condition.explanation(artifact) }.join(' ')} }"

@@ -26,12 +26,12 @@ module CrossLint
           raise Core::PluginError, "declared artifact #{name.dump} with a piece named #{piece.inspect}, which is no string"
         end
 
-        Core::PieceDeclaration.new(name: piece, pattern: Core::PathPattern.declared(name, pattern), line: @crosslint_line)
+        Core::PieceDeclaration.new(name: piece, pattern: Core::PathPattern.declared(name, pattern), place: @crosslint_place)
       end
-      Core::ArtifactDeclaration.new(name:, primary: Core::PathPattern.declared(name, primary), pieces: declared, line: @crosslint_line,
+      Core::ArtifactDeclaration.new(name:, primary: Core::PathPattern.declared(name, primary), pieces: declared, place: @crosslint_place,
         key: key && Core::PathPattern.declared(name, key), optional:, dotfiles:)
     end
 
-    def mistake(message, setting) = Core::Mistake.new(message, file: @crosslint_configuration, line: setting.line)
+    def mistake(message, setting) = Core::Mistake.new(message, place: setting.place)
   end
 end

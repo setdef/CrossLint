@@ -148,7 +148,7 @@ module CrossLint
       def change(source, node, ref)
         word = node.properties["ref"]
         unless word.respond_to?(:column)
-          raise Core::Mistake.new("plugin #{node.arguments.first.dump} has no ref= with a string to rewrite", file: FILE, line: node.line)
+          raise Core::Mistake.new("plugin #{node.arguments.first.dump} has no ref= with a string to rewrite", place: node.place)
         end
 
         position = 0
@@ -161,7 +161,7 @@ module CrossLint
         # value, and isn't rewritten.
         unless found && found[2] == word
           raise Core::Mistake.new("can't rewrite ref=#{word.dump}, which isn't written as plain text between quotes on one line; " \
-            "write it as ref=#{word.dump}", file: FILE, line: word.line)
+            "write it as ref=#{word.dump}", place: Core::Place.new(file: FILE, line: word.line))
         end
 
         start = found.begin(2) #: Integer
@@ -174,12 +174,12 @@ module CrossLint
         name = document.string(node, "plugin NAME { ... }")
         document.properties(node, %w[ref path])
         Core::ListedPlugin.new(name:, ref: document.string_property(node, "ref"), path: document.string_property(node, "path"),
-          settings: node.children.map { |child| setting(child) }, line: node.line)
+          settings: node.children.map { |child| setting(child) }, place: node.place)
       end
 
       def setting(node)
         Core::Setting.new(name: node.name, arguments: node.arguments, properties: node.properties,
-          children: node.children.map { |child| setting(child) }, line: node.line)
+          children: node.children.map { |child| setting(child) }, place: node.place)
       end
 
       def policy(document, node)
@@ -193,13 +193,13 @@ module CrossLint
         end
 
         Core::PolicySetting.new(name:, enabled:, severity: severity && document.choice(node, "severity", severity, SEVERITIES),
-          line: node.line)
+          place: node.place)
       end
 
       def mode(document, name, choices)
         found = nodes(document, name)
         again = found.at(1)
-        raise document.mistake("#{name} is set twice; the first is on line #{found.fetch(0).line}", again) if again
+        raise document.mistake("#{name} is set twice; the first is on line #{found.fetch(0).place.line}", again) if again
 
         node = found.first
         return unless node

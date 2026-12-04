@@ -59,7 +59,7 @@ module CrossLint
         end
         # A command that no run could take is not listed.
         loaded.each do |found|
-          once(found.manifest.commands, "command", found.manifest.file)
+          once(found.manifest.commands, "command")
           check_commands(found)
         end
         PluginListing.new(file: configuration.file, plugins: loaded, unfetched:)
@@ -83,12 +83,12 @@ module CrossLint
         # Every plugin's artifacts before any policy is checked, since a
         # policy can apply to another plugin's.
         plugins = plugins.map do |plugin|
-          check_setting_names(plugin, configuration.file)
+          check_setting_names(plugin)
           declare(root, plugin, configuration.file)
         end
         plugins.each do |plugin|
           check_manifest(plugin, plugins)
-          check_settings(plugin, configuration.file)
+          check_settings(plugin)
         end
         check_policy_settings(configuration, plugins)
         Project.new(root:, configuration:, plugins:)
@@ -116,14 +116,14 @@ module CrossLint
 
       def plugin(root, configuration, index, loaded, fetching: true)
         listing = configuration.plugins.fetch(index)
-        fail_at = -> (message, line = listing.line) { raise Mistake.new(message, file: configuration.file, line:) }
+        fail_at = -> (message) { raise Mistake.new(message, place: listing.place) }
         first = configuration.plugins.take(index).find { |other| other.name == listing.name && other.path == listing.path }
-        fail_at.call("plugin #{listing.shown.dump} is listed twice; the first is on line #{first.line}") if first
+        fail_at.call("plugin #{listing.shown.dump} is listed twice; the first is on line #{first.place.line}") if first
 
-        placed = place(root, listing, fail_at, fetching)
-        return unless placed
+        found = base_and_folder(root, listing, fail_at, fetching)
+        return unless found
 
-        base, folder = placed
+        base, folder = found
         name = File.basename(File.expand_path(folder, base))
         @manifests.minimum(base, folder)&.check(@crosslint, of: "plugin #{name}")
         manifest = @manifests.read(base, folder) || fail_at.call("no #{@manifests.file} in #{where(listing, folder)}")
@@ -157,7 +157,7 @@ module CrossLint
         folder.empty? ? "the project's root" : folder
       end
 
-      def place(root, listing, fail_at, fetching)
+      def base_and_folder(root, listing, fail_at, fetching)
         return fetch(listing, fail_at, fetching) if listing.shared?(@shared_plugins)
 
         fail_at.call("only a shared plugin takes ref=") if listing.ref
@@ -202,7 +202,7 @@ module CrossLint
       def declare(root, plugin, file)
         ruby = plugin.manifest.artifacts_ruby
         helper = plugin.manifest.artifacts_helper
-        return declare_in_ruby(plugin, ruby, file) if ruby
+        return declare_in_ruby(plugin, ruby) if ruby
         return declare_by_helper(root, plugin, helper, file) if helper
 
         plugin
@@ -215,7 +215,7 @@ module CrossLint
         manifest = plugin.manifest
         name = declaration.helper
         unless manifest.helpers.any? { |helper| helper.name == name }
-          raise Mistake.new("artifacts are declared by helper #{name.dump}, which plugin #{plugin.name} doesn't declare", file: manifest.file, line: declaration.line)
+          raise Mistake.new("artifacts are declared by helper #{name.dump}, which plugin #{plugin.name} doesn't declare", place: declaration.place)
         end
 
         running = @helpers.start(root, [plugin])
@@ -225,26 +225,26 @@ module CrossLint
         ensure
           running.stop
         end
-        plugin.with(manifest: manifest.with(artifacts: manifest.artifacts + declared(answer, name, file, declaration.line)))
+        plugin.with(manifest: manifest.with(artifacts: manifest.artifacts + declared(answer, name, file, declaration.place)))
       rescue PluginError => error
-        raise Mistake.new("fault in plugin #{plugin.name}: #{error.message}", file: plugin.manifest.file, line: declaration.line)
+        raise Mistake.new("fault in plugin #{plugin.name}: #{error.message}", place: declaration.place)
       end
 
       # The artifacts a helper's answer declares, or the mistake it found
       # in a setting, raised.
-      def declared(answer, name, file, line)
+      def declared(answer, name, file, place)
         raise PluginError, "helper #{name.dump} failed: #{answer.fetch('error')}" if answer.is_a?(Hash) && answer["error"].is_a?(String)
 
         mistake = answer["mistake"] if answer.is_a?(Hash)
         if mistake.is_a?(Hash) && mistake["message"].is_a?(String) && mistake["line"].is_a?(Integer)
-          raise Mistake.new(mistake.fetch("message"), file:, line: mistake.fetch("line"))
+          raise Mistake.new(mistake.fetch("message"), place: Place.new(file:, line: mistake.fetch("line")))
         end
 
         found = answer["artifacts"] if answer.is_a?(Hash)
         raise PluginError, "helper #{name.dump} #{ANSWER}" unless found.is_a?(Array)
 
         declarer = Artifacts.allocate
-        declarer.instance_variable_set(:@crosslint_line, line)
+        declarer.instance_variable_set(:@crosslint_place, place)
         found.map do |artifact|
           raise PluginError, "helper #{name.dump} #{ARTIFACT}" unless artifact.is_a?(Hash) && (artifact.keys - FIELDS).empty?
 
@@ -258,17 +258,16 @@ module CrossLint
         end
       end
 
-      def declare_in_ruby(plugin, ruby, file)
+      def declare_in_ruby(plugin, ruby)
         manifest = plugin.manifest
         namespace = Module.new
-        @crosslint_ruby.load(plugin, ruby.ruby, ruby.line, namespace)
+        @crosslint_ruby.load(plugin, ruby.ruby, ruby.place, namespace)
         found = namespace.const_get(DECLARER) if namespace.const_defined?(DECLARER, false)
         raise PluginError, "defines no class Artifacts" unless found.instance_of?(Class)
         raise PluginError, "has a class Artifacts that doesn't inherit from CrossLint::Artifacts" unless found < Artifacts
 
         declarer = found.allocate
-        declarer.instance_variable_set(:@crosslint_configuration, file)
-        declarer.instance_variable_set(:@crosslint_line, ruby.line)
+        declarer.instance_variable_set(:@crosslint_place, ruby.place)
         declarer.__send__(:initialize)
         declared = declarer.declare(plugin.listing.settings)
         unless declared.instance_of?(Array) && declared.all?(ArtifactDeclaration)
@@ -279,28 +278,26 @@ module CrossLint
       rescue Mistake
         raise
       rescue *RubyRule::FAULTS => error
-        raise Mistake.new("fault in plugin #{plugin.name}: #{ruby.ruby} #{Fault.describe(error, plugin.folder)}", file: plugin.manifest.file, line: ruby.line)
+        raise Mistake.new("fault in plugin #{plugin.name}: #{ruby.ruby} #{Fault.describe(error, plugin.folder)}", place: ruby.place)
       end
 
       def check_manifest(plugin, plugins)
         manifest = plugin.manifest
-        once(manifest.artifacts, "artifact", manifest.file)
-        manifest.artifacts.each { |artifact| check_artifact(artifact, manifest.file) }
-        once(manifest.rules, "rule", manifest.file)
+        once(manifest.artifacts, "artifact")
+        manifest.artifacts.each { |artifact| check_artifact(artifact) }
+        once(manifest.rules, "rule")
         manifest.rules.each do |rule|
           if BuiltInRule.named(rule.name)
-            raise Mistake.new("rule #{rule.name.dump} has the name of a built-in rule; name it something else",
-              file: manifest.file, line: rule.line)
+            raise Mistake.new("rule #{rule.name.dump} has the name of a built-in rule; name it something else", place: rule.place)
           end
           next if rule.helper.nil? || manifest.helpers.any? { |helper| helper.name == rule.helper }
 
-          raise Mistake.new("rule #{rule.name.dump} is run by helper #{rule.helper.dump}, which plugin #{plugin.name} doesn't declare",
-            file: manifest.file, line: rule.line)
+          raise Mistake.new("rule #{rule.name.dump} is run by helper #{rule.helper.dump}, which plugin #{plugin.name} doesn't declare", place: rule.place)
         end
-        once(manifest.helpers, "helper", manifest.file)
-        once(manifest.policies + manifest.step_policies, "policy", manifest.file)
+        once(manifest.helpers, "helper")
+        once(manifest.policies + manifest.step_policies, "policy")
         manifest.policies.each { |policy| check_policy(plugin, policy, plugins) }
-        %i[settings commands steps].each { |kind| once(manifest.public_send(kind), kind.to_s.chomp("s"), manifest.file) }
+        %i[settings commands steps].each { |kind| once(manifest.public_send(kind), kind.to_s.chomp("s")) }
         check_steps(manifest)
         check_commands(plugin)
       end
@@ -315,28 +312,28 @@ module CrossLint
         return unless first
 
         manifest.commands.each do |command|
-          check_command(command, manifest.file)
+          check_command(command)
           check_flags(plugin, command)
         end
         if (@reserved + RESERVED).include?(plugin.name)
           raise Mistake.new("plugin #{plugin.name} in #{plugin.folder} adds commands, and #{plugin.name} is reserved, as a command of CrossLint " \
             "or a name CrossLint keeps for one; rename the plugin's folder, since a plugin's name is its folder's name",
-            file: manifest.file, line: first.line)
+            place: first.place)
         end
         return unless manifest.steps.empty?
 
         raise Mistake.new("command #{first.name.dump} has no step to do its work, and the plugin declares none; declare one with step NAME",
-          file: manifest.file, line: first.line)
+          place: first.place)
       end
 
-      def check_command(command, file)
+      def check_command(command)
         unless command.name.match?(COMMAND)
-          raise Mistake.new("command #{command.name.dump} has other characters than lowercase letters, digits, and -", file:, line: command.line)
+          raise Mistake.new("command #{command.name.dump} has other characters than lowercase letters, digits, and -", place: command.place)
         end
         return unless command.name == "help"
 
         raise Mistake.new("command \"help\" is the name of CrossLint's command help, which a plugin can't take; name the command something else",
-          file:, line: command.line)
+          place: command.place)
       end
 
       # A flag of a command takes no name a global flag has, --help's, or
@@ -350,7 +347,7 @@ module CrossLint
             next unless taken.key?(name)
 
             raise Mistake.new("plugin #{plugin.name} in #{plugin.folder} gives command #{command.name.dump} the flag #{name}, which is " \
-              "#{taken.fetch(name)}; name the flag another way", file: plugin.manifest.file, line: flag.line)
+              "#{taken.fetch(name)}; name the flag another way", place: flag.place)
           end
           flag.names.each { |name| taken[name] = "the name of another flag of the command" }
         end
@@ -362,76 +359,74 @@ module CrossLint
         reported = manifest.steps.flat_map do |declaration|
           step = @steps.fetch(declaration.name) do
             raise Mistake.new(Spelling.unknown("step", declaration.name, @steps.keys, none: "this CrossLint has none"),
-              file: manifest.file, line: declaration.line)
+              place: declaration.place)
           end
           step.policies.each do |name|
             next if manifest.step_policies.any? { |policy| policy.name == name }
 
             raise Mistake.new("step #{declaration.name.dump} reports policy #{name.dump}; declare it as policy #{name.dump}, with no block",
-              file: manifest.file, line: declaration.line)
+              place: declaration.place)
           end
         end
         manifest.step_policies.each do |policy|
           next if reported.include?(policy.name)
 
           raise Mistake.new("policy #{policy.name.dump} has no applies-to, and no step of the plugin reports it",
-            file: manifest.file, line: policy.line)
+            place: policy.place)
         end
       end
 
       # Each setting in the plugin's block is one its manifest declares,
       # and each step reads what it takes.
-      def check_setting_names(plugin, file)
+      def check_setting_names(plugin)
         declared = plugin.manifest.settings.map(&:name)
         plugin.listing.settings.each do |setting|
           next if declared.include?(setting.name)
 
-          raise Mistake.new(Spelling.unknown("setting", setting.name, declared, none: "plugin #{plugin.name} takes none"), file:,
-            line: setting.line)
+          raise Mistake.new(Spelling.unknown("setting", setting.name, declared, none: "plugin #{plugin.name} takes none"), place: setting.place)
         end
       end
 
-      def check_settings(plugin, file)
-        plugin.manifest.steps.each { |declaration| @steps.fetch(declaration.name).check_settings(plugin.listing.settings, file) }
+      def check_settings(plugin)
+        plugin.manifest.steps.each { |declaration| @steps.fetch(declaration.name).check_settings(plugin.listing.settings) }
       end
 
-      def check_artifact(artifact, file)
-        once(artifact.pieces, "piece", file)
+      def check_artifact(artifact)
+        once(artifact.pieces, "piece")
         artifact.pieces.each do |piece|
-          raise Mistake.new(PRIMARY_NAME % piece.name.dump, file:, line: piece.line) if piece.name == Piece::PRIMARY
+          raise Mistake.new(PRIMARY_NAME % piece.name.dump, place: piece.place) if piece.name == Piece::PRIMARY
 
           extra = piece.pattern.placeholders - artifact.placeholders
           next if extra.empty?
 
-          raise Mistake.new("piece #{piece.name.dump} #{artifact.lacking(extra.first)}", file:, line: piece.line)
+          raise Mistake.new("piece #{piece.name.dump} #{artifact.lacking(extra.first)}", place: piece.place)
         end
       end
 
-      def once(declarations, kind, file)
+      def once(declarations, kind)
         declarations.each_with_index do |declaration, index|
           first = declarations.take(index).find { |other| other.name == declaration.name }
           next unless first
 
-          raise Mistake.new("#{kind} #{declaration.name.dump} is declared twice; the first is on line #{first.line}",
-            file:, line: declaration.line)
+          raise Mistake.new("#{kind} #{declaration.name.dump} is declared twice; the first is on line #{first.place.line}",
+            place: declaration.place)
         end
       end
 
       # A repeated rule would report each violation twice, under one
       # identity, which one debt entry excuses.
-      def check_repeats(file, policy)
+      def check_repeats(policy)
         policy.rules.each_with_index do |rule, index|
           first = policy.rules.take(index).find { |other| other.name == rule.name && other.arguments == rule.arguments }
           next unless first
 
-          raise Mistake.new("rule #{rule.name.dump}#{rule.written_arguments} is declared twice; the first is on line #{first.line}",
-            file:, line: rule.line)
+          raise Mistake.new("rule #{rule.name.dump}#{rule.written_arguments} is declared twice; the first is on line #{first.place.line}",
+            place: rule.place)
         end
       end
 
       def check_policy(plugin, policy, plugins)
-        file = plugin.manifest.file
-        check_repeats(file, policy)
+        check_repeats(policy)
         applies_to = policy.applies_to
         unless applies_to
           policy.rules.each { |rule| check_rule(plugin, nil, rule) }
@@ -441,18 +436,18 @@ module CrossLint
 
           named = policy.pieces.map(&:dump)
           having = named.empty? ? "declares no artifact" : "has no artifact with #{Spelling.list(named, 'and')}, the pieces it names"
-          raise Mistake.new("policy #{policy.name.dump} has no applies-to, and plugin #{plugin.name} #{having}", file:, line: policy.line)
+          raise Mistake.new("policy #{policy.name.dump} has no applies-to, and plugin #{plugin.name} #{having}", place: policy.place)
         end
 
         artifact = target(plugin, applies_to, plugins)
-        policy.condition&.piece_conditions&.each { |exists| piece(artifact, exists.piece, file, exists.line) }
+        policy.condition&.piece_conditions&.each { |exists| piece(artifact, exists.piece, exists.place) }
         policy.rules.each { |rule| check_rule(plugin, artifact, rule) }
       end
 
       def declared_by_helper?(manifest) = !!(manifest.artifacts_ruby || manifest.artifacts_helper)
 
       def target(plugin, applies_to, plugins)
-        fail_at = -> (message) { raise Mistake.new(message, file: plugin.manifest.file, line: applies_to.line) }
+        fail_at = -> (message) { raise Mistake.new(message, place: applies_to.place) }
         before, slash, after = applies_to.artifact.partition("/")
         owner_name, name = slash.empty? ? [plugin.name, before] : [before, after]
         owner = plugins.find { |listed| listed.name == owner_name }
@@ -463,7 +458,7 @@ module CrossLint
       end
 
       def check_rule(plugin, artifact, rule)
-        fail_at = -> (message) { raise Mistake.new(message, file: plugin.manifest.file, line: rule.line) }
+        fail_at = -> (message) { raise Mistake.new(message, place: rule.place) }
         built_in = BuiltInRule.named(rule.name)
         unless built_in
           declared = plugin.manifest.rules.map(&:name)
@@ -479,21 +474,21 @@ module CrossLint
         fail_at.call("rule #{rule.name.dump} needs #{missing.first}=NAME") unless missing.empty?
         name = rule.arguments.fetch("piece")
         fail_at.call("piece= takes the name of a piece, as a string") unless name.is_a?(String)
-        piece(artifact, name, plugin.manifest.file, rule.line) if artifact
+        piece(artifact, name, rule.place) if artifact
       end
 
-      def piece(artifact, name, file, line)
+      def piece(artifact, name, place)
         return if artifact.piece(name)
 
         raise Mistake.new(Spelling.unknown("piece", name, artifact.pieces.map(&:name),
-          none: "artifact #{artifact.name.dump} declares none"), file:, line:)
+          none: "artifact #{artifact.name.dump} declares none"), place:)
       end
 
       def check_policy_settings(configuration, plugins)
         configuration.policies.each_with_index do |setting, index|
-          fail_at = -> (message) { raise Mistake.new(message, file: configuration.file, line: setting.line) }
+          fail_at = -> (message) { raise Mistake.new(message, place: setting.place) }
           first = configuration.policies.take(index).find { |other| other.name == setting.name }
-          fail_at.call("policy #{setting.name.dump} is set twice; the first is on line #{first.line}") if first
+          fail_at.call("policy #{setting.name.dump} is set twice; the first is on line #{first.place.line}") if first
 
           owner_name, _, name = setting.name.partition("/")
           if [owner_name, name].any?(&:empty?)

@@ -20,14 +20,14 @@ module CrossLint
         new("no #{file} in #{start} or any folder above it; run crosslint init in the project's root to write one")
       end
 
-      def self.credentials(file, line)
+      def self.credentials(place)
         new("a plugin's URL has a user name or password, which would be in the configuration and on standard error; " \
-          "remove it, and give Git the credentials with a Git credential helper (git help credentials)", file:, line:)
+          "remove it, and give Git the credentials with a Git credential helper (git help credentials)", place:)
       end
 
-      def self.query_or_fragment(file, line)
+      def self.query_or_fragment(place)
         new("a plugin's URL has a query or a fragment, which could hold a secret that would be on standard error; " \
-          "remove it, and give Git the credentials with a Git credential helper (git help credentials)", file:, line:)
+          "remove it, and give Git the credentials with a Git credential helper (git help credentials)", place:)
       end
 
       def location = place.to_s

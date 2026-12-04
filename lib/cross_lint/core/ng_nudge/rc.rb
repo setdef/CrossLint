@@ -55,9 +55,9 @@ module CrossLint
         # The lists an `expects` can be, as the Angular plugin reads them.
         EXPECTS = [Array.new, %w[spec]].freeze
 
-        # What the debt file and the configuration have for a line number:
-        # none, since a configuration CrossLint writes has no lines yet.
-        LINE = 0
+        # Where each line of the configuration is: on no line yet, since
+        # CrossLint writes it.
+        PLACE = Place.new(file: FILE, line: 0)
 
         # For a key that isn't there.
         NONE = Hash.new.freeze
@@ -140,9 +140,9 @@ module CrossLint
           end
         end
 
-        def plugin(name, settings) = ListedPlugin.new(name:, ref: nil, settings:, line: LINE)
+        def plugin(name, settings) = ListedPlugin.new(name:, ref: nil, settings:, place: PLACE)
 
-        def setting(name, arguments, properties = {}, children = []) = Setting.new(name:, arguments:, properties:, children:, line: LINE)
+        def setting(name, arguments, properties = {}, children = []) = Setting.new(name:, arguments:, properties:, children:, place: PLACE)
 
         # srcDir or tsConfig: a path in the project, cleaned up, as src-dir
         # or tsconfig, and left out when it is the default. ng-nudge reads
@@ -255,7 +255,7 @@ module CrossLint
           problem("#{key}.severity", "is #{JSON.generate(severity)}, and it takes \"error\" or \"warning\"") unless severity_ok
           return if !enabled_ok || !severity_ok || (enabled && severity.nil?)
 
-          PolicySetting.new(name: "#{(name == DEBT_RULE) ? 'debt' : 'angular'}/#{name}", enabled: (false unless enabled), severity: severity&.to_sym, line: LINE)
+          PolicySetting.new(name: "#{(name == DEBT_RULE) ? 'debt' : 'angular'}/#{name}", enabled: (false unless enabled), severity: severity&.to_sym, place: PLACE)
         end
 
         # What withComment says, as report-entries: ng-nudge reads it as a

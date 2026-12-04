@@ -263,7 +263,7 @@ class UpdatePluginsTest < Minitest::Test
 
   def test_stops_before_reading_a_configuration_that_needs_a_newer_crosslint_and_makes_no_request
     configuration = Memory::MemoryConfiguration.new({ APP => Core::Mistake.new("unknown node", file: FILE, line: 2) },
-      minimums: { APP => Core::MinimumVersion.parse("2", file: FILE, line: 1) })
+      minimums: { APP => Core::MinimumVersion.parse("2", place: Core::Place.new(file: FILE, line: 1)) })
     _, shared = project([], ONE => %w[v1.1.0])
     mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
 
@@ -358,7 +358,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_says_under_debug_each_shared_plugin_it_considers_with_its_ref_and_leaves_out_the_ones_that_are_not_shared
-    configuration, shared = project([listing(ONE, "v1.0.0", 2, path: "plugins/a"), listing(TWO, "main", 3), Core::ListedPlugin.new(name: ".config/crosslint/local", ref: nil, settings: [], line: 1)],
+    configuration, shared = project([listing(ONE, "v1.0.0", 2, path: "plugins/a"), listing(TWO, "main", 3), Core::ListedPlugin.new(name: ".config/crosslint/local", ref: nil, settings: [], place: Core::Place.new(file: FILE, line: 1))],
       ONE => %w[v1.0.0], TWO => %w[v1.0.0])
     update_plugins(configuration, shared, debug: debug = Memory::MemoryDebugOutput.new).call(APP)
 
@@ -444,7 +444,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_says_no_plugin_or_tag_under_debug_for_a_project_that_lists_no_shared_plugin
-    configuration, shared = project([Core::ListedPlugin.new(name: ".config/crosslint/local", ref: nil, settings: [], line: 1)], {})
+    configuration, shared = project([Core::ListedPlugin.new(name: ".config/crosslint/local", ref: nil, settings: [], place: Core::Place.new(file: FILE, line: 1))], {})
     update_plugins(configuration, shared, debug: debug = Memory::MemoryDebugOutput.new).call(APP)
 
     assert_equal [["write", "#{FILE}: left it as it is, since no plugin moves"]], debug.lines
@@ -482,7 +482,7 @@ class UpdatePluginsTest < Minitest::Test
   # Each tag's manifest, in its folder of the cache or in the folder of
   # that given after it, names the CrossLint in `minimums`, by tag.
   def project(plugins, tags, minimums = {})
-    held = minimums.to_h { |folder, text| [File.expand_path("/cache/#{folder}"), Core::MinimumVersion.parse(text, file: "plugin.kdl", line: 1)] }
+    held = minimums.to_h { |folder, text| [File.expand_path("/cache/#{folder}"), Core::MinimumVersion.parse(text, place: Core::Place.new(file: "plugin.kdl", line: 1))] }
     @manifests = Memory::MemoryPluginManifests.new({}, minimums: held)
     configuration = Core::Configuration.new(file: FILE, plugins:, policies: [], warnings: nil, verbosity: nil)
     @err = StringIO.new
@@ -492,5 +492,5 @@ class UpdatePluginsTest < Minitest::Test
 
   def repository(names) = Memory::MemorySharedPlugins::Repository.new(tags: names.to_h { |name| [name, "/cache/#{name}"] }, branches: [], commits: {})
 
-  def listing(name, ref, line = 1, path: nil) = Core::ListedPlugin.new(name:, ref:, path:, settings: [], line:)
+  def listing(name, ref, line = 1, path: nil) = Core::ListedPlugin.new(name:, ref:, path:, settings: [], place: Core::Place.new(file: FILE, line:))
 end

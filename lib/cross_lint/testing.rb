@@ -28,7 +28,7 @@ module CrossLint
       def test_reads_the_plugins_in_the_order_they_are_listed
         port = configuration_port({ "app" => ["one", ".config/two", "three"] })
         configuration = port.read(folder("app"))
-        lines = configuration.plugins.map(&:line)
+        lines = configuration.plugins.map { |plugin| plugin.place.line }
 
         assert_equal [port.file, ["one", ".config/two", "three"]], [configuration.file, configuration.plugins.map(&:name)]
         assert_equal lines.sort, lines.uniq
@@ -67,7 +67,7 @@ module CrossLint
 
       def test_reads_what_a_policy_line_changes
         policies = example_configuration.policies
-        lines = policies.map(&:line)
+        lines = policies.map { |policy| policy.place.line }
 
         assert_equal [["angular/prefer-css-over-scss", nil, :error], ["angular/spec-exists", nil, :warning], ["signatures/has-test", false, nil]],
           policies.map { |policy| [policy.name, policy.enabled, policy.severity] }
@@ -98,8 +98,8 @@ module CrossLint
         port = configuration_port({ "app" => ["one"] }, minimum: { "app" => "1.2" })
         found = port.minimum(folder("app")) || raise(Minitest::Assertion, "app has no minimum version")
 
-        assert_equal [port.file, "1.2", [1, 2, 0]], [found.file, found.text, found.version.numbers]
-        assert_operator found.line, :<, port.read(folder("app")).plugins.first.line
+        assert_equal [port.file, "1.2", [1, 2, 0]], [found.place.file, found.text, found.version.numbers]
+        assert_operator found.place.line, :<, port.read(folder("app")).plugins.first.place.line
       end
 
       def test_reads_no_minimum_version_from_a_configuration_that_has_none
@@ -187,8 +187,9 @@ module CrossLint
       # A configuration with every kind of line, and strings that need
       # escapes to be written.
       def written_configuration(file)
-        plugin = -> (name, ref, settings) { Core::ListedPlugin.new(name:, ref:, settings:, line: 0) }
-        setting = -> (name, arguments, properties, children) { Core::Setting.new(name:, arguments:, properties:, children:, line: 0) }
+        place = Core::Place.new(file:, line: 0)
+        plugin = -> (name, ref, settings) { Core::ListedPlugin.new(name:, ref:, settings:, place:) }
+        setting = -> (name, arguments, properties, children) { Core::Setting.new(name:, arguments:, properties:, children:, place:) }
         angular = plugin.call("angular", nil, [
           setting.call("src-dir", ["a \"b\"\\c\td\ne\u0001f\u2028g é"], {}, []),
           setting.call("role", ["store"], { "files" => "{path}.store.ts" }, [setting.call("expects", [], {}, [])]),
@@ -196,16 +197,17 @@ module CrossLint
         debt = plugin.call("debt", nil, [setting.call("report-entries", [], { "commented" => "warning", "matching" => "^\\d+$" }, [])])
         Core::Configuration.new(file:, plugins: [plugin.call("https://github.com/OWNER/REPO", "v1.2.0", []), angular, debt],
           policies: [
-            Core::PolicySetting.new(name: "angular/spec-exists", enabled: false, severity: :warning, line: 0),
-            Core::PolicySetting.new(name: "debt/has-debt", enabled: nil, severity: :error, line: 0),
+            Core::PolicySetting.new(name: "angular/spec-exists", enabled: false, severity: :warning, place:),
+            Core::PolicySetting.new(name: "debt/has-debt", enabled: nil, severity: :error, place:),
 ],
           warnings: :none, verbosity: :quiet)
       end
 
       def without_lines(configuration)
-        settings = -> (each) { each.map { |setting| setting.with(line: 0, children: settings.call(setting.children)) } }
-        configuration.with(plugins: configuration.plugins.map { |plugin| plugin.with(line: 0, settings: settings.call(plugin.settings)) },
-          policies: configuration.policies.map { |policy| policy.with(line: 0) })
+        place = Core::Place.new(file: configuration.file, line: 0)
+        settings = -> (each) { each.map { |setting| setting.with(place:, children: settings.call(setting.children)) } }
+        configuration.with(plugins: configuration.plugins.map { |plugin| plugin.with(place:, settings: settings.call(plugin.settings)) },
+          policies: configuration.policies.map { |policy| policy.with(place:) })
       end
     end
 
@@ -238,13 +240,13 @@ module CrossLint
 
       def test_reads_the_when_condition_of_a_policy
         conditions = signatures_manifest.policies.map { |policy| without_lines(policy.condition) }
-        not_test = Core::Condition::Not.new(condition: exists("test"), line: 0)
+        not_test = Core::Condition::Not.new(condition: exists("test"), place: nowhere)
 
         assert_equal [
           without_lines(nil),
           without_lines(not_test),
-          without_lines(Core::Condition::All.new(conditions: [exists("signature"), exists("test")], line: 0)),
-          without_lines(Core::Condition::Any.new(conditions: [exists("signature"), not_test], line: 0)),
+          without_lines(Core::Condition::All.new(conditions: [exists("signature"), exists("test")], place: nowhere)),
+          without_lines(Core::Condition::Any.new(conditions: [exists("signature"), not_test], place: nowhere)),
 ], conditions
       end
 
@@ -257,12 +259,12 @@ module CrossLint
       def test_reads_the_settings_commands_and_steps_a_manifest_declares
         manifest = signatures_manifest
         names = [manifest.step_policies, manifest.settings, manifest.commands, manifest.steps].map { |each| each.map(&:name) }
-        lines = [manifest.step_policies, manifest.settings, manifest.commands, manifest.steps].flat_map { |each| each.map(&:line) }
+        lines = [manifest.step_policies, manifest.settings, manifest.commands, manifest.steps].flat_map { |each| each.map { |declaration| declaration.place.line } }
 
         assert_equal [["has-debt"], ["file", "report-entries"], ["update"], ["track-debt"]], names
         assert_equal ["Rewrite the debt file to list the current violations"], manifest.commands.map(&:help)
         assert_equal lines.sort, lines.uniq
-        assert_operator lines.first, :>, manifest.policies.last.line
+        assert_operator lines.first, :>, manifest.policies.last.place.line
       end
 
       def test_reads_the_manifest_of_the_root_folder_itself
@@ -279,8 +281,8 @@ module CrossLint
         port = manifests_port(example: ["plugins/signatures"], minimum: { "plugins/signatures" => "1.2" })
         found = port.minimum(base, "plugins/signatures") || raise(Minitest::Assertion, "plugins/signatures has no minimum version")
 
-        assert_equal ["plugins/signatures/#{port.file}", "1.2", [1, 2, 0]], [found.file, found.text, found.version.numbers]
-        assert_operator found.line, :<, read_manifest(port, "plugins/signatures").artifacts.first.line
+        assert_equal ["plugins/signatures/#{port.file}", "1.2", [1, 2, 0]], [found.place.file, found.text, found.version.numbers]
+        assert_operator found.place.line, :<, read_manifest(port, "plugins/signatures").artifacts.first.place.line
       end
 
       def test_reads_no_minimum_version_from_a_manifest_that_has_none_or_a_folder_with_no_manifest
@@ -309,10 +311,12 @@ module CrossLint
 
       def signatures_manifest = read_manifest(manifests_port(example: ["plugins/signatures"]), "plugins/signatures")
 
-      def exists(piece) = Core::Condition::PieceExists.new(piece:, line: 0)
+      def exists(piece) = Core::Condition::PieceExists.new(piece:, place: nowhere)
 
-      # Lines differ between adapters, so conditions are compared without them.
-      def without_lines(condition) = condition.inspect.gsub(/,? line=\d+/, "")
+      def nowhere = Core::Place.new(file: "plugin.kdl", line: 0)
+
+      # Places differ between adapters, so conditions are compared without them.
+      def without_lines(condition) = condition.inspect.gsub(/,? place=#<data [^>]*>/, "")
     end
 
     module ProjectFilesContract
@@ -360,7 +364,7 @@ module CrossLint
     module CrossLintRubyContract
       def test_puts_a_files_constants_in_the_namespace_it_is_given
         namespace = Module.new
-        crosslint_ruby_port({ "tests/rules/a.rb" => "class NamesClass < CrossLint::Rule\nend\n" }).load(ruby_plugin("tests"), "rules/a.rb", 3, namespace)
+        crosslint_ruby_port({ "tests/rules/a.rb" => "class NamesClass < CrossLint::Rule\nend\n" }).load(ruby_plugin("tests"), "rules/a.rb", manifest_place("tests", 3), namespace)
 
         assert_operator namespace.const_get(:NamesClass, false), :<, CrossLint::Rule
         refute Object.const_defined?(:NamesClass, false)
@@ -371,7 +375,7 @@ module CrossLint
         port = crosslint_ruby_port(files)
         found = %w[one two].map do |plugin|
           namespace = Module.new
-          port.load(ruby_plugin(plugin), "a.rb", 3, namespace)
+          port.load(ruby_plugin(plugin), "a.rb", manifest_place(plugin, 3), namespace)
           namespace.const_get(:Same, false).new.name
         end
 
@@ -379,23 +383,25 @@ module CrossLint
       end
 
       def test_stops_at_a_file_the_plugins_folder_lacks
-        mistake = assert_raises(Core::Mistake) { crosslint_ruby_port({}).load(ruby_plugin("tests"), "rules/missing.rb", 7, Module.new) }
+        mistake = assert_raises(Core::Mistake) { crosslint_ruby_port({}).load(ruby_plugin("tests"), "rules/missing.rb", manifest_place("tests", 7), Module.new) }
 
         assert_equal ["tests/plugin.kdl:7", %(no file "rules/missing.rb" in the plugin's folder)], [mistake.location, mistake.message]
       end
 
       def test_raises_what_the_file_raises
         port = crosslint_ruby_port({ "tests/a.rb" => "raise ArgumentError, \"boom\"\n" })
-        error = assert_raises(ArgumentError) { port.load(ruby_plugin("tests"), "a.rb", 3, Module.new) }
+        error = assert_raises(ArgumentError) { port.load(ruby_plugin("tests"), "a.rb", manifest_place("tests", 3), Module.new) }
 
         assert_equal "boom", error.message
       end
 
       private
 
+      def manifest_place(name, line) = Core::Place.new(file: "#{name}/plugin.kdl", line:)
+
       def ruby_plugin(name)
         manifest = Core::Manifest.new(file: "#{name}/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [])
-        listing = Core::ListedPlugin.new(name: "./#{name}", ref: nil, settings: [], line: 1)
+        listing = Core::ListedPlugin.new(name: "./#{name}", ref: nil, settings: [], place: Core::Place.new(file: ".config/crosslint/config.kdl", line: 1))
         Core::Plugin.new(name:, folder: File.join(plugin_base, name), listing:, manifest:)
       end
     end
@@ -469,7 +475,7 @@ module CrossLint
 
       def test_reports_each_notice_apart_from_the_findings
         port = report_port
-        port.write(result([], notices: [Core::Notice.new(file: ".config/tests/plugin.kdl", line: 3, message: "no file matches")]))
+        port.write(result([], notices: [Core::Notice.new(place: Core::Place.new(file: ".config/tests/plugin.kdl", line: 3), message: "no file matches")]))
 
         assert_empty reported.fetch(:findings)
         assert_equal [[".config/tests/plugin.kdl", 3, "no file matches"]], reported.fetch(:notices)

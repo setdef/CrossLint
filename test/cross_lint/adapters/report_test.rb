@@ -111,7 +111,7 @@ class TextReportTest < Minitest::Test
   end
 
   def test_writes_each_notice_then_the_summary_on_standard_error
-    report_port.write(result_of([], notices: [Notice.new(file: "p.kdl", line: 2, message: "no file matches")]))
+    report_port.write(result_of([], notices: [Notice.new(place: Place.new(file: "p.kdl", line: 2), message: "no file matches")]))
 
     assert_equal "crosslint: p.kdl:2: warning: no file matches\ncrosslint: checked 9 ruby-file artifacts: 1 error, 1 warning\n", @err.string
   end
@@ -152,7 +152,7 @@ class TextReportTest < Minitest::Test
 
   def test_writes_a_path_and_other_text_from_the_project_as_they_are
     artifact = Artifact.new(plugin: "tests", role: "ruby-file", path: "lib/é.rb", match: {}, pieces: [])
-    report_port.write(result_of([violation_of("lib/café.rb", "no tést"), artifact], notices: [Notice.new(file: "ü.kdl", line: 1, message: "ö")]))
+    report_port.write(result_of([violation_of("lib/café.rb", "no tést"), artifact], notices: [Notice.new(place: Place.new(file: "ü.kdl", line: 1), message: "ö")]))
 
     assert_equal "lib/café.rb: no tést (tests/has-test)\nlib/é.rb: ruby-file passes\n", @out.string
     assert_equal "crosslint: ü.kdl:1: warning: ö\n", @err.string.lines.first
@@ -160,7 +160,7 @@ class TextReportTest < Minitest::Test
   end
 
   def test_writes_only_ascii_of_its_own_words
-    report_port.write(result_of([violation_of("lib/a.rb", "no test")], notices: [Notice.new(file: "p.kdl", line: 1, message: "x")]))
+    report_port.write(result_of([violation_of("lib/a.rb", "no test")], notices: [Notice.new(place: Place.new(file: "p.kdl", line: 1), message: "x")]))
 
     assert_predicate @out.string + @err.string, :ascii_only?
   end
@@ -196,7 +196,7 @@ class TextReportTest < Minitest::Test
 
   def test_writes_the_bytes_of_a_path_that_isnt_utf_8_as_they_are
     path = "lib/a\xFF.rb".dup.force_encoding("UTF-8")
-    report_port.write(result_of([violation_of(path, "no test")], notices: [Notice.new(file: path, line: 1, message: "x")]))
+    report_port.write(result_of([violation_of(path, "no test")], notices: [Notice.new(place: Place.new(file: path, line: 1), message: "x")]))
 
     assert_equal "lib/a\xFF.rb: no test (tests/has-test)\n".b, @out.string.b
     assert_equal "crosslint: lib/a\xFF.rb:1: warning: x\n".b, @err.string.lines.first.b
@@ -300,7 +300,7 @@ class MemoryReportTest < Minitest::Test
     findings = results.flat_map(&:violations).map do |violation|
       [violation.artifact, violation.message, violation.plugin, violation.policy, violation.severity]
     end
-    notices = results.flat_map(&:notices).map { |notice| [notice.file, notice.line, notice.message] }
+    notices = results.flat_map(&:notices).map { |notice| [notice.place.file, notice.place.line, notice.message] }
     faults = @port.results.flat_map(&:faults).map { |fault| [fault.plugin, fault.rule, fault.artifact, fault.message] }
     summary = results.find { |result| result.verbosity == :normal }&.summary&.line
     paid_off = results.flat_map(&:paid_off).map { |each| [each.artifact, each.message, each.plugin, each.policy] }

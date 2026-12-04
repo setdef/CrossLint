@@ -11,29 +11,29 @@ class MemoryConfigurationTest < Minitest::Test
 
   def configuration_port(projects, broken: nil, minimum: {})
     held = projects.to_h do |project, plugins|
-      listed = plugins.each_with_index.map { |name, index| CrossLint::Core::ListedPlugin.new(name:, ref: nil, settings: [], line: index + 1) }
+      listed = plugins.each_with_index.map { |name, index| CrossLint::Core::ListedPlugin.new(name:, ref: nil, settings: [], place: CrossLint::Core::Place.new(file: FILE, line: index + 1)) }
       [folder(project), CrossLint::Core::Configuration.new(file: FILE, plugins: listed, policies: [], warnings: nil, verbosity: nil)]
     end
     held[folder(broken)] = CrossLint::Core::Mistake.new("unknown node", file: FILE, line: 2) if broken
-    minimums = minimum.to_h { |project, text| [folder(project), CrossLint::Core::MinimumVersion.parse(text, file: FILE, line: 0)] }
+    minimums = minimum.to_h { |project, text| [folder(project), CrossLint::Core::MinimumVersion.parse(text, place: CrossLint::Core::Place.new(file: FILE, line: 0))] }
     CrossLint::Adapters::MemoryConfiguration.new(held, minimums:)
   end
 
   def example_configuration_port
     core = CrossLint::Core
     plugins = [
-      core::ListedPlugin.new(name: "https://github.com/OWNER/REPO", ref: "v1.2.0", settings: [], line: 1),
-      core::ListedPlugin.new(name: "angular", ref: nil, line: 2, settings: [
-        core::Setting.new(name: "src-dir", arguments: ["src"], properties: {}, children: [], line: 3),
-        core::Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" }, line: 4,
-          children: [core::Setting.new(name: "expects", arguments: ["spec"], properties: {}, children: [], line: 5)]),
+      core::ListedPlugin.new(name: "https://github.com/OWNER/REPO", ref: "v1.2.0", settings: [], place: core::Place.new(file: FILE, line: 1)),
+      core::ListedPlugin.new(name: "angular", ref: nil, place: core::Place.new(file: FILE, line: 2), settings: [
+        core::Setting.new(name: "src-dir", arguments: ["src"], properties: {}, children: [], place: core::Place.new(file: FILE, line: 3)),
+        core::Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" }, place: core::Place.new(file: FILE, line: 4),
+          children: [core::Setting.new(name: "expects", arguments: ["spec"], properties: {}, children: [], place: core::Place.new(file: FILE, line: 5))]),
       ]),
-      core::ListedPlugin.new(name: ".config/crosslint/signatures", ref: nil, settings: [], line: 8),
+      core::ListedPlugin.new(name: ".config/crosslint/signatures", ref: nil, settings: [], place: core::Place.new(file: FILE, line: 8)),
     ]
     policies = [
-      core::PolicySetting.new(name: "angular/prefer-css-over-scss", enabled: nil, severity: :error, line: 9),
-      core::PolicySetting.new(name: "angular/spec-exists", enabled: nil, severity: :warning, line: 10),
-      core::PolicySetting.new(name: "signatures/has-test", enabled: false, severity: nil, line: 11),
+      core::PolicySetting.new(name: "angular/prefer-css-over-scss", enabled: nil, severity: :error, place: core::Place.new(file: FILE, line: 9)),
+      core::PolicySetting.new(name: "angular/spec-exists", enabled: nil, severity: :warning, place: core::Place.new(file: FILE, line: 10)),
+      core::PolicySetting.new(name: "signatures/has-test", enabled: false, severity: nil, place: core::Place.new(file: FILE, line: 11)),
     ]
     configuration = core::Configuration.new(file: FILE, plugins:, policies:, warnings: :error, verbosity: :silent)
     CrossLint::Adapters::MemoryConfiguration.new({ folder("example") => configuration })
@@ -60,7 +60,7 @@ class MemoryConfigurationTest < Minitest::Test
 
   def test_sets_the_ref_of_the_listing_with_the_path_it_is_given_and_keeps_every_path
     url = "https://github.com/OWNER/REPO"
-    listed = %w[plugins/a plugins/b].map.with_index(1) { |path, line| CrossLint::Core::ListedPlugin.new(name: url, ref: "v1.0.0", path:, settings: [], line:) }
+    listed = %w[plugins/a plugins/b].map.with_index(1) { |path, line| CrossLint::Core::ListedPlugin.new(name: url, ref: "v1.0.0", path:, settings: [], place: CrossLint::Core::Place.new(file: FILE, line:)) }
     port = CrossLint::Adapters::MemoryConfiguration.new({
 "/memory/app" => CrossLint::Core::Configuration.new(file: FILE, plugins: listed, policies: [],
   warnings: nil, verbosity: nil),

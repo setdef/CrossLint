@@ -120,7 +120,7 @@ module CrossLint
       # escapes.
       def written_configuration: (String file) -> Core::Configuration
 
-      # `configuration` with every line number 0.
+      # `configuration` with every place on line 0 of its file.
       def without_lines: (Core::Configuration configuration) -> Core::Configuration
     end
 
@@ -212,7 +212,11 @@ module CrossLint
       # A condition that the piece exists.
       def exists: (String piece) -> Core::Condition::PieceExists
 
-      # The condition's inspection without its lines.
+      # The place of a condition the test makes, which its comparison
+      # leaves out.
+      def nowhere: () -> Core::Place
+
+      # The condition's inspection without its places.
       def without_lines: (untyped condition) -> String
     end
 
@@ -280,6 +284,9 @@ module CrossLint
       def test_raises_what_the_file_raises: () -> void
 
       private
+
+      # The place on `line` of the manifest of the plugin named `name`.
+      def manifest_place: (String name, Integer line) -> Core::Place
 
       # A local plugin named `name`, in that folder of plugin_base.
       def ruby_plugin: (String name) -> Core::Plugin

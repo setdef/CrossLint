@@ -6,7 +6,7 @@ require_relative "../core"
 module CrossLint
   module Adapters
     class KDLDocument
-      class Node < Data.define(:name, :line, :arguments, :properties, :children); end
+      class Node < Data.define(:name, :place, :arguments, :properties, :children); end
 
       # A property's value with the one type annotation its document allows there.
       class Typed < Data.define(:type, :value); end
@@ -74,12 +74,12 @@ module CrossLint
       def initialize(source, file, typed: {})
         @file = file
         @typed = typed
-        raise Core::Mistake.new("isn't valid UTF-8", file:) unless source.valid_encoding?
+        raise Core::Mistake.new("isn't valid UTF-8", place: Core::Place.new(file:)) unless source.valid_encoding?
 
         @nodes = parse(source).map { |node| convert(node) }
       end
 
-      def mistake(message, node) = Core::Mistake.new(message, file:, line: node.line)
+      def mistake(message, node) = Core::Mistake.new(message, place: node.place)
 
       # Only the line's min= is read, so that a newer CrossLint can add
       # other properties to the line and still have an older one name the
@@ -87,17 +87,17 @@ module CrossLint
       def minimum
         first, again = nodes.select { |node| node.name == CROSSLINT }
         return unless first
-        raise mistake("crosslint is set twice; the first is on line #{first.line}", again) if again
+        raise mistake("crosslint is set twice; the first is on line #{first.place.line}", again) if again
 
         top = nodes.fetch(0)
         unless top.equal?(first)
-          raise mistake("crosslint comes after #{top.name} on line #{top.line}; write it as the first line, so that a CrossLint too old " \
+          raise mistake("crosslint comes after #{top.name} on line #{top.place.line}; write it as the first line, so that a CrossLint too old " \
             "for the file says so before it reads any other", first)
         end
         raise mistake("crosslint has no min=; write it as #{CROSSLINT_USAGE}", first) unless first.properties.key?("min")
 
         text = first.properties.fetch("min")
-        found = Core::MinimumVersion.parse(text, file:, line: first.line) if text.is_a?(String)
+        found = Core::MinimumVersion.parse(text, place: first.place) if text.is_a?(String)
         found || raise(mistake("crosslint min= takes a version of one to three numbers in a string, with no operator or pre-release part, " \
           "such as min=\"1.2\", not #{text.inspect}", first))
       end
@@ -174,7 +174,7 @@ module CrossLint
       def optional_child(node, name)
         found = node.children.select { |child| child.name == name }
         again = found.at(1)
-        raise mistake("#{node.name} has #{name} twice; the first is on line #{found.fetch(0).line}", again) if again
+        raise mistake("#{node.name} has #{name} twice; the first is on line #{found.fetch(0).place.line}", again) if again
 
         found.first
       end
@@ -188,31 +188,31 @@ module CrossLint
       def parse(source)
         Parser.new(parse_types: false).parse(source)
       rescue KDL::Error => error
-        raise Core::Mistake.new("isn't valid KDL: #{error.message.sub(/ \(\d+:\d+\)\z/, '')}", file:, line: error.line)
+        raise Core::Mistake.new("isn't valid KDL: #{error.message.sub(/ \(\d+:\d+\)\z/, '')}", place: Core::Place.new(file:, line: error.line))
       rescue => error
         # The gem raises more than KDL::Error for text it can't read, such as a TypeError at a backslash that ends the file.
-        raise Core::Mistake.new("isn't valid KDL: #{error.class}: #{error.message}", file:)
+        raise Core::Mistake.new("isn't valid KDL: #{error.class}: #{error.message}", place: Core::Place.new(file:))
       end
 
       def convert(node, top: true)
-        line = node.name.line
+        place = Core::Place.new(file:, line: node.name.line)
         none = {} #: Hash[String, Array[String]]
         allowed = top ? @typed.fetch(node.name.to_s, none) : none
         [node, *node.arguments].each do |typed|
-          refuse(node, typed.type, line) if typed.type
+          refuse(node, typed.type, place) if typed.type
         end
         properties = node.properties.to_h do |key, value|
           next [key, value.value] unless value.type
-          refuse(node, value.type, line) unless allowed.fetch(key, []).include?(value.type)
+          refuse(node, value.type, place) unless allowed.fetch(key, []).include?(value.type)
 
           [key, Typed.new(type: value.type, value: value.value)]
         end
-        Node.new(name: node.name, line:, arguments: node.arguments.map(&:value), properties:,
+        Node.new(name: node.name, place:, arguments: node.arguments.map(&:value), properties:,
           children: node.map { |child| convert(child, top: false) })
       end
 
-      def refuse(node, type, line)
-        raise Core::Mistake.new("#{node.name} has the type annotation (#{type}), which CrossLint doesn't read", file:, line:)
+      def refuse(node, type, place)
+        raise Core::Mistake.new("#{node.name} has the type annotation (#{type}), which CrossLint doesn't read", place:)
       end
     end
   end

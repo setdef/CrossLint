@@ -8,12 +8,12 @@ module HelpersTestHelper
   def helper_plugin(command: nil)
     command ||= "sh"
     helpers = [
-      CrossLint::Core::HelperDeclaration.new(name: "echo", command:, file: "echo.sh", line: 4),
-      CrossLint::Core::HelperDeclaration.new(name: "fails", command:, file: "fails.sh", line: 5),
+      CrossLint::Core::HelperDeclaration.new(name: "echo", command:, file: "echo.sh", place: CrossLint::Core::Place.new(file: "tests/plugin.kdl", line: 4)),
+      CrossLint::Core::HelperDeclaration.new(name: "fails", command:, file: "fails.sh", place: CrossLint::Core::Place.new(file: "tests/plugin.kdl", line: 5)),
 ]
     manifest = CrossLint::Core::Manifest.new(file: "tests/plugin.kdl", artifacts: [], policies: [], rules: [], helpers:)
     CrossLint::Core::Plugin.new(name: "tests", folder: File.join(helper_root, "tests"), manifest:,
-      listing: CrossLint::Core::ListedPlugin.new(name: "./tests", ref: nil, settings: [], line: 1))
+      listing: CrossLint::Core::ListedPlugin.new(name: "./tests", ref: nil, settings: [], place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl", line: 1)))
   end
 end
 
@@ -180,7 +180,7 @@ class ProcessHelpersTest < Minitest::Test
   def test_starts_a_helper_with_the_words_its_command_has_before_its_file
     write(@base, "tests/wraps.sh", %(read -r line; printf '{"wrapped":"%s"}\\n' "$1"\n))
     helper = CrossLint::Core::HelperDeclaration.new(name: "echo", command: "sh", arguments: [File.join(@base, "tests", "wraps.sh")],
-      file: "echo.sh", line: 4)
+      file: "echo.sh", place: CrossLint::Core::Place.new(file: "tests/plugin.kdl", line: 4))
     plugin = helper_plugin.then { |given| given.with(manifest: given.manifest.with(helpers: [helper])) }
     running = helpers_port.start(helper_root, [plugin])
 
@@ -268,7 +268,7 @@ class ProcessHelpersTest < Minitest::Test
   # Every helper's input closes while the first is still being waited for,
   # which no helper's limit can be over for, so one after another can't.
   def test_gives_every_helper_its_time_to_exit_at_once_not_one_after_another
-    helpers = %w[one two three].map { |name| CrossLint::Core::HelperDeclaration.new(name:, command: "sh", file: "listens.sh", line: 4) }
+    helpers = %w[one two three].map { |name| CrossLint::Core::HelperDeclaration.new(name:, command: "sh", file: "listens.sh", place: CrossLint::Core::Place.new(file: "tests/plugin.kdl", line: 4)) }
     plugin = helper_plugin.then { |tests| tests.with(manifest: tests.manifest.with(helpers:)) }
     running = CrossLint::Adapters::ProcessHelpers.new(stop_limit: 100).start(@base, [plugin])
     helpers.each { |helper| running.call(plugin, helper.name, {}) }
@@ -449,7 +449,7 @@ class ProcessHelpersTest < Minitest::Test
   # The plugin "tests" with the one helper `name`, in `name`.sh.
   def plugin_of(name)
     plugin = helper_plugin
-    helper = CrossLint::Core::HelperDeclaration.new(name:, command: "sh", file: "#{name}.sh", line: 4)
+    helper = CrossLint::Core::HelperDeclaration.new(name:, command: "sh", file: "#{name}.sh", place: CrossLint::Core::Place.new(file: "tests/plugin.kdl", line: 4))
     plugin.with(manifest: plugin.manifest.with(helpers: [helper]))
   end
 

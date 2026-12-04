@@ -508,13 +508,13 @@ class AppTest < Minitest::Test
   def memory_app(files: ["a.md"], ruby: nil, helpers: nil)
     core = CrossLint::Core
     configuration = core::Configuration.new(file: ".config/crosslint/config.kdl", warnings: nil, verbosity: nil, policies: [],
-      plugins: [core::ListedPlugin.new(name: "./local", ref: nil, settings: [], line: 1)])
-    artifact = core::ArtifactDeclaration.new(name: "a", primary: core::PathPattern.new(source: "{path}.md"), line: 1,
-      pieces: [core::PieceDeclaration.new(name: "c", pattern: core::PathPattern.new(source: "{path}.txt"), line: 2)])
-    policy = core::Policy.new(name: "p", applies_to: core::AppliesTo.new(artifact: "a", line: 2), condition: nil, line: 1,
-      rules: [core::PolicyRule.new(name: "piece-exists", arguments: { "piece" => "c" }, severity: :warning, line: 3)] +
-        (ruby ? [core::PolicyRule.new(name: "says-hi", arguments: {}, severity: nil, line: 4)] : []))
-    rules = ruby ? [core::RuleDeclaration.new(name: "says-hi", ruby: "hi.rb", line: 5)] : []
+      plugins: [core::ListedPlugin.new(name: "./local", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 1))])
+    artifact = core::ArtifactDeclaration.new(name: "a", primary: core::PathPattern.new(source: "{path}.md"), place: core::Place.new(file: "plugin.kdl", line: 1),
+      pieces: [core::PieceDeclaration.new(name: "c", pattern: core::PathPattern.new(source: "{path}.txt"), place: core::Place.new(file: "plugin.kdl", line: 2))])
+    policy = core::Policy.new(name: "p", applies_to: core::AppliesTo.new(artifact: "a", place: core::Place.new(file: "plugin.kdl", line: 2)), condition: nil, place: core::Place.new(file: "plugin.kdl", line: 1),
+      rules: [core::PolicyRule.new(name: "piece-exists", arguments: { "piece" => "c" }, severity: :warning, place: core::Place.new(file: "plugin.kdl", line: 3))] +
+        (ruby ? [core::PolicyRule.new(name: "says-hi", arguments: {}, severity: nil, place: core::Place.new(file: "plugin.kdl", line: 4))] : []))
+    rules = ruby ? [core::RuleDeclaration.new(name: "says-hi", ruby: "hi.rb", place: core::Place.new(file: "plugin.kdl", line: 5))] : []
     manifest = core::Manifest.new(file: "local/plugin.kdl", artifacts: [artifact], policies: [policy], rules:, helpers: [])
     App.new(configuration: CrossLint::Adapters::MemoryConfiguration.new({ "/app" => configuration }),
       manifests: CrossLint::Adapters::MemoryPluginManifests.new({ File.expand_path("/app/local") => manifest }),

@@ -20,9 +20,9 @@ class KDLDocumentTest < Minitest::Test
       last; after
     KDL
 
-    assert_equal [["top", 2], ["last", 8], ["after", 8]], document.nodes.map { |node| [node.name, node.line] }
+    assert_equal [["top", 2], ["last", 8], ["after", 8]], document.nodes.map { |node| [node.name, node.place.line] }
     assert_equal [["inner", 4, ["z"]], ["quoted name", 6, [1]]],
-      document.nodes.first.children.map { |node| [node.name, node.line, node.arguments] }
+      document.nodes.first.children.map { |node| [node.name, node.place.line, node.arguments] }
   end
 
   def test_gives_each_string_the_line_and_column_it_starts_at_counted_in_characters
@@ -155,7 +155,7 @@ class KDLDocumentTest < Minitest::Test
   def test_reads_the_minimum_version_on_the_first_line
     found = Document.new(%(// for CrossLint 1.2\ncrosslint min="1.2"\nplugin "a"\n), "a.kdl").minimum
 
-    assert_equal ["1.2", [1, 2, 0], "a.kdl", 2], [found.text, found.version.numbers, found.file, found.line]
+    assert_equal ["1.2", [1, 2, 0], "a.kdl", 2], [found.text, found.version.numbers, found.place.file, found.place.line]
     assert_nil Document.new(%(plugin "a"\n), "a.kdl").minimum
     assert_nil Document.new("", "a.kdl").minimum
   end
@@ -195,7 +195,7 @@ class KDLDocumentTest < Minitest::Test
 
     commented = Document.minimum(%(// for CrossLint 9\n\ncrosslint min="9"\nnew-syntax "a\n), "a.kdl")
 
-    assert_equal [["9", 1], ["9", 1], ["9", 3]], [found, typed, commented].map { |each| [each.text, each.line] }
+    assert_equal [["9", 1], ["9", 1], ["9", 3]], [found, typed, commented].map { |each| [each.text, each.place.line] }
     assert_equal "1.2", Document.minimum(%(crosslint min="1.2"\nplugin "a"\n), "a.kdl").text
   end
 
@@ -226,6 +226,6 @@ class KDLDocumentTest < Minitest::Test
   def assert_refuses(message, document, node, call)
     mistake = assert_raises(Mistake, &call)
 
-    assert_equal [message, document.file, node.line], [mistake.message, mistake.file, mistake.line]
+    assert_equal [message, document.file, node.place.line], [mistake.message, mistake.file, mistake.line]
   end
 end

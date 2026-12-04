@@ -37,7 +37,7 @@ class LoadProjectTest < Minitest::Test
 
   def test_stops_before_reading_a_configuration_that_needs_a_newer_crosslint
     configuration = MemoryConfiguration.new({ APP => Mistake.new("unknown node", file: CONFIG, line: 2) },
-      minimums: { APP => MinimumVersion.parse("1.5", file: CONFIG, line: 1) })
+      minimums: { APP => MinimumVersion.parse("1.5", place: Place.new(file: CONFIG, line: 1)) })
 
     [false, true].each do |listed|
       mistake = assert_raises(Mistake) { load_project(configuration:, listed:) }
@@ -51,7 +51,7 @@ class LoadProjectTest < Minitest::Test
       configuration = MemoryConfiguration.new({
 APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], policies: [], warnings: nil,
   verbosity: nil),
-}, minimums: { APP => MinimumVersion.parse(text, file: CONFIG, line: 1) })
+}, minimums: { APP => MinimumVersion.parse(text, place: Place.new(file: CONFIG, line: 1)) })
 
       assert_equal ["tests"], load_project(configuration:).plugins.map(&:name)
     end
@@ -59,7 +59,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
 
   def test_stops_before_reading_a_manifest_that_needs_a_newer_crosslint_naming_the_plugin
     broken = { "#{APP}/rules/tests" => Mistake.new("unknown node", file: "rules/tests/plugin.kdl", line: 2) }
-    newer = { "#{APP}/rules/tests" => MinimumVersion.parse("1.5", file: "rules/tests/plugin.kdl", line: 1) }
+    newer = { "#{APP}/rules/tests" => MinimumVersion.parse("1.5", place: Place.new(file: "rules/tests/plugin.kdl", line: 1)) }
 
     [false, true].each do |listed|
       assert_mistake "rules/tests/plugin.kdl", 1, "plugin tests needs CrossLint 1.5 or later, and this is CrossLint 1.4.0; upgrade CrossLint",
@@ -68,7 +68,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_reads_a_manifest_that_this_crosslint_reads
-    met = { "#{APP}/rules/tests" => MinimumVersion.parse("1.4", file: "rules/tests/plugin.kdl", line: 1) }
+    met = { "#{APP}/rules/tests" => MinimumVersion.parse("1.4", place: Place.new(file: "rules/tests/plugin.kdl", line: 1)) }
 
     assert_equal ["tests"], load_project(minimums: met).plugins.map(&:name)
   end
@@ -229,7 +229,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
     assert_mistake CONFIG, 2, %(plugins "#{URL} (plugins/a/same)" and "#{URL} (plugins/b/same)" are both named "same", since a plugin's name is its folder's name),
       plugins: both, manifests:, shared_plugins: shared
     assert_mistake CONFIG, 2, %(plugin "#{URL} (plugins/a/same)" is listed twice; the first is on line 1),
-      plugins: [both.first, both.first.with(ref: "v1.2.1", line: 2)], manifests:, shared_plugins: shared
+      plugins: [both.first, both.first.with(ref: "v1.2.1", place: Place.new(file: CONFIG, line: 2))], manifests:, shared_plugins: shared
   end
 
   def test_stops_at_a_folder_of_a_repository_with_the_name_of_a_built_in_plugin
@@ -308,7 +308,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
     load_project(plugins: [listing("debt", settings:)], built_in: { "debt" => "#{TOP}c/plugins/debt" },
       manifests: { "#{TOP}c/plugins/debt" => debt_manifest }, steps: { "track-debt" => step })
 
-    assert_equal [[settings, CONFIG]], step.read
+    assert_equal [settings], step.read
   end
 
   def test_stops_at_a_mistake_a_step_finds_in_its_settings
@@ -351,15 +351,15 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
 
   def test_stops_at_a_policy_with_no_block_that_no_step_reports
     assert_mistake "rules/tests/plugin.kdl", 4, %(policy "other" has no applies-to, and no step of the plugin reports it),
-      manifest: debt_manifest("rules/tests", step_policies: [StepPolicy.new(name: "has-debt", line: 3), StepPolicy.new(name: "other", line: 4)]),
+      manifest: debt_manifest("rules/tests", step_policies: [StepPolicy.new(name: "has-debt", place: Place.new(file: "rules/tests/plugin.kdl", line: 3)), StepPolicy.new(name: "other", place: Place.new(file: "rules/tests/plugin.kdl", line: 4))]),
       steps: { "track-debt" => RecordingStep.new }
   end
 
   def test_stops_at_a_setting_command_step_or_policy_declared_twice
     twice = -> (field, made) { debt_manifest("rules/tests").with(field => [made.call(2), made.call(3)]) }
     {
-"setting" => [:settings, -> (line) { SettingDeclaration.new(name: "a", line:) }],
-"command" => [:commands, -> (line) { CommandDeclaration.new(name: "a", help: "A", line:) }],
+"setting" => [:settings, -> (line) { SettingDeclaration.new(name: "a", place: Place.new(file: "rules/tests/plugin.kdl", line:)) }],
+"command" => [:commands, -> (line) { CommandDeclaration.new(name: "a", help: "A", place: Place.new(file: "rules/tests/plugin.kdl", line:)) }],
 }.each do |kind, (field, made)|
       assert_mistake "rules/tests/plugin.kdl", 3, %(#{kind} "a" is declared twice; the first is on line 2), manifest: twice.call(field, made),
         steps: { "track-debt" => RecordingStep.new }
@@ -367,11 +367,11 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
     assert_mistake "rules/tests/plugin.kdl", 9, %(step "track-debt" is declared twice; the first is on line 9),
       manifest: debt_manifest("rules/tests").then { |manifest| manifest.with(steps: manifest.steps * 2) }, steps: { "track-debt" => RecordingStep.new }
     assert_mistake "rules/tests/plugin.kdl", 3, %(policy "has-test" is declared twice; the first is on line 5),
-      manifest: debt_manifest("rules/tests", step_policies: [StepPolicy.new(name: "has-test", line: 3)]), steps: { "track-debt" => RecordingStep.new }
+      manifest: debt_manifest("rules/tests", step_policies: [StepPolicy.new(name: "has-test", place: Place.new(file: "rules/tests/plugin.kdl", line: 3))]), steps: { "track-debt" => RecordingStep.new }
   end
 
   def test_reads_the_commands_of_a_plugin_that_has_a_step
-    manifest = debt_manifest("rules/tests").with(commands: [CommandDeclaration.new(name: "a-1", help: "A", line: 7), CommandDeclaration.new(name: "update", help: "U", line: 8)])
+    manifest = debt_manifest("rules/tests").with(commands: [CommandDeclaration.new(name: "a-1", help: "A", place: Place.new(file: "rules/tests/plugin.kdl", line: 7)), CommandDeclaration.new(name: "update", help: "U", place: Place.new(file: "rules/tests/plugin.kdl", line: 8))])
     project = load_project(manifest:, steps: { "track-debt" => RecordingStep.new }, reserved: %w[check init update help])
 
     assert_equal %w[a-1 update], project.plugins.first.manifest.commands.map(&:name)
@@ -379,7 +379,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
 
   def test_stops_at_a_command_whose_name_isnt_lowercase_letters_digits_and_dashes
     ["Update", "up date", "up_date", "update!", "", "up\ndate"].each do |name|
-      commands = [CommandDeclaration.new(name: "ok", help: "A", line: 7), CommandDeclaration.new(name:, help: "A", line: 8)]
+      commands = [CommandDeclaration.new(name: "ok", help: "A", place: Place.new(file: "rules/tests/plugin.kdl", line: 7)), CommandDeclaration.new(name:, help: "A", place: Place.new(file: "rules/tests/plugin.kdl", line: 8))]
       assert_mistake "rules/tests/plugin.kdl", 8, "command #{name.dump} has other characters than lowercase letters, digits, and -",
         manifest: debt_manifest("rules/tests").with(commands:), steps: { "track-debt" => RecordingStep.new }
     end
@@ -389,7 +389,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
     message = %(command "help" is the name of CrossLint's command help, which a plugin can't take; name the command something else)
 
     assert_mistake "rules/tests/plugin.kdl", 8, message, steps: { "track-debt" => RecordingStep.new },
-      manifest: debt_manifest("rules/tests").with(commands: [CommandDeclaration.new(name: "help", help: "H", line: 8)])
+      manifest: debt_manifest("rules/tests").with(commands: [CommandDeclaration.new(name: "help", help: "H", place: Place.new(file: "rules/tests/plugin.kdl", line: 8))])
   end
 
   def test_stops_at_a_plugin_that_adds_commands_and_is_named_for_a_command_of_crosslint
@@ -402,11 +402,11 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_stops_at_a_flag_of_a_command_named_for_a_global_flag_for_help_or_for_another_flag_of_the_command
-    flag = -> (short, long, line = 9) { CommandFlag.new(short:, long:, value: nil, help: "H", line:) }
+    flag = -> (short, long, line = 9) { CommandFlag.new(short:, long:, value: nil, help: "H", place: Place.new(file: "rules/tests/plugin.kdl", line:)) }
     folder = "#{APP}/rules/tests"
     stops = lambda do |flags, name, why, line = 9|
       message = "plugin tests in #{folder} gives command \"update\" the flag #{name}, which is #{why}; name the flag another way"
-      command = CommandDeclaration.new(name: "update", help: "H", line: 8, flags:)
+      command = CommandDeclaration.new(name: "update", help: "H", place: Place.new(file: "rules/tests/plugin.kdl", line: 8), flags:)
 
       assert_mistake "rules/tests/plugin.kdl", line, message, steps: { "track-debt" => RecordingStep.new }, reserved_flags: %w[--quiet -q],
         manifest: debt_manifest("rules/tests").with(commands: [command])
@@ -421,7 +421,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_reserves_help_and_takes_any_other_flag_when_given_no_global_flags
-    command = -> (short, long) { CommandDeclaration.new(name: "update", help: "H", line: 8, flags: [CommandFlag.new(short:, long:, value: nil, help: "H", line: 9)]) }
+    command = -> (short, long) { CommandDeclaration.new(name: "update", help: "H", place: Place.new(file: "rules/tests/plugin.kdl", line: 8), flags: [CommandFlag.new(short:, long:, value: nil, help: "H", place: Place.new(file: "rules/tests/plugin.kdl", line: 9))]) }
     message = "plugin tests in #{APP}/rules/tests gives command \"update\" the flag -h, which is the flag that prints help; name the flag another way"
 
     assert_mistake "rules/tests/plugin.kdl", 9, message, steps: { "track-debt" => RecordingStep.new }, manifest: debt_manifest("rules/tests").with(commands: [command.call("h", "hush")])
@@ -430,8 +430,8 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_takes_a_flag_of_a_command_that_has_no_other_ones_name_and_the_same_name_in_another_command
-    flags = [CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "H", line: 9)]
-    commands = %w[update other].map { |name| CommandDeclaration.new(name:, help: "H", line: 8, flags:) }
+    flags = [CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "H", place: Place.new(file: "rules/tests/plugin.kdl", line: 9))]
+    commands = %w[update other].map { |name| CommandDeclaration.new(name:, help: "H", place: Place.new(file: "rules/tests/plugin.kdl", line: 8), flags:) }
     project = load_project(steps: { "track-debt" => RecordingStep.new }, reserved_flags: %w[--quiet -q],
       manifest: debt_manifest("rules/tests").with(commands:))
 
@@ -541,7 +541,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_stops_at_a_rule_repeated_in_a_policy_with_the_same_arguments_whatever_its_severity
-    repeat = PolicyRule.new(name: "piece-exists", arguments: { "piece" => "test" }, severity: :warning, line: 9)
+    repeat = PolicyRule.new(name: "piece-exists", arguments: { "piece" => "test" }, severity: :warning, place: Place.new(file: "rules/tests/plugin.kdl", line: 9))
     message = %(rule "piece-exists" piece="test" is declared twice; the first is on line 7)
 
     assert_mistake "rules/tests/plugin.kdl", 9, message, manifest: tests_manifest(policies: [policy(rules: [policy_rule, repeat])])
@@ -549,8 +549,8 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_stops_at_a_rule_a_helper_runs_repeated_in_a_policy
-    rules = [RuleDeclaration.new(name: "names-class", ruby: "a.rb", line: 2)]
-    repeat = PolicyRule.new(name: "names-class", arguments: {}, severity: nil, line: 9)
+    rules = [RuleDeclaration.new(name: "names-class", ruby: "a.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 2))]
+    repeat = PolicyRule.new(name: "names-class", arguments: {}, severity: nil, place: Place.new(file: "rules/tests/plugin.kdl", line: 9))
 
     assert_mistake "rules/tests/plugin.kdl", 9, %(rule "names-class" is declared twice; the first is on line 7),
       manifest: tests_manifest(rules:, policies: [policy(rules: [policy_rule("names-class"), repeat])])
@@ -567,10 +567,10 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_stops_at_a_rule_or_helper_declared_twice
-    rules = [RuleDeclaration.new(name: "names-class", ruby: "a.rb", line: 2), RuleDeclaration.new(name: "names-class", ruby: "b.rb", line: 3)]
+    rules = [RuleDeclaration.new(name: "names-class", ruby: "a.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 2)), RuleDeclaration.new(name: "names-class", ruby: "b.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 3))]
     helpers = [
-      HelperDeclaration.new(name: "members", command: "node", file: "a.mjs", line: 2),
-      HelperDeclaration.new(name: "members", command: "node", file: "b.mjs", line: 8),
+      HelperDeclaration.new(name: "members", command: "node", file: "a.mjs", place: Place.new(file: "rules/tests/plugin.kdl", line: 2)),
+      HelperDeclaration.new(name: "members", command: "node", file: "b.mjs", place: Place.new(file: "rules/tests/plugin.kdl", line: 8)),
 ]
 
     assert_mistake "rules/tests/plugin.kdl", 3, %(rule "names-class" is declared twice; the first is on line 2),
@@ -580,7 +580,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_stops_at_a_ruby_rule_with_the_name_of_a_built_in_rule
-    rules = [RuleDeclaration.new(name: "piece-absent", ruby: "a.rb", line: 2)]
+    rules = [RuleDeclaration.new(name: "piece-absent", ruby: "a.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 2))]
 
     assert_mistake "rules/tests/plugin.kdl", 2, %(rule "piece-absent" has the name of a built-in rule; name it something else),
       manifest: tests_manifest(rules:)
@@ -595,18 +595,18 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_reads_a_policy_with_no_applies_to_that_some_artifact_of_its_plugin_has_the_pieces_for
-    exists = Condition::PieceExists.new(piece: "test", line: 7)
+    exists = Condition::PieceExists.new(piece: "test", place: Place.new(file: "rules/tests/plugin.kdl", line: 7))
     project = load_project(manifest: tests_manifest(policies: [policy(applies_to: nil, condition: exists)]))
 
     assert_nil project.plugins.first.manifest.policies.first.applies_to
   end
 
   def test_stops_at_a_policy_with_no_applies_to_that_no_artifact_of_its_plugin_has_the_pieces_for
-    stub = Condition::PieceExists.new(piece: "stub", line: 7)
+    stub = Condition::PieceExists.new(piece: "stub", place: Place.new(file: "rules/tests/plugin.kdl", line: 7))
     assert_mistake "rules/tests/plugin.kdl", 5, %(policy "has-test" has no applies-to, and plugin tests has no artifact with "stub" and "test", the pieces it names),
       manifest: tests_manifest(policies: [policy(applies_to: nil, condition: stub)])
     assert_mistake "rules/tests/plugin.kdl", 5, %(policy "has-test" has no applies-to, and plugin tests declares no artifact),
-      manifest: tests_manifest(artifacts: [], policies: [policy(applies_to: nil, rules: [policy_rule("names-class")])], rules: [RuleDeclaration.new(name: "names-class", ruby: "a.rb", line: 2)])
+      manifest: tests_manifest(artifacts: [], policies: [policy(applies_to: nil, rules: [policy_rule("names-class")])], rules: [RuleDeclaration.new(name: "names-class", ruby: "a.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 2))])
     assert_mistake "rules/tests/plugin.kdl", 7, %(unknown rule "piece-exist", did you mean "piece-exists"?),
       manifest: tests_manifest(policies: [policy(applies_to: nil, rules: [policy_rule("piece-exist", arguments: {})])])
   end
@@ -617,13 +617,13 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
       given << settings
       [artifact("ruby-file", primary: "#{settings.first.name}/{path}.rb", pieces: { "test" => "test/{path}_test.rb" }, key: "{path}", optional: true)]
     end
-    manifest = declaring_manifest.with(settings: [SettingDeclaration.new(name: "lib", line: 2)])
+    manifest = declaring_manifest.with(settings: [SettingDeclaration.new(name: "lib", place: Place.new(file: "rules/tests/plugin.kdl", line: 2))])
     project = load_project(plugins: [listing("./rules/tests", settings: [setting("lib", line: 3)])], manifest:, ruby:)
     declared = project.plugins.first.manifest.artifacts
 
     assert_equal [[setting("lib", line: 3)]], given
     assert_equal [["ruby-file", "lib/{path}.rb", [["test", "test/{path}_test.rb", 4]], "{path}", true, 4]],
-      declared.map { |each| [each.name, each.primary.source, each.pieces.map { [it.name, it.pattern.source, it.line] }, each.key.source, each.optional, each.line] }
+      declared.map { |each| [each.name, each.primary.source, each.pieces.map { [it.name, it.pattern.source, it.place.line] }, each.key.source, each.optional, each.place.line] }
   end
 
   def test_adds_the_artifacts_a_plugins_ruby_declares_to_those_its_manifest_declares
@@ -656,7 +656,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
 
   def test_stops_at_the_mistake_a_plugins_ruby_makes_of_a_setting
     ruby = declaring { |settings| raise mistake("lib takes a folder", settings.first) }
-    manifest = declaring_manifest.with(settings: [SettingDeclaration.new(name: "lib", line: 2)])
+    manifest = declaring_manifest.with(settings: [SettingDeclaration.new(name: "lib", place: Place.new(file: "rules/tests/plugin.kdl", line: 2))])
 
     assert_mistake CONFIG, 3, "lib takes a folder", plugins: [listing("./rules/tests", settings: [setting("lib", line: 3)])], manifest:, ruby:
   end
@@ -698,8 +698,8 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
 }
     end
     port = HelperPort.new({ "tests/roles" => answer }, commands: ["node"])
-    manifest = helped_manifest.with(settings: [SettingDeclaration.new(name: "lib", line: 2)])
-    settings = [Setting.new(name: "lib", arguments: ["lib"], properties: { "x" => 1 }, children: [setting("y", line: 4)], line: 3)]
+    manifest = helped_manifest.with(settings: [SettingDeclaration.new(name: "lib", place: Place.new(file: "rules/tests/plugin.kdl", line: 2))])
+    settings = [Setting.new(name: "lib", arguments: ["lib"], properties: { "x" => 1 }, children: [setting("y", line: 4)], place: Place.new(file: CONFIG, line: 3))]
     project = load_project(plugins: [listing("./rules/tests", settings:)], manifest:, helpers: port)
     declared = project.plugins.first.manifest.artifacts
 
@@ -717,7 +717,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
 },
 ], given
     assert_equal [["ruby-file", "lib/{path}.rb", [["test", "test/{path}_test.rb", 4]], "{path}", true, false, 4], ["plain", "{path}.md", [], nil, false, true, 4]],
-      declared.map { |each| [each.name, each.primary.source, each.pieces.map { [it.name, it.pattern.source, it.line] }, each.key&.source, each.optional, each.dotfiles, each.line] }
+      declared.map { |each| [each.name, each.primary.source, each.pieces.map { [it.name, it.pattern.source, it.place.line] }, each.key&.source, each.optional, each.dotfiles, each.place.line] }
     assert_equal [[APP, true]], port.started.map { |running| [running.root, running.stopped] }
   end
 
@@ -761,7 +761,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
 
   def test_stops_at_the_mistake_a_plugins_helper_makes_of_a_setting
     answer = -> (_) { { "mistake" => { "message" => "lib takes a folder", "line" => 3 } } }
-    manifest = helped_manifest.with(settings: [SettingDeclaration.new(name: "lib", line: 2)])
+    manifest = helped_manifest.with(settings: [SettingDeclaration.new(name: "lib", place: Place.new(file: "rules/tests/plugin.kdl", line: 2))])
 
     assert_mistake CONFIG, 3, "lib takes a folder", plugins: [listing("./rules/tests", settings: [setting("lib", line: 3)])], manifest:,
       helpers: HelperPort.new({ "tests/roles" => answer }, commands: ["node"])
@@ -792,7 +792,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   def test_stops_at_a_helper_the_manifest_doesnt_declare_that_its_artifacts_or_a_rule_names
     assert_mistake "rules/tests/plugin.kdl", 4, %(artifacts are declared by helper "roles", which plugin tests doesn't declare),
       manifest: helped_manifest.with(helpers: [])
-    rules = [RuleDeclaration.new(name: "names-class", helper: "reader", line: 2)]
+    rules = [RuleDeclaration.new(name: "names-class", helper: "reader", place: Place.new(file: "rules/tests/plugin.kdl", line: 2))]
 
     assert_mistake "rules/tests/plugin.kdl", 2, %(rule "names-class" is run by helper "reader", which plugin tests doesn't declare),
       manifest: tests_manifest(policies: [policy(rules: [policy_rule("names-class")])], rules:)
@@ -832,11 +832,11 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
 
   def test_stops_at_a_condition_on_a_piece_the_artifact_lacks
     condition = Condition::All.new(conditions: [
-      Condition::PieceExists.new(piece: "test", line: 7),
-      Condition::Not.new(condition: Condition::Any.new(conditions: [Condition::PieceExists.new(piece: "stub", line: 9)], line: 8),
-        line: 8),
-], line: 7)
-    project = load_project(manifests: { "#{APP}/rules/tests" => tests_manifest(policies: [policy(condition: Condition::PieceExists.new(piece: "test", line: 7))]) })
+      Condition::PieceExists.new(piece: "test", place: Place.new(file: "rules/tests/plugin.kdl", line: 7)),
+      Condition::Not.new(condition: Condition::Any.new(conditions: [Condition::PieceExists.new(piece: "stub", place: Place.new(file: "rules/tests/plugin.kdl", line: 9))], place: Place.new(file: "rules/tests/plugin.kdl", line: 8)),
+        place: Place.new(file: "rules/tests/plugin.kdl", line: 8)),
+], place: Place.new(file: "rules/tests/plugin.kdl", line: 7))
+    project = load_project(manifests: { "#{APP}/rules/tests" => tests_manifest(policies: [policy(condition: Condition::PieceExists.new(piece: "test", place: Place.new(file: "rules/tests/plugin.kdl", line: 7)))]) })
 
     assert_equal "test", project.plugins.first.manifest.policies.first.condition.piece
     assert_mistake "rules/tests/plugin.kdl", 9, %(unknown piece "stub"; expected "test"),
@@ -853,7 +853,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
     assert_mistake "rules/tests/plugin.kdl", 7, %(unknown rule "piece-exist", did you mean "piece-exists"?),
       manifest: tests_manifest(policies: [policy(rules: [policy_rule("piece-exist")])])
     assert_mistake "rules/tests/plugin.kdl", 7, %(unknown rule "zzz"; expected "piece-exists", "piece-absent", or "names-class"),
-      manifest: tests_manifest(rules: [RuleDeclaration.new(name: "names-class", ruby: "a.rb", line: 2)],
+      manifest: tests_manifest(rules: [RuleDeclaration.new(name: "names-class", ruby: "a.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 2))],
         policies: [policy(rules: [policy_rule("zzz"), policy_rule("names-class")])])
   end
 
@@ -874,7 +874,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_runs_a_ruby_rule_its_plugin_declares_with_no_arguments
-    rules = [RuleDeclaration.new(name: "names-class", ruby: "rules/names_class.rb", line: 2)]
+    rules = [RuleDeclaration.new(name: "names-class", ruby: "rules/names_class.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 2))]
     manifest = tests_manifest(rules:, policies: [policy(rules: [policy_rule("names-class")])])
 
     assert_empty load_project(manifests: { "#{APP}/rules/tests" => manifest }).unused_rules
@@ -883,7 +883,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_reports_a_ruby_rule_no_policy_runs
-    rules = [RuleDeclaration.new(name: "names-class", ruby: "a.rb", line: 2), RuleDeclaration.new(name: "unused", ruby: "b.rb", line: 3)]
+    rules = [RuleDeclaration.new(name: "names-class", ruby: "a.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 2)), RuleDeclaration.new(name: "unused", ruby: "b.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 3))]
     manifest = tests_manifest(rules:, policies: [policy(rules: [policy_rule("names-class")])])
     project = load_project(manifests: { "#{APP}/rules/tests" => manifest })
 
@@ -891,7 +891,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_runs_no_ruby_rule_of_another_plugin
-    other = tests_manifest(".config/other", rules: [RuleDeclaration.new(name: "names-class", ruby: "a.rb", line: 2)])
+    other = tests_manifest(".config/other", rules: [RuleDeclaration.new(name: "names-class", ruby: "a.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 2))])
 
     assert_mistake "rules/tests/plugin.kdl", 7, %(unknown rule "names-class"; expected "piece-exists" or "piece-absent"),
       plugins: [listing("./rules/tests"), listing(".config/other", line: 2)],
@@ -899,7 +899,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_changes_a_policy_of_a_listed_plugin
-    project = load_project(policies: [PolicySetting.new(name: "tests/has-test", enabled: false, severity: nil, line: 3)])
+    project = load_project(policies: [PolicySetting.new(name: "tests/has-test", enabled: false, severity: nil, place: Place.new(file: CONFIG, line: 3))])
 
     assert_equal ["tests/has-test"], project.configuration.policies.map(&:name)
   end
@@ -923,19 +923,19 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_reads_a_plugin_that_declares_several_of_each_thing
-    rules = [RuleDeclaration.new(name: "one", ruby: "a.rb", line: 20), RuleDeclaration.new(name: "two", ruby: "b.rb", line: 21)]
+    rules = [RuleDeclaration.new(name: "one", ruby: "a.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 20)), RuleDeclaration.new(name: "two", ruby: "b.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 21))]
     helpers = [
-      HelperDeclaration.new(name: "one", command: "node", file: "a.mjs", line: 22),
-      HelperDeclaration.new(name: "two", command: "node", file: "b.mjs", line: 23),
+      HelperDeclaration.new(name: "one", command: "node", file: "a.mjs", place: Place.new(file: "rules/tests/plugin.kdl", line: 22)),
+      HelperDeclaration.new(name: "two", command: "node", file: "b.mjs", place: Place.new(file: "rules/tests/plugin.kdl", line: 23)),
 ]
     condition = Condition::All.new(conditions: [
-      Condition::PieceExists.new(piece: "test", line: 7),
-      Condition::PieceExists.new(piece: "sig", line: 7),
-], line: 7)
+      Condition::PieceExists.new(piece: "test", place: Place.new(file: "rules/tests/plugin.kdl", line: 7)),
+      Condition::PieceExists.new(piece: "sig", place: Place.new(file: "rules/tests/plugin.kdl", line: 7)),
+], place: Place.new(file: "rules/tests/plugin.kdl", line: 7))
     ruby_file = artifact(pieces: [piece("test"), piece("sig", "sig/{path}.rbs")])
     policies = [
       policy(condition:, rules: [policy_rule, policy_rule("piece-absent", arguments: { "piece" => "sig" }), policy_rule("one")]),
-      Policy.new(name: "two", applies_to: AppliesTo.new(artifact: "source-file", line: 11), condition: nil, rules: [policy_rule("two")], line: 10),
+      Policy.new(name: "two", applies_to: AppliesTo.new(artifact: "source-file", place: Place.new(file: "rules/tests/plugin.kdl", line: 11)), condition: nil, rules: [policy_rule("two")], place: Place.new(file: "rules/tests/plugin.kdl", line: 10)),
 ]
     manifest = tests_manifest(artifacts: [ruby_file, artifact("source-file")], policies:, rules:, helpers:)
     project = load_project(manifest:, policies: [policy_setting("tests/has-test"), policy_setting("tests/two", line: 4)])
@@ -948,7 +948,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
     assert_mistake "rules/tests/plugin.kdl", 4, %(piece "stub" uses {name}, which the primary pattern "lib/{path}.rb" doesn't have),
       manifest: tests_manifest(artifacts: [artifact(pieces: [piece("test"), piece("stub", "{name}.rb", line: 4)])])
     assert_mistake "rules/tests/plugin.kdl", 3, %(rule "piece-exists" has the name of a built-in rule; name it something else),
-      manifest: tests_manifest(rules: [RuleDeclaration.new(name: "one", ruby: "a.rb", line: 2), RuleDeclaration.new(name: "piece-exists", ruby: "b.rb", line: 3)],
+      manifest: tests_manifest(rules: [RuleDeclaration.new(name: "one", ruby: "a.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 2)), RuleDeclaration.new(name: "piece-exists", ruby: "b.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 3))],
         policies: [policy(rules: [policy_rule("one")])])
     assert_mistake "rules/tests/plugin.kdl", 7, %(unknown rule "zzz"; expected "piece-exists" or "piece-absent"),
       manifest: tests_manifest(policies: [policy(rules: [policy_rule, policy_rule("zzz")])])
@@ -957,15 +957,15 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
     assert_mistake "rules/tests/plugin.kdl", 8, %(unknown piece "zzz"; expected "test"),
       manifest: tests_manifest(policies: [
 policy(condition: Condition::Any.new(conditions: [
-  Condition::PieceExists.new(piece: "test", line: 7),
-  Condition::PieceExists.new(piece: "zzz", line: 8),
-], line: 7)),
+  Condition::PieceExists.new(piece: "test", place: Place.new(file: "rules/tests/plugin.kdl", line: 7)),
+  Condition::PieceExists.new(piece: "zzz", place: Place.new(file: "rules/tests/plugin.kdl", line: 8)),
+], place: Place.new(file: "rules/tests/plugin.kdl", line: 7))),
 ])
   end
 
   def test_lists_the_plugins_on_disk_without_checking_them_against_each_other_or_running_their_ruby
-    broken = tests_manifest("rules/two", policies: [policy.with(applies_to: AppliesTo.new(artifact: "nope", line: 6))])
-      .with(artifacts_ruby: ArtifactsRuby.new(ruby: "missing.rb", line: 9))
+    broken = tests_manifest("rules/two", policies: [policy.with(applies_to: AppliesTo.new(artifact: "nope", place: Place.new(file: "rules/tests/plugin.kdl", line: 6)))])
+      .with(artifacts_ruby: ArtifactsRuby.new(ruby: "missing.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 9)))
     manifests = { "#{APP}/rules/tests" => tests_manifest, "#{APP}/rules/two" => broken }
     plugins = [listing("./rules/tests"), listing("./rules/two", line: 2)]
     listing = load_project(plugins:, manifests:, listed: true)
@@ -982,12 +982,12 @@ policy(condition: Condition::Any.new(conditions: [
 
     assert_equal ["rules/fix/plugin.kdl", 8], [mistake.file, mistake.line]
     assert_includes mistake.message, "plugin fix in #{folder} adds commands, and fix is reserved"
-    twice = debt_manifest("rules/tests").with(commands: [CommandDeclaration.new(name: "go", help: "A", line: 7), CommandDeclaration.new(name: "go", help: "B", line: 8)])
+    twice = debt_manifest("rules/tests").with(commands: [CommandDeclaration.new(name: "go", help: "A", place: Place.new(file: "rules/tests/plugin.kdl", line: 7)), CommandDeclaration.new(name: "go", help: "B", place: Place.new(file: "rules/tests/plugin.kdl", line: 8))])
 
     duplicate = assert_raises(Mistake) { load_project(manifest: twice, steps:, listed: true) }
 
     assert_equal ["rules/tests/plugin.kdl", %(command "go" is declared twice; the first is on line 7)], [duplicate.file, duplicate.message]
-    named = debt_manifest("rules/tests").with(commands: [CommandDeclaration.new(name: "Go", help: "A", line: 7)])
+    named = debt_manifest("rules/tests").with(commands: [CommandDeclaration.new(name: "Go", help: "A", place: Place.new(file: "rules/tests/plugin.kdl", line: 7))])
 
     assert_equal "command \"Go\" has other characters than lowercase letters, digits, and -", assert_raises(Mistake) { load_project(manifest: named, steps:, listed: true) }.message
   end
@@ -1094,8 +1094,8 @@ policy(condition: Condition::Any.new(conditions: [
 
     attr_reader :policies
 
-    def check_settings(settings, file)
-      @read << [settings, file]
+    def check_settings(settings)
+      @read << settings
       raise @mistake if @mistake
     end
 
@@ -1136,7 +1136,7 @@ end,
 
   # A plugin whose helper "roles" declares its artifacts.
   def helped_manifest = tests_manifest(artifacts: [], policies: [policy(applies_to: nil)],
-    helpers: [HelperDeclaration.new(name: "roles", command: "node", file: "roles.mjs", line: 3)]).with(artifacts_helper: ArtifactsHelper.new(helper: "roles", line: 4))
+    helpers: [HelperDeclaration.new(name: "roles", command: "node", file: "roles.mjs", place: Place.new(file: "rules/tests/plugin.kdl", line: 3))]).with(artifacts_helper: ArtifactsHelper.new(helper: "roles", place: Place.new(file: "rules/tests/plugin.kdl", line: 4)))
 
   # The in-memory helpers port, which keeps each set of helpers it starts.
   class HelperPort < MemoryHelpers
@@ -1145,7 +1145,7 @@ end,
     def start(root, plugins) = super.tap { |running| started << running }
   end
 
-  def declaring_manifest(policies: [policy(applies_to: nil)]) = tests_manifest(artifacts: [], policies:).with(artifacts_ruby: ArtifactsRuby.new(ruby: "artifacts.rb", line: 4))
+  def declaring_manifest(policies: [policy(applies_to: nil)]) = tests_manifest(artifacts: [], policies:).with(artifacts_ruby: ArtifactsRuby.new(ruby: "artifacts.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 4)))
 
   def assert_mistake(file, line, message, **)
     mistake = assert_raises(Mistake) { load_project(**) }
@@ -1153,34 +1153,36 @@ end,
     assert_equal [file, line, message], [mistake.file, mistake.line, mistake.message]
   end
 
-  def listing(name, ref: nil, settings: [], line: 1, path: nil) = ListedPlugin.new(name:, ref:, path:, settings:, line:)
+  def listing(name, ref: nil, settings: [], line: 1, path: nil) = ListedPlugin.new(name:, ref:, path:, settings:, place: Place.new(file: CONFIG, line:))
 
-  def setting(name, line:) = Setting.new(name:, arguments: [], properties: {}, children: [], line:)
+  def setting(name, line:) = Setting.new(name:, arguments: [], properties: {}, children: [], place: Place.new(file: CONFIG, line:))
 
-  def policy_setting(name, line: 3) = PolicySetting.new(name:, enabled: false, severity: nil, line:)
+  def policy_setting(name, line: 3) = PolicySetting.new(name:, enabled: false, severity: nil, place: Place.new(file: CONFIG, line:))
 
   def tests_manifest(folder = "rules/tests", artifacts: [artifact], policies: [policy], rules: [], helpers: [])
-    Manifest.new(file: folder.empty? ? "plugin.kdl" : "#{folder}/plugin.kdl", artifacts:, policies:, rules:, helpers:)
+    Manifest.new(file: manifest_file(folder), artifacts:, policies:, rules:, helpers:)
   end
 
-  def debt_manifest(folder = "debt", step: "track-debt", step_policies: [StepPolicy.new(name: "has-debt", line: 3)])
-    tests_manifest(folder).with(step_policies:, settings: [SettingDeclaration.new(name: "file", line: 4)],
-      commands: [CommandDeclaration.new(name: "update", help: "Rewrite the debt file to list the current violations", line: 8)], steps: [StepDeclaration.new(name: step, line: 9)])
+  def manifest_file(folder) = folder.empty? ? "plugin.kdl" : "#{folder}/plugin.kdl"
+
+  def debt_manifest(folder = "debt", step: "track-debt", step_policies: [StepPolicy.new(name: "has-debt", place: Place.new(file: manifest_file(folder), line: 3))])
+    tests_manifest(folder).with(step_policies:, settings: [SettingDeclaration.new(name: "file", place: Place.new(file: manifest_file(folder), line: 4))],
+      commands: [CommandDeclaration.new(name: "update", help: "Rewrite the debt file to list the current violations", place: Place.new(file: manifest_file(folder), line: 8))], steps: [StepDeclaration.new(name: step, place: Place.new(file: manifest_file(folder), line: 9))])
   end
 
   def artifact(name = "ruby-file", pieces: [piece("test", line: 3)], line: 1)
-    ArtifactDeclaration.new(name:, primary: PathPattern.new(source: "lib/{path}.rb"), pieces:, line:)
+    ArtifactDeclaration.new(name:, primary: PathPattern.new(source: "lib/{path}.rb"), pieces:, place: Place.new(file: "rules/tests/plugin.kdl", line:))
   end
 
   def piece(name, pattern = "test/{path}_test.rb", line: 3)
-    PieceDeclaration.new(name:, pattern: PathPattern.new(source: pattern), line:)
+    PieceDeclaration.new(name:, pattern: PathPattern.new(source: pattern), place: Place.new(file: "rules/tests/plugin.kdl", line:))
   end
 
   def policy(applies_to: "ruby-file", condition: nil, rules: [policy_rule], line: 5)
-    Policy.new(name: "has-test", applies_to: applies_to && AppliesTo.new(artifact: applies_to, line: 6), condition:, rules:, line:)
+    Policy.new(name: "has-test", applies_to: applies_to && AppliesTo.new(artifact: applies_to, place: Place.new(file: "rules/tests/plugin.kdl", line: 6)), condition:, rules:, place: Place.new(file: "rules/tests/plugin.kdl", line:))
   end
 
   def policy_rule(name = "piece-exists", arguments: BuiltInRule.named(name) ? { "piece" => "test" } : {})
-    PolicyRule.new(name:, arguments:, severity: nil, line: 7)
+    PolicyRule.new(name:, arguments:, severity: nil, place: Place.new(file: "rules/tests/plugin.kdl", line: 7))
   end
 end

@@ -17,7 +17,7 @@ class InitConfigurationTest < Minitest::Test
     port = CrossLint::Adapters::MemoryConfiguration.new
     result = Core::InitConfiguration.new(configuration: port).call(APP)
 
-    assert_equal [FILE, ["debt"], [["debt", nil, [], 1]]], [result.file, result.plugins, port.read(APP).plugins.map { |plugin| [plugin.name, plugin.ref, plugin.settings, plugin.line] }]
+    assert_equal [FILE, ["debt"], [["debt", nil, [], 1]]], [result.file, result.plugins, port.read(APP).plugins.map { |plugin| [plugin.name, plugin.ref, plugin.settings, plugin.place.line] }]
     assert_equal ["wrote #{FILE}, with the recommended plugins: debt"], result.lines
     assert_empty port.read(APP).policies
     assert_equal [FILE, nil, nil], [port.read(APP).file, port.read(APP).warnings, port.read(APP).verbosity]
@@ -98,7 +98,7 @@ class InitConfigurationTest < Minitest::Test
   private
 
   def project(*plugins)
-    listed = plugins.each_with_index.map { |name, index| Core::ListedPlugin.new(name:, ref: nil, settings: [], line: index + 1) }
+    listed = plugins.each_with_index.map { |name, index| Core::ListedPlugin.new(name:, ref: nil, settings: [], place: Core::Place.new(file: FILE, line: index + 1)) }
     CrossLint::Adapters::MemoryConfiguration.new({ APP => Core::Configuration.new(file: FILE, plugins: listed, policies: [], warnings: nil, verbosity: nil) })
   end
 end

@@ -26,15 +26,15 @@ module CrossLint
       # or any folder above it.
       def self.no_configuration: (String file, String start) -> Mistake
 
-      # The mistake for a plugin's URL, listed in `file` on `line`,
-      # that has a user name or password. Its message names no part of
-      # the URL, so that no secret reaches standard error.
-      def self.credentials: (String file, Integer line) -> Mistake
+      # The mistake for a plugin's URL, listed at `place`, that has a
+      # user name or password. Its message names no part of the URL, so
+      # that no secret reaches standard error.
+      def self.credentials: (Place place) -> Mistake
 
-      # The mistake for a plugin's URL, listed in `file` on `line`,
-      # that has a query or a fragment. Its message names no part of
-      # the URL, so that no secret reaches standard error.
-      def self.query_or_fragment: (String file, Integer line) -> Mistake
+      # The mistake for a plugin's URL, listed at `place`, that has a
+      # query or a fragment. Its message names no part of the URL, so
+      # that no secret reaches standard error.
+      def self.query_or_fragment: (Place place) -> Mistake
 
       # The place as a message says it, or "" where there is none.
       def location: () -> String

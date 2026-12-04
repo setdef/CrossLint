@@ -64,8 +64,8 @@ module CrossLint
       # mistake that says so.
       def self.refuse_secrets(configuration)
         configuration.plugins.each do |listing|
-          raise Mistake.credentials(configuration.file, listing.line) if credentials?(listing.name)
-          raise Mistake.query_or_fragment(configuration.file, listing.line) if query_or_fragment?(listing.name)
+          raise Mistake.credentials(listing.place) if credentials?(listing.name)
+          raise Mistake.query_or_fragment(listing.place) if query_or_fragment?(listing.name)
         end
       end
     end

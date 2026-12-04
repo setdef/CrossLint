@@ -11,21 +11,20 @@ class ArtifactsTest < Minitest::Test
 
   def setup
     @declarer = CrossLint::Artifacts.new
-    @declarer.instance_variable_set(:@crosslint_line, 4)
-    @declarer.instance_variable_set(:@crosslint_configuration, ".config/crosslint/config.kdl")
+    @declarer.instance_variable_set(:@crosslint_place, Place.new(file: "plugin.kdl", line: 4))
   end
 
   def test_declares_an_artifact_on_the_line_that_names_its_file
     declared = @declarer.artifact("component", primary: "src/{path}.component.ts", pieces: { "spec" => "src/{path}.component.spec.ts" },
       key: "{path}", optional: true, dotfiles: false)
 
-    assert_equal ArtifactDeclaration.new(name: "component", primary: PathPattern.new(source: "src/{path}.component.ts"), line: 4,
-      pieces: [PieceDeclaration.new(name: "spec", pattern: PathPattern.new(source: "src/{path}.component.spec.ts"), line: 4)],
+    assert_equal ArtifactDeclaration.new(name: "component", primary: PathPattern.new(source: "src/{path}.component.ts"), place: Place.new(file: "plugin.kdl", line: 4),
+      pieces: [PieceDeclaration.new(name: "spec", pattern: PathPattern.new(source: "src/{path}.component.spec.ts"), place: Place.new(file: "plugin.kdl", line: 4))],
       key: PathPattern.new(source: "{path}"), optional: true, dotfiles: false), declared
   end
 
   def test_declares_an_artifact_with_no_pieces_no_key_not_optional_and_dot_named_files_unless_given
-    assert_equal ArtifactDeclaration.new(name: "doc", primary: PathPattern.new(source: "{path}.md"), pieces: [], line: 4),
+    assert_equal ArtifactDeclaration.new(name: "doc", primary: PathPattern.new(source: "{path}.md"), pieces: [], place: Place.new(file: "plugin.kdl", line: 4)),
       @declarer.artifact("doc", primary: "{path}.md")
   end
 
@@ -59,7 +58,7 @@ class ArtifactsTest < Minitest::Test
   end
 
   def test_makes_a_mistake_naming_the_configuration_and_the_settings_line
-    mistake = @declarer.mistake("src-dir takes a folder", Setting.new(name: "src-dir", arguments: [], properties: {}, children: [], line: 7))
+    mistake = @declarer.mistake("src-dir takes a folder", Setting.new(name: "src-dir", arguments: [], properties: {}, children: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 7)))
 
     assert_equal [".config/crosslint/config.kdl", 7, "src-dir takes a folder"], [mistake.file, mistake.line, mistake.message]
   end
@@ -73,7 +72,7 @@ class ArtifactsTest < Minitest::Test
       names.each { |name| define_method(name) { |*| raise "the subclass's #{name} was called" } }
     end
     declarer = subclass.allocate
-    declarer.instance_variable_set(:@crosslint_line, 4)
+    declarer.instance_variable_set(:@crosslint_place, Place.new(file: "plugin.kdl", line: 4))
 
     declared = declarer.artifact("doc", primary: "{path}.md", pieces: { "note" => "{path}.txt" }, key: "{path}")
 

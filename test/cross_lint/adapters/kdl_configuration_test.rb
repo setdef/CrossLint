@@ -64,7 +64,7 @@ class KDLConfigurationTest < Minitest::Test
     angular, debt, modules = configuration.plugins
 
     assert_equal [["angular", nil, 1], ["debt", nil, 4], [".config/crosslint/modules", nil, 7]],
-      configuration.plugins.map { |plugin| [plugin.name, plugin.ref, plugin.line] }
+      configuration.plugins.map { |plugin| [plugin.name, plugin.ref, plugin.place.line] }
     assert_equal [setting("src-dir", ["src"], {}, 2)], angular.settings
     assert_equal [setting("report-entries", [], { "commented" => "warning" }, 5)], debt.settings
     assert_empty modules.settings
@@ -107,7 +107,7 @@ class KDLConfigurationTest < Minitest::Test
 
     assert_equal [
 CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" },
-  children: [setting("expects", ["spec"], {}, 3)], line: 2),
+  children: [setting("expects", ["spec"], {}, 3)], place: CrossLint::Core::Place.new(file: FILE, line: 2)),
 ], plugin.settings
   end
 
@@ -132,11 +132,11 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     root = File.join(@base, "project")
     found = port.minimum(root)
 
-    assert_equal [["1.2", 1], ["debt"]], [[found&.text, found&.line], port.read(root).plugins.map(&:name)]
+    assert_equal [["1.2", 1], ["debt"]], [[found&.text, found&.place&.line], port.read(root).plugins.map(&:name)]
   end
 
   def test_reads_a_configuration_whose_first_line_is_its_minimum_version
-    assert_equal [["a", 2]], read(%(crosslint min="1.2"\nplugin "a"\n)).plugins.map { |plugin| [plugin.name, plugin.line] }
+    assert_equal [["a", 2]], read(%(crosslint min="1.2"\nplugin "a"\n)).plugins.map { |plugin| [plugin.name, plugin.place.line] }
   end
 
   def test_refuses_a_crosslint_line_that_is_not_first_or_has_more_than_min
@@ -149,7 +149,7 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     write(@base, "project/#{FILE}", %(crosslint min="9"\nplugin "a" {\n  new-syntax "x\n}\n))
     port = CrossLint::Adapters::KDLConfiguration.new
 
-    assert_equal ["9", 1], port.minimum(File.join(@base, "project")).then { |found| [found&.text, found&.line] }
+    assert_equal ["9", 1], port.minimum(File.join(@base, "project")).then { |found| [found&.text, found&.place&.line] }
   end
 
   def test_refuses_a_plugin_written_wrong
@@ -349,16 +349,16 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   def test_writes_the_configuration_as_kdl_with_a_blank_line_between_its_kinds
     core = CrossLint::Core
     plugins = [
-      core::ListedPlugin.new(name: URL, ref: "v1", settings: [], line: 0),
-      core::ListedPlugin.new(name: URL, ref: "v1", path: "plugins/a", settings: [], line: 0),
-      core::ListedPlugin.new(name: "angular", ref: nil, line: 0, settings: [
-        core::Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" }, line: 0,
-          children: [core::Setting.new(name: "expects", arguments: [], properties: {}, children: [], line: 0)]),
+      core::ListedPlugin.new(name: URL, ref: "v1", settings: [], place: core::Place.new(file: FILE, line: 0)),
+      core::ListedPlugin.new(name: URL, ref: "v1", path: "plugins/a", settings: [], place: core::Place.new(file: FILE, line: 0)),
+      core::ListedPlugin.new(name: "angular", ref: nil, place: core::Place.new(file: FILE, line: 0), settings: [
+        core::Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" }, place: core::Place.new(file: FILE, line: 0),
+          children: [core::Setting.new(name: "expects", arguments: [], properties: {}, children: [], place: core::Place.new(file: FILE, line: 0))]),
       ]),
 ]
     policies = [
-      core::PolicySetting.new(name: "angular/spec-exists", enabled: false, severity: :warning, line: 0),
-      core::PolicySetting.new(name: "angular/stub-exists", enabled: nil, severity: nil, line: 0),
+      core::PolicySetting.new(name: "angular/spec-exists", enabled: false, severity: :warning, place: core::Place.new(file: FILE, line: 0)),
+      core::PolicySetting.new(name: "angular/stub-exists", enabled: nil, severity: nil, place: core::Place.new(file: FILE, line: 0)),
 ]
     CrossLint::Adapters::KDLConfiguration.new.write(folder("project"), core::Configuration.new(file: FILE, plugins:, policies:, warnings: :all, verbosity: nil))
 
@@ -379,8 +379,8 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def test_writes_a_string_with_the_short_escape_kdl_has_for_each_character_that_has_one_and_u_for_the_rest
-    setting = CrossLint::Core::Setting.new(name: "text", arguments: ["a\"b\\c\nd\te\rf\u0001g\u007fh\u0085i j k é"], properties: {}, children: [], line: 0)
-    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], line: 0)
+    setting = CrossLint::Core::Setting.new(name: "text", arguments: ["a\"b\\c\nd\te\rf\u0001g\u007fh\u0085i j k é"], properties: {}, children: [], place: CrossLint::Core::Place.new(file: FILE, line: 0))
+    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: CrossLint::Core::Place.new(file: FILE, line: 0))
     CrossLint::Adapters::KDLConfiguration.new.write(folder("project"),
       CrossLint::Core::Configuration.new(file: FILE, plugins: [plugin], policies: [], warnings: nil, verbosity: nil))
 
@@ -388,8 +388,8 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def test_writes_a_value_that_is_not_a_string_as_kdl_does
-    setting = CrossLint::Core::Setting.new(name: "limit", arguments: [nil, true], properties: { "on" => false }, children: [], line: 0)
-    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], line: 0)
+    setting = CrossLint::Core::Setting.new(name: "limit", arguments: [nil, true], properties: { "on" => false }, children: [], place: CrossLint::Core::Place.new(file: FILE, line: 0))
+    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: CrossLint::Core::Place.new(file: FILE, line: 0))
     CrossLint::Adapters::KDLConfiguration.new.write(folder("project"),
       CrossLint::Core::Configuration.new(file: FILE, plugins: [plugin], policies: [], warnings: nil, verbosity: nil))
 
@@ -397,8 +397,8 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def test_refuses_to_write_a_value_that_kdl_has_no_use_for_here_and_writes_nothing
-    setting = CrossLint::Core::Setting.new(name: "limit", arguments: [:three], properties: {}, children: [], line: 0)
-    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], line: 0)
+    setting = CrossLint::Core::Setting.new(name: "limit", arguments: [:three], properties: {}, children: [], place: CrossLint::Core::Place.new(file: FILE, line: 0))
+    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: CrossLint::Core::Place.new(file: FILE, line: 0))
     configuration = CrossLint::Core::Configuration.new(file: FILE, plugins: [plugin], policies: [], warnings: nil, verbosity: nil)
     error = assert_raises(ArgumentError) { CrossLint::Adapters::KDLConfiguration.new.write(folder("project"), configuration) }
 
@@ -502,8 +502,8 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def setting(name, arguments, properties, line)
-    CrossLint::Core::Setting.new(name:, arguments:, properties:, children: [], line:)
+    CrossLint::Core::Setting.new(name:, arguments:, properties:, children: [], place: CrossLint::Core::Place.new(file: FILE, line:))
   end
 
-  def policy(name, enabled, severity, line) = CrossLint::Core::PolicySetting.new(name:, enabled:, severity:, line:)
+  def policy(name, enabled, severity, line) = CrossLint::Core::PolicySetting.new(name:, enabled:, severity:, place: CrossLint::Core::Place.new(file: FILE, line:))
 end
