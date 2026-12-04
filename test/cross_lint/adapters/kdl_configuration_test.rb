@@ -320,14 +320,16 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     assert_equal [inode, [".config"]], [File.stat(path).ino, Dir.children(File.join(@base, "project"))]
   end
 
+  # The permissions are the ones the system gives the file when asked for
+  # 0640: those on macOS and Linux, and on Windows, which has no
+  # permission bits, the ones every file it can write has.
   def test_keeps_the_permissions_of_the_file_and_leaves_no_other_file
-    skip "Windows has no permission bits to keep" if Gem.win_platform?
-
     path = write(@base, "project/#{FILE}", %(plugin "#{URL}" ref="v1"\n))
     File.chmod(0o640, path)
+    permissions = File.stat(path).mode
     set_refs_in("project", [URL, nil] => "v2")
 
-    assert_equal [0o640, ["config.kdl"]], [File.stat(path).mode & 0o777, Dir.children(File.dirname(path))]
+    assert_equal [permissions, ["config.kdl"]], [File.stat(path).mode, Dir.children(File.dirname(path))]
   end
 
   def test_leaves_the_file_as_it_was_when_the_system_denies_the_rename

@@ -430,13 +430,14 @@ class ProcessHelpersTest < Minitest::Test
     assert_equal [expected, nil], found
   end
 
+  # A file Windows can run has an extension such as .exe, and one macOS and
+  # Linux can run has its execute bit, so the file found has both, and the
+  # one passed over has neither.
   def test_finds_only_a_file_it_can_run
-    skip "Windows counts a file as one it can run by its extension" if CrossLint::Adapters::ProcessHelpers::WINDOWS
-
     File.chmod(0o644, write(@base, "bin/zero/tool", ""))
-    File.chmod(0o755, write(@base, "bin/one/tool", ""))
+    File.chmod(0o755, write(@base, "bin/one/tool.exe", ""))
 
-    assert_equal File.join(@base, "bin/one/tool"), port_finding(["#{@base}/bin/zero", "#{@base}/bin/one"]).find("tool")
+    assert_equal File.join(@base, "bin/one/tool.exe"), port_finding(["#{@base}/bin/zero", "#{@base}/bin/one"], pathext: ".exe").find("tool")
   end
 
   def test_finds_a_command_with_each_extension_in_pathext_before_its_name_alone
