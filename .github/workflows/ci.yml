@@ -55,19 +55,22 @@
 # commits a version or a date first. The tag's run writes the tag's version
 # into the checkout (.github/scripts/set-version.sh) before it builds, so
 # the archives and `crosslint --version` carry it. Once every other job of
-# that run has passed, Cutter publishes the GitHub release with the
+# that run has ended, the Release job starts, and Cutter checks that each
+# passed. If they did, Cutter publishes the GitHub release with the
 # archives, a SHA256SUMS file, and notes from the changelog, then pushes
 # one commit to trunk that dates the release in CHANGELOG.md and, through
 # set-version.sh, raises trunk's version to it, and starts a run of this
 # workflow there with workflow_dispatch, since a push made with a run's
 # token starts none. When that commit doesn't land, Cutter writes a warning
 # that says why, and the next trunk run's Release job, or a rerun of the
-# tag's, tries it again. When Cutter stops a tag's run, it says why in the
-# Release job and files an issue in this repository, labeled cutter, that
-# says what to do, and the job passes; Cutter's reference explains each
-# message under "Why a run stops" and each issue under "Issues for a
-# person". A run started by hand on a tag builds and checks it, and
-# releases and signs nothing: only a tag's push releases.
+# tag's, tries it again; for a cause that a later run would meet again,
+# Cutter files an issue too. When Cutter stops a tag's run, as it does
+# when another job of the run failed, it says why in the Release job and
+# files an issue in this repository, labeled cutter, that says what to do,
+# and the job passes; Cutter's reference explains each message under "Why
+# a run stops" and each issue under "Issues for a person". A run started
+# by hand on a tag builds and checks it, and releases and signs nothing:
+# only a tag's push releases.
 
 name: CI
 
@@ -472,21 +475,25 @@ jobs:
   # Cutter's release workflow, pinned by the full commit SHA of its tag,
   # as every action here is. Every other job is in its needs, since Cutter
   # releases a tag only when every other job of the run passed, and counts
-  # a skipped one as failed. On trunk, where the build jobs are skipped,
-  # it runs unless a job failed: a trunk run releases nothing, so Cutter
-  # doesn't look at its jobs. It runs only for trunk and for a tag's push,
-  # since Cutter stops a pull request's run and a tag's run started by
-  # hand, and previews nothing on another branch. Cutter's job asks for
-  # issues: write, to file the issues it leaves for a person, and GitHub
-  # starts it only when this job grants that. Its record step runs
-  # set-version.sh on trunk with the version it released.
+  # a skipped one as failed. It starts unless the run was canceled, even
+  # when a job it needs failed or was skipped, as Cutter's reference wires
+  # it: on a tag's push Cutter then stops the release, files the release's
+  # issue, and passes, where GitHub would skip the job and file nothing.
+  # A trunk run releases nothing, so Cutter checks its jobs for nothing,
+  # and the build jobs GitHub skips there don't matter. It runs only for
+  # trunk and for a tag's push, since Cutter stops a pull request's run
+  # and a tag's run started by hand, and previews nothing on another
+  # branch. Cutter's job asks for issues: write, to file the issues it
+  # leaves for a person, and GitHub starts it only when this job grants
+  # that. Its record step runs set-version.sh on trunk with the version it
+  # released.
   release:
     name: Release
     needs: [check, test-macos, test-windows, build, smoke, archives, tag]
     if: >-
-      ${{ !cancelled() && !failure() && (github.ref == 'refs/heads/trunk' ||
+      ${{ !cancelled() && (github.ref == 'refs/heads/trunk' ||
       (github.ref_type == 'tag' && github.event_name == 'push')) }}
-    uses: setdef/Cutter/.github/workflows/release.yml@b15cb9c1ce3747d59830733c77fad8ad13f3308a # v0.4.9
+    uses: setdef/Cutter/.github/workflows/release.yml@219c6b64e05f1504935ebea1940fed4e1c49606b # v0.8.3
     permissions:
       contents: write
       actions: write

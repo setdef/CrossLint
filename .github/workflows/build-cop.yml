@@ -57,7 +57,7 @@ permissions: {}
 
 jobs:
   build-cop:
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@b15cb9c1ce3747d59830733c77fad8ad13f3308a # v0.4.9
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@219c6b64e05f1504935ebea1940fed4e1c49606b # v0.8.3
     # contents: write, to push a revert and push and delete bisect/
     # branches. actions: write, to run failed jobs again, to start CI and
     # Fast, and for the watch, to start this workflow. issues: write, to
