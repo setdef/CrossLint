@@ -1,0 +1,74 @@
+module CrossLint
+  module Adapters
+    class KDLPluginManifests
+      # The helpers one manifest declares, and what each line that names a
+      # helper declares through it: a helper on CrossLint's Ruby makes a
+      # rule a Ruby rule, and the artifacts it declares Ruby that
+      # CrossLint runs.
+      class Helpers
+        # The helpers `document` declares. Raises Core::Mistake at the
+        # first `helper` node it can't read, and at a helper declared twice.
+        def initialize: (KDLDocument document) -> void
+
+        # The helpers that run as programs, in the order they are declared.
+        attr_reader programs: Array[Core::HelperDeclaration]
+
+        # The rule `name`, declared at `place`, which the helper named
+        # `helper` runs.
+        def rule: (String name, String helper, Core::Place place) -> Core::RuleDeclaration
+
+        # The manifest's field for the artifacts line at `place`, whose
+        # artifacts the helper named `helper` declares.
+        def artifacts: (String helper, Core::Place place) -> ({artifacts_ruby: Core::ArtifactsRuby} | {artifacts_helper: Core::ArtifactsHelper})
+
+        private
+
+        @document: KDLDocument
+
+        @carried: Array[Carried]
+
+        # The file of the helper `helper` when it is on CrossLint's Ruby, or
+        # nil.
+        def ruby: (String helper) -> String?
+
+        # Reads a `helper` node: a command and a file. The command is a
+        # program on the PATH, written command=PROGRAM, or a program and the
+        # words after it, written as a command node in the helper's block, or
+        # a runtime CrossLint carries, written command=(crosslint)"ruby".
+        def helper: (KDLDocument::Node node) -> (Core::HelperDeclaration | Carried)
+
+        # The helper `name`, with `file`, on the runtime CrossLint carries that
+        # `given` names. Raises Core::Mistake for one CrossLint doesn't carry.
+        def carried: (KDLDocument::Node node, String name, KDLDocument::Typed given, String file) -> Carried
+
+        # The words of a helper's `command` node: its program, then its
+        # arguments, each a string.
+        def command_words: (KDLDocument::Node node) -> Array[untyped]
+
+        # Checks that no two of `helpers` have one name, as a rule or the
+        # artifacts line names a helper by it. Raises Core::Mistake at the
+        # second, naming the line of the first.
+        def once: (Array[Core::HelperDeclaration | Carried] helpers) -> void
+
+        # A helper on CrossLint's Ruby, whose file the rules and
+        # the artifacts that name it run.
+        class Carried < Data
+          # The helper's name.
+          attr_reader name: String
+
+          # Its file, relative to the plugin's folder.
+          attr_reader file: String
+
+          # Where it is declared in its manifest.
+          attr_reader place: Core::Place
+
+          # A helper with these fields.
+          def self.new: (name: String, file: String, place: Core::Place) -> instance
+
+          # A helper with these fields.
+          def initialize: (name: String, file: String, place: Core::Place) -> void
+        end
+      end
+    end
+  end
+end

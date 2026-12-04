@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../kdl_document"
+require_relative "helpers"
 
 module CrossLint
   module Adapters
@@ -8,24 +9,20 @@ module CrossLint
       class Reader
         def initialize(document)
           @document = document
+          @helpers = Helpers.new(document)
         end
 
         def manifest
           blockless, policies = @document.nodes.select { |node| node.name == "policy" }.partition { |node| node.children.empty? }
-          all = nodes("helper") { |node| helper(node) }
-          once(all)
-          carried = [] #: Array[Carried]
-          helpers = [] #: Array[Core::HelperDeclaration]
-          all.each { |helper| helper.is_a?(Carried) ? carried << helper : helpers << helper }
           Core::Manifest.new(file: @document.file, artifacts: nodes("artifact") { |node| artifact(node) },
             policies: policies.map { |node| policy(node) },
-            rules: nodes("rule") { |node| rule(node, carried) },
-            helpers:,
+            rules: nodes("rule") { |node| rule(node) },
+            helpers: @helpers.programs,
             step_policies: blockless.map { |node| Core::StepPolicy.new(name: named(node, "policy NAME { ... }"), place: node.place) },
             settings: named_nodes("setting") { |name, place| Core::SettingDeclaration.new(name:, place:) },
             commands: nodes("command") { |node| command(node) },
             steps: named_nodes("step") { |name, place| Core::StepDeclaration.new(name:, place:) },
-            **artifacts(carried))
+            **artifacts)
         end
 
         private def nodes(name, &read) = @document.nodes.select { |node| node.name == name }.map(&read)
@@ -159,7 +156,7 @@ module CrossLint
             severity: severity && @document.choice(node, "severity", severity, SEVERITIES), place: node.place)
         end
 
-        private def rule(node, carried)
+        private def rule(node)
           name = @document.string(node, "rule NAME helper=HELPER")
           raise @document.mistake(format(GONE, "rule #{name.dump}"), node) if node.properties.key?("ruby")
 
@@ -168,13 +165,10 @@ module CrossLint
           helper = @document.string_property(node, "helper")
           raise @document.mistake("rule #{name.dump} has no helper=, the helper that runs it", node) unless helper
 
-          ruby = carried.find { |each| each.name == helper }&.file
-          ruby ? Core::RuleDeclaration.new(name:, ruby:, place: node.place) : Core::RuleDeclaration.new(name:, helper:, place: node.place)
+          @helpers.rule(name, helper, node.place)
         end
 
-        # The artifacts line, if there is one: the helper that declares
-        # the artifacts, which may be a file of Ruby CrossLint runs.
-        private def artifacts(carried)
+        private def artifacts
           first, again = @document.nodes.select { |node| node.name == "artifacts" }
           return {} unless first
           raise @document.mistake("artifacts is declared twice; the first is on line #{first.place.line}", again) if again
@@ -186,10 +180,7 @@ module CrossLint
           helper = @document.string_property(first, "helper")
           raise @document.mistake("artifacts has no helper=, the helper that declares them", first) unless helper
 
-          ruby = carried.find { |each| each.name == helper }&.file
-          return { artifacts_ruby: Core::ArtifactsRuby.new(ruby:, place: first.place) } if ruby
-
-          { artifacts_helper: Core::ArtifactsHelper.new(helper:, place: first.place) }
+          @helpers.artifacts(helper, first.place)
         end
 
         private def command(node)
@@ -214,60 +205,6 @@ module CrossLint
 
           short, long, value = UsageSpec.flag_names(words, failing: -> (message) { raise @document.mistake(message, node) })
           Core::CommandFlag.new(short:, long:, value:, help:, place: node.place)
-        end
-
-        # A helper: a command and a file. The command is a program on the
-        # PATH, written command=PROGRAM, or a program and the words after it,
-        # written as a command node in the helper's block, or a runtime
-        # CrossLint carries, written command=(crosslint)"ruby".
-        private def helper(node)
-          name = @document.string(node, HELPER)
-          @document.properties(node, %w[command file])
-          @document.children(node, %w[command])
-          file = @document.string_property(node, "file")
-          raise @document.mistake("helper #{name.dump} has no file=, the program's file in the plugin", node) unless file
-
-          given = node.properties["command"]
-          block = @document.optional_child(node, "command")
-          raise @document.mistake("helper #{name.dump} has both command= and a command node; write one", node) if given && block
-          return carried(node, name, given, file) if given.is_a?(KDLDocument::Typed)
-
-          words = block ? command_words(block) : [given].compact
-          program, *arguments = words.map { |word| word.is_a?(String) ? word : raise(@document.mistake("command= takes a string, not #{word.inspect}", node)) }
-          raise @document.mistake("helper #{name.dump} has no command=, the program it runs on", node) unless program
-
-          Core::HelperDeclaration.new(name:, command: program, arguments:, file:, place: node.place)
-        end
-
-        private def carried(node, name, given, file)
-          unless CARRIED.include?(given.value)
-            raise @document.mistake("command=(crosslint) names a runtime CrossLint runs on, and #{CARRIED.map(&:dump).join(' and ')} is the only one; " \
-              "#{given.value.inspect} isn't", node)
-          end
-
-          Carried.new(name:, file:, place: node.place)
-        end
-
-        # The words of a helper's command node: the program, then its
-        # arguments, each a string.
-        private def command_words(node)
-          no_more(node)
-          words = node.arguments
-          raise @document.mistake("command has no words; write it as command PROGRAM ARGUMENT ...", node) if words.empty?
-          raise @document.mistake("command takes strings, as in command \"bundle\" \"exec\" \"ruby\"", node) unless words.all?(String)
-
-          words
-        end
-
-        # Checks that no two helpers have one name, as a rule or the
-        # artifacts line names a helper by it.
-        private def once(helpers)
-          helpers.each_with_index do |helper, index|
-            first = helpers.take(index).find { |other| other.name == helper.name }
-            next unless first
-
-            raise Core::Mistake.new("helper #{helper.name.dump} is declared twice; the first is on line #{first.place.line}", place: helper.place)
-          end
         end
 
         private def no_more(node)

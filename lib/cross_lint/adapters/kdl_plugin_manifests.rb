@@ -56,10 +56,6 @@ module CrossLint
         Reader.new(document).manifest
       end
 
-      # A helper on CrossLint's Ruby: its file runs in CrossLint,
-      # as the Ruby of the rules and the artifacts that name it.
-      class Carried < Data.define(:name, :file, :place); end
-
       # The manifest's path, as messages name it: relative to `root`.
       private def shown(folder) = folder.empty? ? FILE : "#{folder}/#{FILE}"
     end

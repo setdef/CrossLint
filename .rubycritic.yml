@@ -4,7 +4,7 @@
 # The lowest score the code under exe/, lib/, and sig/ may have, to two
 # places, as RubyCritic prints it at the end of its report. It only ever
 # rises: raise it when the score rises, and never lower it.
-minimum_score: 73.76
+minimum_score: 74.56
 
 paths:
   - exe

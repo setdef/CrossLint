@@ -43,25 +43,6 @@ module CrossLint
       # The path of the manifest in `folder`, as messages name it:
       # relative to the root it is read from.
       def shown: (String folder) -> String
-
-      # A helper on CrossLint's Ruby, whose file the rules and
-      # the artifacts that name it run.
-      class Carried < Data
-        # The helper's name.
-        attr_reader name: String
-
-        # Its file, relative to the plugin's folder.
-        attr_reader file: String
-
-        # Where it is declared in its manifest.
-        attr_reader place: Core::Place
-
-        # A helper with these fields.
-        def self.new: (name: String, file: String, place: Core::Place) -> instance
-
-        # A helper with these fields.
-        def initialize: (name: String, file: String, place: Core::Place) -> void
-      end
     end
   end
 end
