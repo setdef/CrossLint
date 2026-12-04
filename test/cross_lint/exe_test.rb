@@ -3,6 +3,7 @@
 require "test_helper"
 require "open3"
 require "rbconfig"
+require_relative "../../tasks/interruption"
 
 # The crosslint program, run as a person runs it. These, ArchitectureTest,
 # and GitProjectFilesTest are the only tests that start a process.
@@ -120,84 +121,11 @@ class ExeTest < Minitest::Test
     end
   end
 
-  # A plugin whose helper, once it has a request, starts a process that
-  # outlives it, says the process IDs of both, and never answers.
-  HANGS = {
-    ".config/crosslint/config.kdl" => %(plugin ".config/crosslint/slow"\n),
-    ".config/crosslint/slow/plugin.kdl" => <<~KDL,
-      artifact "item" {
-        primary "src/{path}.txt"
-      }
-      helper "hangs" command="sh" file="hangs.sh"
-      rule "hangs" helper="hangs"
-      policy "slow" {
-        applies-to "item"
-        rule "hangs"
-      }
-    KDL
-    ".config/crosslint/slow/hangs.sh" => "read -r line\nsleep 60 &\necho $! > child.pid\necho $$ > helper.pid\nwait\n",
-    "src/a.txt" => "",
-  }.freeze
-
-  # Turns Ctrl-C handling back on, which a new process group on Windows
-  # starts without, and then runs the program its first argument names.
-  CTRL_C_ON = 'require "cross_lint/adapters/kernel32"; ' \
-    'CrossLint::Adapters::Kernel32.new.call("SetConsoleCtrlHandler", %i[pointer int], :int, nil, 0); load ARGV.shift'
-
-  # How the tests start crosslint so that they can signal it, each signal
-  # this system can send it, by name, with how to send it, and the number
-  # of the signal that the way crosslint ended gives. Ruby on Windows
-  # sends no SIGTERM (Process.kill raises EINVAL), and Ctrl-C reaches only
-  # the process group it is sent to there once the group handles Ctrl-C
-  # again; Process.kill(:INT) sends Ctrl-Break, which Windows ends a
-  # process on outright. On Windows, crosslint exits with 128 and the
-  # signal's number; elsewhere, the signal ends it.
-  SIGNALING = {
-    true => {
-      command: [RbConfig.ruby, "-I", File.join(ROOT, "lib"), "-e", CTRL_C_ON, EXE],
-      spawn: { new_pgroup: true },
-      signals: { "INT" => -> (pid) { CrossLint::Adapters::Kernel32.new.call("GenerateConsoleCtrlEvent", %i[int int], :int, 0, pid) } },
-      ended_on: -> (status) { status.exitstatus - 128 },
-    },
-    false => {
-      command: [RbConfig.ruby, EXE],
-      spawn: {},
-      signals: { "INT" => -> (pid) { Process.kill(:INT, pid) }, "TERM" => -> (pid) { Process.kill(:TERM, pid) } },
-      ended_on: lambda(&:termsig),
-    },
-  }.fetch(CrossLint::Adapters::ProcessHelpers::WINDOWS)
-
-  # The longest the test waits for an event, in seconds.
-  EVENT_LIMIT = 30
-
   def test_says_at_once_that_it_is_stopping_ends_every_helper_and_ends_as_this_system_ends_on_the_signal
-    SIGNALING.fetch(:signals).each do |name, send|
-      Dir.mktmpdir("crosslint") do |project|
-        HANGS.each { |path, text| write(project, path, text) }
-        Open3.capture3("git", "init", "-q", chdir: project)
-        reader, writer = IO.pipe
-        pid = Process.spawn(*SIGNALING.fetch(:command), "check", "-C", project, in: File::NULL, out: File::NULL, err: writer, **SIGNALING.fetch(:spawn))
-        writer.close
-        pids = %w[helper child].map { |file| File.join(project, "#{file}.pid") }
-        waited_for("the helper to start a process") { pids.all? { |file| File.size?(file) } }
-        send.call(pid)
-        status = waited_for("crosslint to exit") { Process.wait2(pid, Process::WNOHANG)&.last }
+    interruption = Interruption.new([RbConfig.ruby, EXE])
+    ran = Interruption.signals.map { |name| interruption.call(name).to_h }
 
-        assert_equal ["crosslint: stopping on SIG#{name}\n", Signal.list.fetch(name)], [reader.read, SIGNALING.fetch(:ended_on).call(status)], status.inspect
-        pids.each { |file| waited_for("process #{File.read(file).strip} to end") { !system("sh", "-c", "kill -0 #{File.read(file).strip} 2>/dev/null") } }
-      ensure
-        Process.kill(:KILL, pid) if pid && !status
-      end
-    end
-  end
-
-  # What the block returns once it is truthy, asked until EVENT_LIMIT
-  # seconds have passed, when the test fails.
-  private def waited_for(what)
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + EVENT_LIMIT
-    sleep 0.01 until (done = yield) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-    assert done, "gave up waiting #{EVENT_LIMIT} seconds for #{what}"
-    done
+    assert_equal(Interruption.signals.map { |name| { said: "crosslint: stopping on SIG#{name}\n", ended_on: Signal.list.fetch(name), left: [] } }, ran)
   end
 
   # A reader at a shell, in a folder of their own, who runs the few
