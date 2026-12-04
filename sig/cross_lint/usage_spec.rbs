@@ -41,6 +41,9 @@ module CrossLint
     # The spec CrossLint ships, in the folder above lib/.
     PATH: String
 
+    # The spec's file name, as a mistake in it names the file.
+    FILE: String
+
     # The names in a flag's first argument, such as "-C --project <dir>":
     # its one-letter name, its long name, and the name of its value.
     # Calls `failing` with what is wrong at a word it doesn't read and at a
@@ -244,47 +247,47 @@ module CrossLint
     private
 
     # Reads one node at the top of the spec.
-    def read_top: (KDL::Node node) -> void
+    def read_top: (Adapters::KDLDocument::Node node) -> void
 
     # Reads unknown_flags, which must be "error".
-    def read_unknown_flags: (KDL::Node node) -> void
+    def read_unknown_flags: (Adapters::KDLDocument::Node node) -> void
 
     # Reads a flag, with its settings.
-    def flag: (KDL::Node node) -> Flag
+    def flag: (Adapters::KDLDocument::Node node) -> Flag
 
     # Reads a command, with its arguments, flags, and examples.
-    def command: (KDL::Node node) -> Command
+    def command: (Adapters::KDLDocument::Node node) -> Command
 
     # Reads an argument, which is written [name].
-    def argument: (KDL::Node node) -> Argument
+    def argument: (Adapters::KDLDocument::Node node) -> Argument
 
     # The help= of a flag or command, the `kind` of node named `name`,
     # which every flag and command has.
     def help: (String kind, String name, Hash[String, untyped] properties) -> String
 
     # Reads an example.
-    def example: (KDL::Node node) -> Example
+    def example: (Adapters::KDLDocument::Node node) -> Example
 
     # Reads an exit status.
-    def exit_code: (KDL::Node node) -> ExitCode
+    def exit_code: (Adapters::KDLDocument::Node node) -> ExitCode
 
     # The one argument of a node that holds only a string.
-    def text: (KDL::Node node) -> untyped
+    def text: (Adapters::KDLDocument::Node node) -> untyped
 
     # The arguments of a node that has no properties and no children.
-    def only: (KDL::Node node, ?Integer? count) -> Array[untyped]
+    def only: (Adapters::KDLDocument::Node node, ?Integer? count) -> Array[untyped]
 
     # The values of a node's arguments, of which there must be `count`
     # when it is given.
-    def arguments: (KDL::Node node, Integer? count) -> Array[untyped]
+    def arguments: (Adapters::KDLDocument::Node node, Integer? count) -> Array[untyped]
 
     # The values of a node's properties, each of which must be `allowed`.
-    def properties: (KDL::Node node, Array[String] allowed) -> Hash[String, untyped]
+    def properties: (Adapters::KDLDocument::Node node, Array[String] allowed) -> Hash[String, untyped]
 
     # Raises Error when the node has children.
-    def no_children: (KDL::Node node) -> void
+    def no_children: (Adapters::KDLDocument::Node node) -> void
 
     # The message for a node CrossLint doesn't read.
-    def unknown: (KDL::Node node) -> String
+    def unknown: (Adapters::KDLDocument::Node node) -> String
   end
 end

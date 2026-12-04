@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
-require "kdl"
+require_relative "adapters/kdl_document"
 
 module CrossLint
   class UsageSpec
     PATH = File.expand_path("../../crosslint.usage.kdl", File.dirname(__FILE__))
+
+    FILE = File.basename(PATH)
 
     class Error < StandardError; end
 
@@ -26,7 +28,7 @@ module CrossLint
 
     attr_reader(*TEXTS.map(&:to_sym), :flags, :commands, :examples, :exit_codes)
 
-    def self.load(path = PATH) = new(File.read(path))
+    def self.load(path = PATH) = new(Adapters::KDLDocument.source(path))
 
     def self.shipped = @shipped ||= load
 
@@ -53,7 +55,7 @@ module CrossLint
       @commands = []
       @examples = []
       @exit_codes = []
-      KDL.parse(source).each { |node| read_top(node) }
+      Adapters::KDLDocument.new(source, FILE).nodes.each { |node| read_top(node) }
       missing = REQUIRED.find { |name| instance_variable_get(:"@#{name}").nil? }
       raise Error, "the spec has no #{missing}, which the help shows" if missing
     end
@@ -88,7 +90,7 @@ module CrossLint
       words, = arguments(node, 1)
       properties = properties(node, %w[effect global help])
       short, long, value = self.class.flag_names(words)
-      settings = node.to_h do |child|
+      settings = node.children.to_h do |child|
         raise Error, unknown(child) unless FLAG_SETTINGS.include?(child.name)
 
         [child.name, child]
@@ -106,11 +108,12 @@ module CrossLint
     private def command(node)
       name, = arguments(node, 1)
       properties = properties(node, %w[effect help])
-      node.each { |child| raise Error, unknown(child) unless COMMAND_CHILDREN.include?(child.name) }
-      Command.new(name:, help: help("cmd", name, properties), long_help: node.select { |child| child.name == "long_help" }.map { |child| text(child) }.last,
-        arguments: node.select { |child| child.name == "arg" }.map { |child| argument(child) },
-        flags: node.select { |child| child.name == "flag" }.map { |child| flag(child) },
-        examples: node.select { |child| child.name == "example" }.map { |child| example(child) })
+      children = node.children
+      children.each { |child| raise Error, unknown(child) unless COMMAND_CHILDREN.include?(child.name) }
+      Command.new(name:, help: help("cmd", name, properties), long_help: children.select { |child| child.name == "long_help" }.map { |child| text(child) }.last,
+        arguments: children.select { |child| child.name == "arg" }.map { |child| argument(child) },
+        flags: children.select { |child| child.name == "flag" }.map { |child| flag(child) },
+        examples: children.select { |child| child.name == "example" }.map { |child| example(child) })
     end
 
     private def argument(node)
@@ -148,14 +151,14 @@ module CrossLint
     end
 
     private def arguments(node, count)
-      values = node.arguments.map(&:value)
+      values = node.arguments
       return values if count.nil? || values.size == count
 
       raise Error, "#{node.name} has #{values.size} arguments, and CrossLint reads #{count}"
     end
 
     private def properties(node, allowed)
-      values = node.properties.transform_values(&:value)
+      values = node.properties
       unknown = values.keys - allowed
       raise Error, "#{node.name} has #{unknown.first}=, which CrossLint doesn't read" unless unknown.empty?
 
@@ -163,7 +166,7 @@ module CrossLint
     end
 
     private def no_children(node)
-      child = node.first
+      child = node.children.first
       raise Error, unknown(child) if child
     end
 

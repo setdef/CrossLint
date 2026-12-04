@@ -25,8 +25,6 @@ Gem::Specification.new do |spec|
   spec.executables = ["crosslint"]
   spec.require_paths = ["lib"]
 
-  # CrossLint::UsageSpec reads crosslint.usage.kdl with it.
-  spec.add_dependency "kdl", "= 2.2.0"
   # setdef's binding of kdl-rs, whose nodes and values know where they are
   # written. It isn't on rubygems.org: tasks/release_gems.rb fetches its
   # precompiled gems from its GitHub release into vendor/cache. Before its
