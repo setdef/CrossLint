@@ -77,7 +77,7 @@ class SetupTaskTest < Minitest::Test
     status, out, = set_up
 
     assert_equal 0, status
-    assert_equal ["trust -q mise.toml", LIST, "install", "exec -- bundle install", "exec -- bundle exec rake fixtures"], words
+    assert_equal ["trust -q mise.toml", LIST, "install", "exec -- ruby tasks/release_gems.rb", "exec -- bundle install --no-cache", "exec -- bundle exec rake fixtures"], words
     assert_equal ["tasks/setup.rb: installing the tools mise.toml pins", "tasks/setup.rb: installing the gems into #{gem_folders.first}", "tasks/setup.rb: installing the packages the tests lock"], out.lines(chomp: true).first(3)
     assert_equal "tasks/setup.rb: done", out.lines(chomp: true).last
   end
@@ -93,7 +93,7 @@ class SetupTaskTest < Minitest::Test
     status, = set_up(shell: FakeMise.new(old: true))
 
     assert_equal 0, status
-    assert_equal ["trust -q mise.toml", LIST, "ls --local --no-header", "install", "exec -- bundle install", "exec -- bundle exec rake fixtures"], words
+    assert_equal ["trust -q mise.toml", LIST, "ls --local --no-header", "install", "exec -- ruby tasks/release_gems.rb", "exec -- bundle install --no-cache", "exec -- bundle exec rake fixtures"], words
     assert_equal "ruby,node,pipx:reuse", tool_settings[3]
   end
 
@@ -109,7 +109,7 @@ class SetupTaskTest < Minitest::Test
   def test_leaves_the_tools_a_caller_enables_as_they_are
     set_up(env: { "MISE_ENABLE_TOOLS" => "ruby,node" })
 
-    assert_equal ["trust -q mise.toml", "install", "exec -- bundle install", "exec -- bundle exec rake fixtures"], words
+    assert_equal ["trust -q mise.toml", "install", "exec -- ruby tasks/release_gems.rb", "exec -- bundle install --no-cache", "exec -- bundle exec rake fixtures"], words
     assert_equal ["ruby,node"], tool_settings.uniq
   end
 

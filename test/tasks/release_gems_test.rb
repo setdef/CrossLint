@@ -1,0 +1,170 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "socket"
+require_relative "../../tasks/release_gems"
+
+# tasks/release_gems.rb in a folder of these tests' own, with a fetch that
+# answers from a table, and its download against a server on this
+# computer.
+class ReleaseGemsTest < Minitest::Test
+  MAC = "ferro-kdl-0.2.0-arm64-darwin.gem"
+  LINUX = "ferro-kdl-0.2.0-x86_64-linux-gnu.gem"
+  RELEASE = "https://github.com/setdef/Ferro/releases/download/ferro-kdl/v0.2.0/"
+
+  # Answers each URL from a table, and records which it was asked for.
+  class FakeFetch
+    attr_reader :asked
+
+    def initialize(answers)
+      @answers = answers
+      @asked = []
+    end
+
+    def call(url)
+      @asked << url
+      @answers.fetch(url)
+    end
+  end
+
+  def setup
+    @root = Dir.mktmpdir("release-gems")
+  end
+
+  def teardown
+    FileUtils.remove_entry(@root)
+  end
+
+  def test_fetches_each_file_of_a_release_gem_the_lock_lists_into_vendor_cache_and_says_so
+    lock({ MAC => "mac", LINUX => "linux" })
+    fetch = FakeFetch.new({ "#{RELEASE}#{MAC}" => "mac", "#{RELEASE}#{LINUX}" => "linux" })
+
+    status, err = release_gems(fetch)
+
+    assert_equal 0, status
+    assert_equal ["mac", "linux"], [MAC, LINUX].map { |file| File.binread(File.join(@root, "vendor/cache", file)) }
+    assert_equal ["tasks/release_gems.rb: fetching #{RELEASE}#{MAC}", "tasks/release_gems.rb: fetching #{RELEASE}#{LINUX}"], err.lines(chomp: true)
+    assert_empty Dir.glob("vendor/cache/*.partial", base: @root)
+  end
+
+  def test_fetches_nothing_for_a_file_vendor_cache_holds_with_the_locks_sha_256
+    lock({ MAC => "mac" })
+    cache(MAC, "mac")
+    fetch = FakeFetch.new({})
+
+    status, err = release_gems(fetch)
+
+    assert_equal [0, "", []], [status, err, fetch.asked]
+  end
+
+  def test_fetches_a_file_again_when_the_one_in_vendor_cache_has_another_sha_256
+    lock({ MAC => "mac" })
+    cache(MAC, "old")
+
+    status, = release_gems(FakeFetch.new({ "#{RELEASE}#{MAC}" => "mac" }))
+
+    assert_equal [0, "mac"], [status, File.binread(File.join(@root, "vendor/cache", MAC))]
+  end
+
+  def test_refuses_a_file_whose_sha_256_differs_from_the_locks_and_writes_nothing
+    lock({ MAC => "mac" })
+
+    status, err = release_gems(FakeFetch.new({ "#{RELEASE}#{MAC}" => "tampered" }))
+
+    assert_equal 1, status
+    assert_equal "tasks/release_gems.rb: #{RELEASE}#{MAC} has the SHA-256 #{sha('tampered')}, and Gemfile.lock gives #{sha('mac')}; nothing was written",
+      err.lines(chomp: true).last
+    refute_path_exists File.join(@root, "vendor/cache", MAC)
+  end
+
+  def test_refuses_a_release_gem_the_lock_gives_no_sha_256
+    write("Gemfile.lock", "GEM\n  specs:\n\nCHECKSUMS\n  ferro-kdl (0.2.0-arm64-darwin)\n\nBUNDLED WITH\n  4.1.0\n")
+    fetch = FakeFetch.new({})
+
+    status, err = release_gems(fetch)
+
+    assert_equal [1, []], [status, fetch.asked]
+    assert_equal "tasks/release_gems.rb: Gemfile.lock has no SHA-256 for #{MAC}; write the one the release's SHA256SUMS lists\n", err
+  end
+
+  def test_leaves_the_gems_rubygems_org_has_and_the_lines_outside_checksums_to_bundler
+    write("Gemfile.lock", "GEM\n  specs:\n    ferro-kdl (0.2.0-arm64-darwin)\n\nCHECKSUMS\n  cross_lint (0.4.4)\n  rake (13.4.2) sha256=#{sha('rake')}\n\nBUNDLED WITH\n  4.1.0\n")
+    fetch = FakeFetch.new({})
+
+    status, err = release_gems(fetch)
+
+    assert_equal [0, "", []], [status, err, fetch.asked]
+  end
+
+  def test_the_download_follows_a_redirect_and_gives_the_body
+    serve(["HTTP/1.1 302 Found\r\nLocation: /file\r\nContent-Length: 0\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ngems"]) do |url|
+      assert_equal "gems", ReleaseGems::Download.new.call(url)
+    end
+  end
+
+  def test_the_download_stops_at_an_answer_that_is_neither_the_file_nor_a_redirect
+    serve(["HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"]) do |url|
+      failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new.call(url) }
+
+      assert_equal "#{url} answered 404 Not Found", failed.message
+    end
+  end
+
+  def test_the_download_stops_after_five_redirects
+    serve(["HTTP/1.1 302 Found\r\nLocation: /again\r\nContent-Length: 0\r\n\r\n"] * 6) do |url|
+      failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new.call(url) }
+
+      assert_match(/redirects more than 5 times\z/, failed.message)
+    end
+  end
+
+  def test_the_download_stops_where_nothing_answers
+    server = TCPServer.new("127.0.0.1", 0)
+    url = "http://127.0.0.1:#{server.addr[1]}/file"
+    server.close
+
+    failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new.call(url) }
+
+    assert_match(/\Acouldn't fetch #{Regexp.escape(url)}: /, failed.message)
+  end
+
+  private def release_gems(fetch)
+    err = StringIO.new
+    status = ReleaseGems.new(root: @root, fetch:, err:).call
+    [status, err.string]
+  end
+
+  # A Gemfile.lock whose CHECKSUMS gives each file's SHA-256, of its text.
+  private def lock(files)
+    lines = files.map { |file, text| "  ferro-kdl (#{file.delete_prefix('ferro-kdl-').delete_suffix('.gem')}) sha256=#{sha(text)}\n" }
+    write("Gemfile.lock", "GEM\n  remote: https://rubygems.org/\n  specs:\n\nCHECKSUMS\n#{lines.join}\nBUNDLED WITH\n  4.1.0\n")
+  end
+
+  private def cache(file, text) = write(File.join("vendor/cache", file), text)
+
+  private def write(name, text)
+    path = File.join(@root, name)
+    FileUtils.mkdir_p(File.dirname(path))
+    File.binwrite(path, text)
+  end
+
+  private def sha(text) = Digest::SHA256.hexdigest(text)
+
+  # Answers one connection with each of `answers` in turn, on this
+  # computer, and yields the URL to ask.
+  private def serve(answers)
+    server = TCPServer.new("127.0.0.1", 0)
+    thread = Thread.new do
+      answers.each do |answer|
+        client = server.accept
+        client.gets("\r\n\r\n")
+        client.write(answer)
+        client.close
+      end
+    end
+    yield "http://127.0.0.1:#{server.addr[1]}/file"
+  ensure
+    thread&.join(5)
+    server&.close
+  end
+end

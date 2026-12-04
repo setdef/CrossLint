@@ -12,7 +12,9 @@
 # The bundle goes outside the checkout for the same reason, unless
 # BUNDLE_PATH says where. A tracked file may be changed, as set-version.sh
 # changes the files that hold the version in a tag's run. After that
-# check, rake build installs the packages each built-in plugin runs with
+# check, tasks/release_gems.rb fetches the gems that only a GitHub release
+# holds into vendor/cache, which Fledge leaves out of the app, Bundler
+# installs the gems, and rake build installs the packages each built-in plugin runs with
 # (rake packages), which the app then carries, and lists them in the
 # archive's notices and SBOM. It stamps the app with the commit Git has
 # checked out and with PLATFORM, which `crosslint --version` prints.
@@ -40,6 +42,7 @@ fi
 
 export BUNDLE_WITHOUT=${BUNDLE_WITHOUT:-check}
 export BUNDLE_PATH=${BUNDLE_PATH:-${TMPDIR:-/tmp}/crosslint-bundle}
+ruby tasks/release_gems.rb
 bundle install
 bundle exec rake "build[$platform]"
 

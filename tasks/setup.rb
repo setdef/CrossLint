@@ -2,7 +2,8 @@
 
 # Sets up a clone of CrossLint for work, on macOS, Linux, and Windows, on a
 # machine that has mise (https://mise.jdx.dev): installs the tools mise.toml
-# pins, the gems, the packages the tests lock (rake fixtures), and a
+# pins, the gems (those only a GitHub release holds through
+# tasks/release_gems.rb), the packages the tests lock (rake fixtures), and a
 # pre-commit hook that runs bin/pre-commit, the quality gates (bundle exec
 # rake). It asks nothing, needs no sudo, and takes a few seconds to run
 # again when nothing has changed.
@@ -137,7 +138,10 @@ class Setup
   def call
     install_tools
     say "installing the gems into #{@env.fetch('BUNDLE_PATH')}"
-    mise "exec", "--", "bundle", "install"
+    mise "exec", "--", "ruby", "tasks/release_gems.rb"
+    # vendor/cache holds the gems from GitHub releases, and with it there,
+    # Bundler would copy every other gem into it as well.
+    mise "exec", "--", "bundle", "install", "--no-cache"
     say "installing the packages the tests lock"
     mise "exec", "--", "bundle", "exec", "rake", "fixtures"
     say Hook.new(root: @root, env: @env, shell: @shell).install

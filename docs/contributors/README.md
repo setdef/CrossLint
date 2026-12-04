@@ -23,14 +23,14 @@ $ bin/setup
 ```
 
 - **Tools.** The script installs the tools `mise.toml` pins: Ruby, Node, `usage`, Python with `uv` and the REUSE tool, and Alibi. Tools listed only in your mise configuration stay uninstalled. To install fewer, set `MISE_ENABLE_TOOLS` to a comma-separated list of tools, such as `ruby,node`.
-- **Gems and packages.** The script runs `bundle install`, then `bundle exec rake fixtures`, which runs `npm ci` for each built-in plugin and each of its test fixtures, so that the tests find the packages they lock.
+- **Gems and packages.** The script runs `tasks/release_gems.rb`, which downloads the gems that rubygems.org doesn't have, such as ferro-kdl, from their GitHub releases into `vendor/cache`, and checks each against its SHA-256 in `Gemfile.lock`. It then runs `bundle install --no-cache`, which installs them from there, then `bundle exec rake fixtures`, which runs `npm ci` for each built-in plugin and each of its test fixtures, so that the tests find the packages they lock.
 - **Where the gems go.** Bundler puts the gems in `~/.cache/crosslint/bundle`, outside the repository, because RuboCop and `reuse lint` read gems in any folder inside it. To use another folder, set `BUNDLE_PATH` before you run the script. `bundle exec` reads `BUNDLE_PATH` from the environment too, so set it again for every `bundle exec`:
 
   ```console
   $ export BUNDLE_PATH="$HOME/.cache/crosslint/bundle"
   ```
 
-- **Worktrees.** Run `bin/setup` in the clone itself, never in a Git worktree: the pre-commit hook below is shared by every worktree of a clone. In a worktree, run `mise install` and `bundle install` instead.
+- **Worktrees.** Run `bin/setup` in the clone itself, never in a Git worktree: the pre-commit hook below is shared by every worktree of a clone. In a worktree, run `mise install`, `mise exec -- ruby tasks/release_gems.rb`, and `bundle install --no-cache` instead.
 - **The pre-commit hook.** The script writes a `pre-commit` hook into the clone's hooks folder. Before each commit, the hook runs `bin/pre-commit`, which runs `rake check` on the working tree. `git commit --no-verify` skips the hook. The script installs no hook, and says why, when `CI` is set, when `core.hooksPath` is set (Git then reads hooks from that folder, so make a `pre-commit` hook there that runs `bin/pre-commit`), when a `pre-commit` hook that the script didn't write is already there (the script leaves it as it is), or when the folder isn't a Git clone.
 
 ## The gate before a push
