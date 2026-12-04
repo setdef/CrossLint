@@ -2,6 +2,7 @@
 // lib/ has its signature under sig/, and the shared plugins of plugins/
 // that fit this repository, from their folders.
 plugin ".config/crosslint/signatures"
+plugin "./plugins/agents-md"
 plugin "./plugins/markdown-links"
 plugin "./plugins/decision-log" {
   folder "docs/contributors/decisions"
