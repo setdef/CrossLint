@@ -5,8 +5,8 @@
 # The oldest mise known to read this file.
 min_version = "2026.10.11"
 
-# CrossLint runs on the Ruby that Fledge's runtimes carry, 4.1.0-preview1.
-# mise finds a precompiled Ruby among jdx/ruby's releases, but not among
+# CrossLint runs on the Ruby that Fledge's runtimes carry, pinned below
+# for each system. mise finds a precompiled Ruby among jdx/ruby's releases, but not among
 # the ones GitHub marks as prereleases, as jdx/ruby marks 4.1.0-preview1,
 # so precompiled_url holds the URL of jdx/ruby's asset for each version
 # and platform. ruby.compile = false makes an install fail when that download
