@@ -243,7 +243,7 @@ CrossLint's versions follow [Semantic Versioning](https://semver.org/). Before 1
 
 A minor or patch release may change the line format of findings and any other text CrossLint prints for people, on standard output and standard error, and the layout of the cache folder. Read `--json` from a script, and leave the cache folder to CrossLint.
 
-CrossLint 1.0.0 carries Ruby 4.1.0-preview1, and a `(crosslint)"ruby"` helper runs on it. The release that moves CrossLint to Ruby 4.1.0 is a minor release.
+CrossLint 1.0.0's macOS and Linux archives carry Ruby 4.1.0-preview1, and its Windows archive carries RubyInstaller's build of Ruby's development branch, whose `ruby --version` starts `ruby 4.1.0dev`. A `(crosslint)"ruby"` helper runs on the Ruby of the archive it runs from, which is the third line of `crosslint --version`. The release that moves CrossLint to Ruby 4.1.0 is a minor release.
 
 ## Installation
 
