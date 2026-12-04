@@ -21,13 +21,6 @@ module CrossLint
       # The values of a policy's `severity=`.
       SEVERITIES: Array[String]
 
-      # Where a line ends, as KDL says.
-      NEWLINE: Regexp
-
-      # A string, plain or raw, at the position it is matched from: its
-      # text is the second group.
-      STRING: Regexp
-
       # What a string can't hold as it is when it is written: a backslash,
       # a quote, a control character, and a line or paragraph separator.
       ESCAPED: Regexp
@@ -62,12 +55,11 @@ module CrossLint
       # or nil.
       def identity: (KDLDocument::Node node) -> [untyped, untyped]
 
-      # Where the text of the ref of the `plugin` node `node` is in
-      # `source`, how long it is, and `ref`, to put there. Raises
-      # Core::Mistake when the node has no ref with a string, or the ref
-      # isn't written as plain text between quotes on one line, with no
-      # escape.
-      def change: (String source, KDLDocument::Node node, String ref) -> [Integer, Integer, String]
+      # The bytes of `document`'s source that hold the text of the ref of
+      # the `plugin` node `node`. Raises Core::Mistake when the node has no
+      # ref with a string, or the ref isn't written as plain text between
+      # quotes on one line, with no escape.
+      def ref_bytes: (KDLDocument document, KDLDocument::Node node) -> Range[Integer]
 
       # The nodes at the top of `document` called `name`.
       def nodes: (KDLDocument document, String name) -> Array[KDLDocument::Node]

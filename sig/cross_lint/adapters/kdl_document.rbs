@@ -44,60 +44,18 @@ module CrossLint
         # The nodes in the node's block.
         attr_reader children: Array[Node]
 
+        # Where each property's value is written in the source, as bytes,
+        # from the end of the property's name to the end of its value, by
+        # the property's name.
+        attr_reader property_spans: Hash[String, Range[Integer]]
+
         # A node with these fields.
         def self.new: (name: String, place: Core::Place, arguments: Array[untyped], properties: Hash[String, untyped],
-                       children: Array[Node]) -> instance
+                       children: Array[Node], property_spans: Hash[String, Range[Integer]]) -> instance
 
         # A node with these fields.
         def initialize: (name: String, place: Core::Place, arguments: Array[untyped], properties: Hash[String, untyped],
-                         children: Array[Node]) -> void
-
-        # The line the node's name is on.
-        def line: () -> Integer
-      end
-
-      # The kdl gem's parser, which also hands over the line of each name
-      # and string.
-      class Parser < ::KDL::Parser
-        # A name or string that has the line and column it starts at. A
-        # column counts characters, from 1.
-        class Word < String
-          # The line the word is on.
-          attr_reader line: Integer
-
-          # The column the word starts in.
-          attr_reader column: Integer
-
-          # `text`, at `column` of `line`.
-          def initialize: (String text, Integer line, Integer column) -> void
-        end
-
-        # The token of a name or a string, with a Word for its value.
-        class WordToken < Data
-          # The name or string.
-          attr_reader value: Word
-
-          # The line the token is on.
-          attr_reader line: Integer
-
-          # The column the token starts in.
-          attr_reader column: Integer
-
-          # A token with these fields.
-          def self.new: (value: Word, line: Integer, column: Integer) -> instance
-
-          # A token with these fields.
-          def initialize: (value: Word, line: Integer, column: Integer) -> void
-        end
-
-        # The kinds of token that are names or strings.
-        WORDS: Array[Symbol]
-
-        private
-
-        # The next token, with a Word for its value where it is a name or a
-        # string.
-        def next_token: () -> [Symbol | false, untyped]
+                         children: Array[Node], property_spans: Hash[String, Range[Integer]]) -> void
       end
 
       # The name of the node that holds the file's minimum version:
@@ -134,6 +92,14 @@ module CrossLint
       # have, as `{"helper" => {"command" => ["crosslint"]}}`; such a
       # property's value is a Typed.
       def initialize: (String source, String file, ?typed: Hash[String, Hash[String, Array[String]]]) -> void
+
+      # The bytes of the source that hold the text of the node's string
+      # property `name`, when the string is written as plain text between
+      # quotes on one line, so that other text can take its place. Raises
+      # Core::Mistake at the property's line when the string is written
+      # any other way, such as with an escape, on several lines, or with no
+      # quotes.
+      def plain_string: (Node node, String name) -> Range[Integer]
 
       # A mistake in the file, at the node's place.
       def mistake: (String message, Node node) -> Core::Mistake
@@ -188,20 +154,7 @@ module CrossLint
       # has a node at its top, or nil.
       def self.first_nodes: (String source, String file, Hash[String, Hash[String, Array[String]]] typed) -> KDLDocument?
 
-      @typed: Hash[String, Hash[String, Array[String]]]
-
-      # The kdl gem's document for `source`. Raises Core::Mistake for any
-      # error the gem raises, on the line the gem gives when it gives one,
-      # and otherwise for the file alone.
-      def parse: (String source) -> ::KDL::Document
-
-      # The kdl gem's `node`, as a Node, with `top` true for a node at the
-      # top of the file. Raises Core::Mistake at a type annotation on the
-      # node or on one of its values, but for one `typed` allows.
-      def convert: (::KDL::Node node, ?top: bool) -> Node
-
-      # Raises the mistake for the type annotation `type` on `node`, at `place`.
-      def refuse: (::KDL::Node node, String type, Core::Place place) -> bot
+      @text: Text
     end
   end
 end

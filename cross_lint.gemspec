@@ -25,9 +25,7 @@ Gem::Specification.new do |spec|
   spec.executables = ["crosslint"]
   spec.require_paths = ["lib"]
 
-  # Exact, because CrossLint::Adapters::KDLDocument::Parser overrides a
-  # private method of this gem. test/cross_lint/adapters/kdl_gem_internals_test.rb
-  # says what to check before the version changes.
+  # CrossLint::UsageSpec reads crosslint.usage.kdl with it.
   spec.add_dependency "kdl", "= 2.2.0"
   # setdef's binding of kdl-rs, whose nodes and values know where they are
   # written. It isn't on rubygems.org: tasks/release_gems.rb fetches its

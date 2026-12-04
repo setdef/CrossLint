@@ -1,42 +1,15 @@
 # frozen_string_literal: true
 
-require "kdl"
 require_relative "../core"
+require_relative "kdl_document/text"
 
 module CrossLint
   module Adapters
     class KDLDocument
-      class Node < Data.define(:name, :place, :arguments, :properties, :children); end
+      class Node < Data.define(:name, :place, :arguments, :properties, :children, :property_spans); end
 
       # A property's value with the one type annotation its document allows there.
       class Typed < Data.define(:type, :value); end
-
-      # The kdl gem's nodes and values carry no line, so this parser hands
-      # each name and string to the gem as a String that knows its line.
-      class Parser < ::KDL::Parser
-        class Word < String
-          attr_reader :line, :column
-
-          def initialize(text, line, column)
-            super(text)
-            @line = line
-            @column = column
-          end
-        end
-
-        # Stands in for the gem's Token: the grammar reads only a name's or
-        # string's value, and an error message reads its line and column.
-        class WordToken < Data.define(:value, :line, :column); end
-
-        WORDS = %i[IDENT STRING RAWSTRING].freeze
-
-        private def next_token
-          type, token = super
-          return [type, token] unless WORDS.include?(type)
-
-          [type, WordToken.new(value: Word.new(token.value, token.line, token.column), line: token.line, column: token.column)]
-        end
-      end
 
       CROSSLINT = "crosslint"
 
@@ -71,11 +44,13 @@ module CrossLint
 
       def initialize(source, file, typed: {})
         @file = file
-        @typed = typed
         raise Core::Mistake.new("isn't valid UTF-8", place: Core::Place.new(file:)) unless source.valid_encoding?
 
-        @nodes = parse(source).map { |node| convert(node) }
+        @text = Text.new(source, file, typed)
+        @nodes = @text.nodes
       end
+
+      def plain_string(node, name) = @text.plain_string(node, name)
 
       def mistake(message, node) = Core::Mistake.new(message, place: node.place)
 
@@ -179,36 +154,6 @@ module CrossLint
 
       def required_child(node, name)
         optional_child(node, name) || raise(mistake("#{node.name} #{node.arguments.first.dump} has no #{name}", node))
-      end
-
-      private def parse(source)
-        Parser.new(parse_types: false).parse(source)
-      rescue KDL::Error => error
-        raise Core::Mistake.new("isn't valid KDL: #{error.message.sub(/ \(\d+:\d+\)\z/, '')}", place: Core::Place.new(file:, line: error.line))
-      rescue => error
-        # The gem raises more than KDL::Error for text it can't read, such as a TypeError at a backslash that ends the file.
-        raise Core::Mistake.new("isn't valid KDL: #{error.class}: #{error.message}", place: Core::Place.new(file:))
-      end
-
-      private def convert(node, top: true)
-        place = Core::Place.new(file:, line: node.name.line)
-        none = {} #: Hash[String, Array[String]]
-        allowed = top ? @typed.fetch(node.name.to_s, none) : none
-        [node, *node.arguments].each do |typed|
-          refuse(node, typed.type, place) if typed.type
-        end
-        properties = node.properties.to_h do |key, value|
-          next [key, value.value] unless value.type
-          refuse(node, value.type, place) unless allowed.fetch(key, []).include?(value.type)
-
-          [key, Typed.new(type: value.type, value: value.value)]
-        end
-        Node.new(name: node.name, place:, arguments: node.arguments.map(&:value), properties:,
-          children: node.map { |child| convert(child, top: false) })
-      end
-
-      private def refuse(node, type, place)
-        raise Core::Mistake.new("#{node.name} has the type annotation (#{type}), which CrossLint doesn't read", place:)
       end
     end
   end

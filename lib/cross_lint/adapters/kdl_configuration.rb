@@ -17,13 +17,6 @@ module CrossLint
 
       SEVERITIES = %w[error warning].freeze
 
-      # Where a line ends, as KDL says.
-      NEWLINE = /\r\n|[\n\r\u0085\u000B\u000C\u2028\u2029]/
-
-      # A string at the position it is matched from, plain or raw: its
-      # text is the second group.
-      STRING = /\G(#*)"(.*?)"\1/m
-
       # What a string can't hold as it is. KDL has a short escape for some,
       # and writes any other as \u{HEX}.
       ESCAPED = /[\\"\p{Cc}\p{Zl}\p{Zp}]/
@@ -93,9 +86,8 @@ module CrossLint
         document = KDLDocument.new(source, FILE)
         plugins = document.nodes.select { |node| node.name == "plugin" && refs.key?(identity(node)) }
         # Last first, so that a change doesn't move the ones before it.
-        plugins.map { |node| change(source, node, refs.fetch(identity(node))) }.reverse_each do |at, size, text|
-          source[at, size] = text
-        end
+        changes = plugins.map { |node| [ref_bytes(document, node), refs.fetch(identity(node))] } #: Array[[Range[Integer], String]]
+        changes.reverse_each { |bytes, ref| source.bytesplice(bytes, ref) }
         ReplaceFile.call(path, source) unless plugins.empty?
       rescue Errno::EACCES
         raise Core::Mistake.new("couldn't be replaced, since permission was denied; close any program that has it open, and run again", place: Core::Place.new(file: FILE))
@@ -156,29 +148,14 @@ module CrossLint
       # What a plugin node is listed as: its name, and its path.
       private def identity(node) = [node.arguments.first, node.properties["path"]]
 
-      # Where the text of the ref of `node` is in `source`, how long it is,
-      # and `ref` to put there. Only the text between the quotes changes.
-      private def change(source, node, ref)
-        word = node.properties["ref"]
-        unless word.respond_to?(:column)
+      # The bytes of the text of the ref of `node`, between its quotes,
+      # which are all that changes.
+      private def ref_bytes(document, node)
+        unless node.properties["ref"].is_a?(String)
           raise Core::Mistake.new("plugin #{node.arguments.first.dump} has no ref= with a string to rewrite", place: node.place)
         end
 
-        position = 0
-        (word.line - 1).times do
-          ending = source.match(NEWLINE, position) #: MatchData
-          position = ending.end(0)
-        end
-        found = STRING.match(source, position + word.column - 1)
-        # A string with an escape, or on several lines, has text other than its
-        # value, and isn't rewritten.
-        unless found && found[2] == word
-          raise Core::Mistake.new("can't rewrite ref=#{word.dump}, which isn't written as plain text between quotes on one line; " \
-            "write it as ref=#{word.dump}", place: Core::Place.new(file: FILE, line: word.line))
-        end
-
-        start = found.begin(2) #: Integer
-        [start, word.size, ref]
+        document.plain_string(node, "ref")
       end
 
       private def nodes(document, name) = document.nodes.select { |node| node.name == name }

@@ -25,33 +25,79 @@ class KDLDocumentTest < Minitest::Test
       document.nodes.first.children.map { |node| [node.name, node.place.line, node.arguments] }
   end
 
-  def test_gives_each_string_the_line_and_column_it_starts_at_counted_in_characters
-    nodes = Document.new(%(plugin "é" ref="v1"\n  other ref=#"v2"# "a"), "a.kdl").nodes
-    words = [nodes.first.properties.fetch("ref"), nodes.first.arguments.first, nodes.last.properties.fetch("ref"), nodes.last.arguments.first]
+  def test_finds_the_bytes_of_a_property_string_written_as_plain_text_between_quotes
+    source = %(plugin "é" ref="v1"\n  other ref=#"v2"# "a"\nthird "ref" = ##"v3"## ref="v4"\n)
+    document = Document.new(source, "a.kdl")
 
-    assert_equal [["v1", 1, 16], ["é", 1, 8], ["v2", 2, 13], ["a", 2, 20]], words.map { |word| [word, word.line, word.column] }
+    assert_equal %w[v1 v2 v4], document.nodes.map { |node| source.byteslice(document.plain_string(node, "ref")) }
+  end
+
+  def test_refuses_a_property_string_with_text_other_than_its_value_at_the_line_of_the_property
+    [
+      [%(n x="a\\"b"), 1, %(x="a\\"b")],
+      [%(n x="v\\u{31}"), 1, %(x="v1")],
+      [%(n x=v1), 1, %(x="v1")],
+      [%(n \\\n  x="""\n  a\n  """\n), 2, %(x="a")],
+    ].each do |source, line, shown|
+      document = Document.new(source, "a.kdl")
+      mistake = assert_raises(Mistake, source) { document.plain_string(document.nodes.first, "x") }
+
+      assert_equal ["can't rewrite #{shown}, which isn't written as plain text between quotes on one line; write it as #{shown}", line],
+        [mistake.message, mistake.line]
+    end
   end
 
   def test_reads_values_as_plain_ruby_values
     node = Document.new(%(n "s" 1 2.5 #true #false #null raw=#"r"# bare=word), "a.kdl").nodes.first
 
     assert_equal [["s", 1, 2.5, true, false, nil], { "raw" => "r", "bare" => "word" }], [node.arguments, node.properties]
+    assert_equal [String, String], [node.arguments.first.class, node.name.class]
   end
 
-  def test_names_the_file_and_line_of_a_syntax_error
-    assert_mistake "isn't valid KDL: unexpected $end :EOF", "a.kdl", 3, %(a 1\nb {\n)
-    assert_mistake "isn't valid KDL: Identifier cannot be a literal", "a.kdl", 2, %(a 1\nb true\n)
-    assert_mistake %(isn't valid KDL: unexpected STRING "late"), "a.kdl", 2, %(n {\n} "late"\n)
-    assert_mistake "isn't valid KDL: Unexpected NEWLINE in string literal", "a.kdl", 12, %(#{"x\n" * 11}n            "a\n)
+  def test_reads_the_last_of_a_property_written_twice
+    assert_equal({ "x" => 2 }, Document.new(%(n x=1 x=2), "a.kdl").nodes.first.properties)
   end
 
-  def test_names_the_file_alone_when_the_gem_raises_something_that_is_not_a_kdl_error
-    message = "isn't valid KDL: TypeError: no implicit conversion of nil into String"
+  def test_names_the_file_and_line_of_a_syntax_error_with_the_parsers_first_diagnostic
+    assert_mistake "isn't valid KDL: No closing '}' for child block", "a.kdl", 2, %(a 1\nb {\n)
+    assert_mistake "isn't valid KDL: Expected identifier string", "a.kdl", 2, %(a 1\nb true\n)
+    assert_mistake "isn't valid KDL: Expected end of document", "a.kdl", 2, %(n {\n} "late"\n)
+    assert_mistake "isn't valid KDL: Unexpected newline in single-line quoted string", "a.kdl", 12, %(#{"x\n" * 11}n            "a\n)
+  end
 
-    assert_mistake message, "a.kdl", nil, %(plugin "debt"\nnode "abc\\)
+  # ferro-kdl's KdlError can hold no diagnostic, where the crate's parser
+  # gives none; this parse raises one for a source that says so.
+  module ErrorWithNoDiagnostic
+    def parse(text)
+      raise Ferro::Kdl::KdlError.new(input: text, diagnostics: []) if text == "no diagnostic"
+
+      super
+    end
+  end
+  Ferro::Kdl::KdlDocument.singleton_class.prepend(ErrorWithNoDiagnostic)
+
+  def test_names_the_file_alone_for_a_parse_error_with_no_diagnostic
+    assert_mistake "isn't valid KDL: Failed to parse KDL document", "a.kdl", nil, "no diagnostic"
+  end
+
+  # ferro-kdl's diagnostic for it spans the document from its start.
+  def test_refuses_a_comment_that_is_never_closed_and_does_not_hang
+    assert_mistake "isn't valid KDL: Expected closing of multi-line comment", "a.kdl", 1, %(plugin "debt"\n/* never closed\n\n)
+  end
+
+  def test_refuses_a_string_that_a_backslash_ends_at_its_line
+    message = "isn't valid KDL: Expected quoted string"
+
+    assert_mistake message, "a.kdl", 2, %(plugin "debt"\nnode "abc\\)
     mistake = assert_raises(Mistake) { Document.minimum(%(plugin "debt"\nnode "abc\\), "a.kdl") }
 
-    assert_equal [message, "a.kdl", nil], [mistake.message, mistake.file, mistake.line]
+    assert_equal [message, "a.kdl", 2], [mistake.message, mistake.file, mistake.line]
+  end
+
+  def test_reads_a_space_or_a_comment_after_a_closing_brace
+    { %(plugin "a" {\n  x 1\n} // note\nnext\n) => 4, %(plugin "a" {\n}  \nnext\n) => 3, %(plugin "a" {\n} /* note */\nnext\n) => 3 }.each do |source, line|
+      assert_equal [["plugin", 1], ["next", line]], Document.new(source, "a.kdl").nodes.map { |node| [node.name, node.place.line] }, source
+    end
   end
 
   def test_refuses_a_type_annotation

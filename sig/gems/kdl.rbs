@@ -15,8 +15,7 @@ module KDL
   class Node
     include Enumerable[Node]
 
-    # A name from CrossLint::Adapters::KDLDocument::Parser, which knows its line.
-    attr_accessor name: untyped
+    attr_accessor name: String
     attr_accessor arguments: Array[Value]
     attr_accessor properties: Hash[String, Value]
     attr_accessor children: Array[Node]
@@ -28,36 +27,5 @@ module KDL
   class Value
     attr_reader value: untyped
     attr_reader type: String?
-  end
-
-  class Parser
-    def initialize: (?parse_types: bool, **untyped) -> void
-
-    def parse: (String source, ?filename: String?) -> Document
-
-    private
-
-    def next_token: () -> [Symbol | false, untyped]
-  end
-
-  class Tokenizer
-    class Token
-      attr_reader type: Symbol
-      attr_reader value: untyped
-      attr_reader line: Integer
-      attr_reader column: Integer
-      attr_reader meta: Hash[Symbol, untyped]
-
-      def initialize: (Symbol type, untyped value, Integer line, Integer column, ?Hash[Symbol, untyped] meta) -> void
-    end
-  end
-
-  class Error < StandardError
-    attr_reader filename: String?
-    attr_reader line: Integer?
-    attr_reader column: Integer?
-  end
-
-  class ParseError < Error
   end
 end

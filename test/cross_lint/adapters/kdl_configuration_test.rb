@@ -183,11 +183,11 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def test_names_the_line_of_a_syntax_error
-    assert_refuses 2, "isn't valid KDL: Unexpected NEWLINE in string literal", %(plugin "a"\nplugin "b\n)
+    assert_refuses 2, "isn't valid KDL: Unexpected newline in single-line quoted string", %(plugin "a"\nplugin "b\n)
   end
 
-  def test_names_the_file_when_the_gem_raises_something_that_is_not_a_kdl_error
-    assert_refuses nil, "isn't valid KDL: TypeError: no implicit conversion of nil into String", %(plugin "debt"\nnode "abc\\)
+  def test_names_the_line_of_a_string_that_a_backslash_ends
+    assert_refuses 2, "isn't valid KDL: Expected quoted string", %(plugin "debt"\nnode "abc\\)
   end
 
   def test_reads_a_file_that_starts_with_a_byte_order_mark
@@ -515,7 +515,7 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     write(@base, "project/#{FILE}", %(plugin "#{URL}" ref="v1" {\n))
     mistake = assert_raises(Mistake) { set_refs_in("project", [URL, nil] => "v2") }
 
-    assert_equal [FILE, 2], [mistake.file, mistake.line]
+    assert_equal [FILE, 1, "isn't valid KDL: No closing '}' for child block"], [mistake.file, mistake.line, mistake.message]
   end
 
   # `text` as a configuration, after its plugins' refs are set.
