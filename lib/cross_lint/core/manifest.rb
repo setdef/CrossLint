@@ -89,6 +89,10 @@ module CrossLint
     class Manifest < Data.define(:file, :artifacts, :policies, :rules, :helpers, :step_policies, :settings, :commands, :steps, :artifacts_ruby,
       :artifacts_helper)
       def initialize(step_policies: [], settings: [], commands: [], steps: [], artifacts_ruby: nil, artifacts_helper: nil, **declared) = super
+
+      def helper?(name) = helpers.any? { |helper| helper.name == name }
+
+      def declared_by_helper? = !!(artifacts_ruby || artifacts_helper)
     end
   end
 end

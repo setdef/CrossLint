@@ -1,0 +1,30 @@
+module CrossLint
+  module Core
+    class LoadProject
+      # What every check of a configuration and its plugins' manifests
+      # does: raise Mistake at the place of the line that has the mistake.
+      module Checking
+        # Raises Mistake with `message` at `declared`'s place.
+        private def fail_at: (_Declared declared, String message) -> bot
+
+        # Checks that no two of `declarations` have the same name, naming
+        # each as a `kind`.
+        private def once: (Array[_Named] declarations, String kind) -> void
+      end
+
+      # A line of a configuration or a manifest, at its place.
+      interface _Declared
+        # Where the line is.
+        def place: () -> Place
+      end
+
+      # A line of a configuration or a manifest that declares a name.
+      interface _Named
+        include _Declared
+
+        # The name it declares.
+        def name: () -> String
+      end
+    end
+  end
+end

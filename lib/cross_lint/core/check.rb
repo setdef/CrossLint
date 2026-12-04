@@ -128,7 +128,7 @@ module CrossLint
       end
 
       private def call_helper(helpers, plugin, name, input)
-        unless plugin.manifest.helpers.any? { |helper| helper.name == name }
+        unless plugin.manifest.helper?(name)
           raise PluginError, "called helper #{name.inspect}, which plugin #{plugin.name} doesn't declare"
         end
 

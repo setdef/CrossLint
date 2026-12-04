@@ -1,0 +1,55 @@
+module CrossLint
+  module Core
+    class LoadProject
+      # Checks one policy of a plugin's manifest: its rules, what it applies
+      # to, and the pieces it names, against the plugin and the other
+      # plugins.
+      class PolicyCheck
+        include Checking
+
+        # A check of `plugin`'s `policy`, which can apply to an artifact of
+        # any of `plugins`.
+        def initialize: (plugin: Plugin, plugins: Array[Plugin], policy: Policy) -> void
+
+        # Checks that no rule repeats an earlier one, that each rule exists
+        # and has the arguments it takes, that the artifact the policy
+        # applies to exists and has each piece the policy names, and that
+        # a policy with no applies-to has an artifact to apply to. Raises
+        # Mistake at the first line that breaks one.
+        def call: () -> void
+
+        private
+
+        @plugin: Plugin
+
+        @plugins: Array[Plugin]
+
+        @policy: Policy
+
+        # Checks that no rule of the policy repeats an earlier rule's name and
+        # arguments, since both would report each violation with one identity.
+        def check_repeats: () -> void
+
+        # Checks the rules of a policy with no applies-to, and that the
+        # plugin has an artifact with the pieces it names, unless a helper
+        # declares the plugin's artifacts.
+        def check_without_applies_to: () -> void
+
+        # The artifact `applies_to` names, of the plugin or of another one.
+        def target: (AppliesTo applies_to) -> ArtifactDeclaration
+
+        # Checks that `rule` exists and has the arguments it takes, and,
+        # given `artifact`, that the artifact has the piece it names.
+        def check_rule: (ArtifactDeclaration? artifact, PolicyRule rule) -> void
+
+        # Checks that `rule`, which no built-in rule has the name of, is a
+        # rule the plugin declares, and is given no argument.
+        def check_helpers_rule: (PolicyRule rule) -> void
+
+        # Checks that `artifact` has a piece called `name`, named on the
+        # line of `named_at`.
+        def check_piece: (ArtifactDeclaration artifact, String name, _Declared named_at) -> void
+      end
+    end
+  end
+end

@@ -6,31 +6,7 @@ module CrossLint
     # mistake, naming the file and the line, and the nearest valid
     # spelling where one is close.
     class LoadProject
-      # The name of the class that a helper's file that declares a plugin's
-      # artifacts defines.
-      DECLARER: Symbol
-
-      # What a helper that declares artifacts answers when its answer
-      # declares none and names no mistake.
-      ANSWER: String
-
-      # What a helper that declares artifacts answers when an artifact in
-      # its answer isn't one.
-      ARTIFACT: String
-
-      # The fields an artifact a helper declares can have.
-      FIELDS: Array[String]
-
-      # A setting as the helper that declares a plugin's artifacts is sent
-      # it: its name, arguments, properties, children, and line.
-      def self.described: (Setting setting) -> Hash[String, untyped]
-
-      # What the name of a plugin's command is made of.
-      COMMAND: Regexp
-
-      # What CrossLint says of a piece, whose name `%s` is quoted, that
-      # is named as the artifact's primary piece is.
-      PRIMARY_NAME: String
+      include Checking
 
       # The names CrossLint keeps for commands it may add, which no plugin
       # that adds commands can have, besides the names of the commands it
@@ -76,19 +52,26 @@ module CrossLint
 
       @manifests: _PluginManifests
 
+      @crosslint_ruby: _CrossLintRuby
+
+      @helpers: _Helpers
+
       @shared_plugins: _SharedPlugins
 
       @built_in: Hash[String, String]
 
       @steps: Hash[String, _Step]
 
-      @reserved: Array[String]
-
-      @reserved_flags: Array[String]
+      @commands: CommandCheck
 
       @crosslint: Version
 
       @debug: _DebugOutput?
+
+      # The root of the project at `start` or the nearest folder above it
+      # with a configuration, and that configuration. Raises Mistake when
+      # there is none.
+      def configuration_at: (String start) -> [String, Configuration]
 
       # The configuration of `root`, once its minimum version, if it has
       # one, is no newer than this CrossLint.
@@ -99,98 +82,27 @@ module CrossLint
       # without, finding none for a shared plugin not in the cache.
       def finder: (String root, Configuration configuration, fetching: bool) -> PluginFinder
 
-      # `plugin`, with the artifacts its helper declares from its settings
-      # added to its manifest's when it has `artifacts helper=`, whether
-      # the helper runs on CrossLint's Ruby or as a program.
-      # `root` is the project's root, and `file` the configuration's.
-      def declare: (String root, Plugin plugin, String file) -> Plugin
+      # Every plugin `configuration`, of the project at `root`, lists,
+      # fetched when it is shared, in the order it lists them. Says under
+      # "plugin" where each comes from.
+      def found: (String root, Configuration configuration) -> Array[Plugin]
 
-      # `plugin` with the artifacts its helper `declaration` names declares,
-      # the helper started in `root` for this alone and stopped after it
-      # answers. Raises Mistake at the mistake the helper names in a
-      # setting of the configuration at `file`, and at anything else that
-      # goes wrong, naming the manifest's artifacts line.
-      def declare_by_helper: (String root, Plugin plugin, ArtifactsHelper declaration, String file) -> Plugin
-
-      # The artifacts the answer of helper `name` declares, each at
-      # `place`. Raises Mistake, in the configuration at `file`, at the
-      # mistake it names, and PluginError at an answer that is neither.
-      def declared: (untyped answer, String name, String file, Place place) -> Array[ArtifactDeclaration]
-
-      # `plugin` with the artifacts the helper file `ruby` declares, which
-      # runs on CrossLint's Ruby. Raises Mistake at whatever the
-      # Ruby raises.
-      def declare_in_ruby: (Plugin plugin, ArtifactsRuby ruby) -> Plugin
-
-      # Checks that a plugin's manifest declares each name once, and
-      # agrees with itself and with the other plugins.
-      def check_manifest: (Plugin plugin, Array[Plugin] plugins) -> void
-
-      # Checks that each of an artifact's pieces has its name once, is not
-      # named "primary", the name of the artifact's primary piece, and
-      # has only placeholders its primary pattern has.
-      def check_artifact: (ArtifactDeclaration artifact) -> void
-
-      # Checks that no two of `declarations` have the same name.
-      def once: (Array[ArtifactDeclaration | PieceDeclaration | RuleDeclaration | HelperDeclaration | Policy | StepPolicy |
-                       SettingDeclaration | CommandDeclaration | StepDeclaration] declarations,
-                 String kind) -> void
-
-      # Checks that the plugin's commands have names that CrossLint reads
-      # as a word and none of its own, that the plugin has a name no
-      # command of CrossLint's has, or a name CrossLint reserves
-      # (`RESERVED`), and that it declares a step to do its
-      # commands' work. Raises Mistake at the first command that breaks
-      # one.
-      def check_commands: (Plugin plugin) -> void
-
-      # Checks that no flag of the plugin's `command` is written as a
-      # global flag of CrossLint is, or as --help or -h, or as another flag
-      # of the command is. Raises Mistake, naming the plugin, at the first.
-      def check_flags: (Plugin plugin, CommandDeclaration command) -> void
-
-      # Checks that `command` is named by lowercase letters, digits, and
-      # -, and isn't "help".
-      def check_command: (CommandDeclaration command) -> void
-
-      # Checks that each step is one CrossLint has, that each policy it
-      # reports is declared with no block, and that each policy declared
-      # with no block is one a step reports.
-      def check_steps: (Manifest manifest) -> void
+      # `plugins`, each with the artifacts its helper declares from its
+      # settings, once each setting is checked to be one its manifest
+      # declares.
+      def declared: (String root, Configuration configuration, Array[Plugin] plugins) -> Array[Plugin]
 
       # Checks that each setting in a plugin's block in the configuration
       # is one its manifest declares.
       def check_setting_names: (Plugin plugin) -> void
 
-      # Checks that each of a plugin's steps can read the settings in its
-      # block in the configuration.
-      def check_settings: (Plugin plugin) -> void
-
-      # Checks a policy's artifact, condition, and rules.
-      def check_policy: (Plugin plugin, Policy policy, Array[Plugin] plugins) -> void
-
-      # Checks that no rule of the policy repeats an earlier rule's name and
-      # arguments, since both would report each violation with one identity.
-      def check_repeats: (Policy policy) -> void
-
-      # Whether a helper declares the plugin's artifacts, in Ruby or by a
-      # program, from its settings.
-      def declared_by_helper?: (Manifest manifest) -> bool
-
-      # The artifact a policy applies to.
-      def target: (Plugin plugin, AppliesTo applies_to, Array[Plugin] plugins) -> ArtifactDeclaration
-
-      # Checks that a policy's rule exists and has the arguments it takes,
-      # and, given `artifact`, that the artifact has the piece it
-      # names.
-      def check_rule: (Plugin plugin, ArtifactDeclaration? artifact, PolicyRule rule) -> void
-
-      # Checks that `artifact` has a piece called `name`, named at `place`.
-      def piece: (ArtifactDeclaration artifact, String name, Place place) -> void
-
       # Checks that each policy the configuration changes is a listed
       # plugin's, and is changed once.
       def check_policy_settings: (Configuration configuration, Array[Plugin] plugins) -> void
+
+      # Checks that `setting` names a policy, as PLUGIN/POLICY, of one of
+      # `plugins`.
+      def check_policy_setting: (PolicySetting setting, Array[Plugin] plugins) -> void
     end
   end
 end

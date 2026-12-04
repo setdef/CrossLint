@@ -399,6 +399,14 @@ module CrossLint
                        rules: Array[RuleDeclaration], helpers: Array[HelperDeclaration], ?step_policies: Array[StepPolicy],
                        ?settings: Array[SettingDeclaration], ?commands: Array[CommandDeclaration], ?steps: Array[StepDeclaration],
                        ?artifacts_ruby: ArtifactsRuby?, ?artifacts_helper: ArtifactsHelper?) -> void
+
+      # Whether the plugin declares a helper called `name`.
+      def helper?: (String name) -> bool
+
+      # Whether a helper declares the plugin's artifacts from its settings,
+      # in Ruby or by a program, besides the artifacts the manifest
+      # declares.
+      def declared_by_helper?: () -> bool
     end
 
     # The file of a helper on CrossLint's Ruby that declares

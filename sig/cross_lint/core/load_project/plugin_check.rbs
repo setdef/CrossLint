@@ -1,0 +1,70 @@
+module CrossLint
+  module Core
+    class LoadProject
+      # Checks one plugin's manifest against itself, CrossLint's steps,
+      # and the other plugins, and the plugin's settings against its steps.
+      class PluginCheck
+        include Checking
+
+        # What CrossLint says of a piece, whose name `%s` is quoted, that
+        # is named as the artifact's primary piece is.
+        PRIMARY_NAME: String
+
+        # A check of `plugin`, among `plugins`, against `steps`, each step
+        # CrossLint has, by name, with `commands` checking its commands.
+        def initialize: (plugin: Plugin, plugins: Array[Plugin], steps: Hash[String, _Step], commands: CommandCheck) -> void
+
+        # Checks that the manifest declares each name once, and agrees with
+        # itself and with the other plugins, and that each of the plugin's
+        # steps can read the settings in its block in the configuration.
+        # Raises Mistake at the first line that breaks one.
+        def call: () -> void
+
+        private
+
+        @plugin: Plugin
+
+        @manifest: Manifest
+
+        @plugins: Array[Plugin]
+
+        @steps: Hash[String, _Step]
+
+        @commands: CommandCheck
+
+        # Checks that each artifact is declared once, and each artifact.
+        def check_artifacts: () -> void
+
+        # Checks that each of an artifact's pieces has its name once, is not
+        # named "primary", the name of the artifact's primary piece, and
+        # has only placeholders its primary pattern has.
+        def check_artifact: (ArtifactDeclaration artifact) -> void
+
+        # Checks that each rule is declared once, and each rule.
+        def check_rules: () -> void
+
+        # Checks that `rule` has no built-in rule's name, and is run by a
+        # helper the plugin declares, if any.
+        def check_rule: (RuleDeclaration rule) -> void
+
+        # Checks that each policy is declared once, and each policy with
+        # an applies-to.
+        def check_policies: () -> void
+
+        # Checks that each step is one CrossLint has, that each policy it
+        # reports is declared with no block, and that each policy declared
+        # with no block is one a step reports.
+        def check_steps: () -> void
+
+        # The names of the policies the step `declaration` reports, each
+        # one of `declared`. Raises Mistake for a step CrossLint doesn't
+        # have, or one that reports a policy not in `declared`.
+        def reported: (StepDeclaration declaration, Array[String] declared) -> Array[String]
+
+        # Checks that each of the plugin's steps can read the settings in
+        # its block in the configuration.
+        def check_settings: () -> void
+      end
+    end
+  end
+end

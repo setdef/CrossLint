@@ -1,0 +1,43 @@
+module CrossLint
+  module Core
+    class LoadProject
+      # Checks a plugin's commands, so that `crosslint PLUGIN COMMAND` is
+      # never read two ways and every command has a step to do its work.
+      class CommandCheck
+        include Checking
+
+        # What the name of a plugin's command is made of.
+        COMMAND: Regexp
+
+        # A check for which `reserved` has the name of each command of
+        # CrossLint, which no plugin that adds commands can be named, as
+        # no name in RESERVED can, and `reserved_flags` each way
+        # CrossLint's global flags are written, which no flag of a
+        # plugin's command can be.
+        def initialize: (reserved: Array[String], reserved_flags: Array[String]) -> void
+
+        # Checks that `plugin`'s commands have names that CrossLint reads
+        # as a word and none of its own, and flags no other flag has, that
+        # the plugin has no reserved name, and that it declares a step to
+        # do its commands' work. Raises Mistake at the first command that
+        # breaks one.
+        def call: (Plugin plugin) -> void
+
+        private
+
+        @reserved: Array[String]
+
+        @reserved_flags: Array[String]
+
+        # Checks that `command` is named by lowercase letters, digits, and
+        # -, and isn't "help".
+        def check_name: (CommandDeclaration command) -> void
+
+        # Checks that no flag of the plugin's `command` is written as a
+        # global flag of CrossLint is, or as --help or -h, or as another flag
+        # of the command is. Raises Mistake, naming the plugin, at the first.
+        def check_flags: (Plugin plugin, CommandDeclaration command) -> void
+      end
+    end
+  end
+end

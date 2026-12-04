@@ -1,0 +1,95 @@
+module CrossLint
+  module Core
+    class LoadProject
+      # Adds to a plugin's manifest the artifacts its helper declares from
+      # the plugin's settings, whether the helper runs on CrossLint's Ruby
+      # or as a program. Raises Mistake at whatever goes wrong, since no
+      # check can run without the plugin's artifacts.
+      class DeclareArtifacts
+        # The name of the class that a helper's file that declares a plugin's
+        # artifacts defines.
+        DECLARER: Symbol
+
+        # What a helper that declares artifacts answers when its answer
+        # declares none and names no mistake.
+        ANSWER: String
+
+        # What a helper that declares artifacts answers when an artifact in
+        # its answer isn't one.
+        ARTIFACT: String
+
+        # The fields an artifact a helper declares can have.
+        FIELDS: Array[String]
+
+        # A setting as the helper that declares a plugin's artifacts is sent
+        # it: its name, arguments, properties, children, and line.
+        def self.described: (Setting setting) -> Hash[String, untyped]
+
+        # Declares the artifacts of plugins in the project at `root`, whose
+        # configuration is `file`: a helper on CrossLint's Ruby through
+        # `crosslint_ruby`, and a helper a program runs through `helpers`.
+        # With `debug`, says under "helper" what such a helper gets and
+        # answers.
+        def initialize: (root: String, file: String, crosslint_ruby: _CrossLintRuby, helpers: _Helpers, ?debug: _DebugOutput?) -> void
+
+        # `plugin` with the artifacts its helper declares added to its
+        # manifest's when it has `artifacts helper=`, and as it is when it
+        # doesn't. Raises Mistake at the mistake a helper names in a
+        # setting, and at anything else that goes wrong, naming the
+        # manifest's artifacts line.
+        def call: (Plugin plugin) -> Plugin
+
+        private
+
+        @root: String
+
+        @file: String
+
+        @crosslint_ruby: _CrossLintRuby
+
+        @helpers: _Helpers
+
+        @debug: _DebugOutput?
+
+        # The artifacts `plugin`'s helper declares, or nil when no helper
+        # declares them.
+        def declared: (Plugin plugin) -> Array[ArtifactDeclaration]?
+
+        # The artifacts the helper file `ruby` declares, which runs on
+        # CrossLint's Ruby. Raises Mistake at whatever the Ruby raises.
+        def in_ruby: (Plugin plugin, ArtifactsRuby ruby) -> Array[ArtifactDeclaration]
+
+        # The class Artifacts the helper file `ruby` defines, loaded into a
+        # namespace of its own. Raises PluginError when it defines none, or
+        # one that doesn't inherit from CrossLint::Artifacts.
+        def declaring: (Plugin plugin, ArtifactsRuby ruby) -> singleton(Artifacts)
+
+        # An instance of `declaring` that declares its artifacts at `place`,
+        # before its initialize has run.
+        def declarer: (singleton(Artifacts) declaring, Place place) -> Artifacts
+
+        # The artifacts the helper `declaration` names declares, the helper
+        # started for this alone and stopped after it answers. Raises
+        # Mistake at the mistake it names in a setting, and at anything else
+        # that goes wrong, naming `declaration`'s place.
+        def by_helper: (Plugin plugin, ArtifactsHelper declaration) -> Array[ArtifactDeclaration]
+
+        # What helper `name` answers when it is sent `plugin`'s settings.
+        def answer: (Plugin plugin, String name) -> untyped
+
+        # The artifacts the answer of helper `name` declares, each at
+        # `place`. Raises PluginError at an answer that declares none.
+        def from_answer: (untyped answer, String name, Place place) -> Array[ArtifactDeclaration]
+
+        # What the answer of helper `name` holds as its artifacts. Raises
+        # PluginError at the error it reports, and Mistake, in the
+        # configuration, at the mistake it names.
+        def answered: (Hash[String, untyped] answer, String name) -> untyped
+
+        # The artifact `artifact`, as helper `name` declared it, through
+        # `declarer`. Raises PluginError at one that isn't an artifact.
+        def artifact: (Artifacts declarer, untyped artifact, String name) -> ArtifactDeclaration
+      end
+    end
+  end
+end
