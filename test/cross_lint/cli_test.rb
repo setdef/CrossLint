@@ -79,6 +79,50 @@ class CLITest < Minitest::Test
     assert_equal ["crosslint #{shipped_spec.version}\n", 0], [out.string, status]
   end
 
+  # A spec that, while the command line is read, does what Ruby does when
+  # the signal `name` comes: runs the handler trapped for it. `said` gets
+  # what CrossLint had written to standard error by the time the handler
+  # raised, before anything ran that the signal unwinds.
+  class SignaledSpec < CrossLint::UsageSpec
+    def initialize(name, said) = (@name, @said = name, said)
+
+    def flags
+      handler = Signal.trap(@name, "DEFAULT")
+      Signal.trap(@name, handler)
+      begin
+        handler.call(Signal.list.fetch(@name))
+      ensure
+        @said.call
+      end
+    end
+  end
+
+  def test_says_at_once_that_it_is_stopping_on_ctrl_c_or_sigterm_and_exits_with_128_and_the_signals_number
+    ran = %w[INT TERM].map do |name|
+      err = StringIO.new
+      said = nil
+      status = CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: SignaledSpec.new(name, -> { said = err.string.dup })).run
+      [said, err.string, status]
+    end
+
+    assert_equal [(["crosslint: stopping on SIGINT\n"] * 2) + [130], (["crosslint: stopping on SIGTERM\n"] * 2) + [143]], ran
+  end
+
+  def test_stops_on_a_signal_even_when_standard_error_takes_no_line
+    err = StringIO.new
+    err.define_singleton_method(:puts) { |*| raise Errno::EPIPE }
+
+    assert_equal 143, CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: SignaledSpec.new("TERM", -> {})).run
+  end
+
+  def test_leaves_the_handling_of_ctrl_c_and_sigterm_as_it_found_it
+    handlers = -> { %w[INT TERM].map { |name| Signal.trap(name, "DEFAULT").tap { |handler| Signal.trap(name, handler) } } }
+    before = handlers.call
+    run_cli("--version")
+
+    assert_equal before, handlers.call
+  end
+
   def test_exits_with_130_when_interrupted
     result = begin
       run_cli(spec: BrokenSpec.new(Interrupt.new))

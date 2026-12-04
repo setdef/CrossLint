@@ -14,6 +14,8 @@ long_about #"""
 CrossLint checks a project's artifacts, such as its components or its routes: that each artifact has the pieces it should, and that its pieces agree, as a component and its stub do. Its plugins declare the roles of artifacts, where to find their pieces, and what to check, and the project's configuration, .config/crosslint/config.kdl, lists the plugins it runs. A plugin can add commands under its own name, such as crosslint debt update, and crosslint --help lists the commands of the plugins the project lists.
 
 Findings go to standard output, one per line. The lines CrossLint prints about itself go to standard error, and each begins with "crosslint:".
+
+On Ctrl-C or SIGTERM, CrossLint says at once on standard error that it is stopping, as "crosslint: stopping on SIGINT" or "crosslint: stopping on SIGTERM", with --quiet and --silent too. It then ends every plugin's helper and everything each started, and exits with 130 or 143. A file it was replacing, such as the debt file, keeps either its old contents or its new ones, whole. On Windows, Ctrl-Break ends CrossLint at once, with no line and with neither 130 nor 143; its helpers end with it.
 """#
 after_long_help #"""
 Documentation: https://github.com/setdef/CrossLint/tree/trunk/docs Report a problem: https://forum.setdef.com/c/crosslint
@@ -29,12 +31,13 @@ exit_code 0 "Every check passed, or the command did what it was asked."
 exit_code 1 "A check failed: there is a violation that fails it, or a paid-off entry in the debt file."
 exit_code 2 "CrossLint couldn't run: the command line, the configuration, or a plugin has a mistake, or a plugin's helper couldn't start, or a plugin stopped at a fault."
 exit_code 130 "You interrupted CrossLint with Ctrl-C."
+exit_code 143 "A program ended CrossLint with SIGTERM, the signal kill sends unless told another."
 
 flag "-q --quiet" global=#true help="Print only what fails the check, with no summary" {
   long_help "Prints only what fails the check, with no summary. --debug, or DEBUG set to a value that isn't empty, still prints its debug output."
 }
 flag "-s --silent" global=#true help="Print nothing but errors that stop CrossLint; only the exit status gives the result" {
-  long_help "Prints nothing but errors that stop CrossLint; only the exit status gives the result. --debug, or DEBUG set to a value that isn't empty, still prints its debug output."
+  long_help "Prints nothing but errors that stop CrossLint, and the line that says CrossLint is stopping on Ctrl-C or SIGTERM; only the exit status gives the result. --debug, or DEBUG set to a value that isn't empty, still prints its debug output."
 }
 flag "--no-color" global=#true help="Print no color, as when NO_COLOR is set or the output isn't a terminal" {
   long_help "Prints no color. CrossLint colors only a finding's severity, and only on a terminal, and never when NO_COLOR is set to a value that isn't empty or TERM is dumb. FORCE_COLOR turns color on even off a terminal."

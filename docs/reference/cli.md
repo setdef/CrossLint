@@ -9,6 +9,8 @@ CrossLint checks a project's artifacts, such as its components or its routes: th
 
 Findings go to standard output, one per line. The lines CrossLint prints about itself go to standard error, and each begins with "crosslint:".
 
+On Ctrl-C or SIGTERM, CrossLint says at once on standard error that it is stopping, as "crosslint: stopping on SIGINT" or "crosslint: stopping on SIGTERM", with --quiet and --silent too. It then ends every plugin's helper and everything each started, and exits with 130 or 143. A file it was replacing, such as the debt file, keeps either its old contents or its new ones, whole. On Windows, Ctrl-Break ends CrossLint at once, with no line and with neither 130 nor 143; its helpers end with it.
+
 
 ## Examples
 
@@ -36,7 +38,7 @@ crosslint init --from-ng-nudge
 
 ## Global Flags
 - **`-q --quiet`** — Prints only what fails the check, with no summary. --debug, or DEBUG set to a value that isn't empty, still prints its debug output.
-- **`-s --silent`** — Prints nothing but errors that stop CrossLint; only the exit status gives the result. --debug, or DEBUG set to a value that isn't empty, still prints its debug output.
+- **`-s --silent`** — Prints nothing but errors that stop CrossLint, and the line that says CrossLint is stopping on Ctrl-C or SIGTERM; only the exit status gives the result. --debug, or DEBUG set to a value that isn't empty, still prints its debug output.
 - **`--no-color`** — Prints no color. CrossLint colors only a finding's severity, and only on a terminal, and never when NO_COLOR is set to a value that isn't empty or TERM is dumb. FORCE_COLOR turns color on even off a terminal.
 - **`--debug`** — Prints what crosslint check, a plugin's command, crosslint update, and crosslint init do at each step, to standard error, as when DEBUG is set to a value that isn't empty, so you can see why a check found, or didn't find, what you expected, and why update moved a plugin, or didn't. Each of these lines begins with "crosslint: debug:" and a word for what the line is about: project, for the project's root and configuration; plugin, for each plugin, whether it is local, built in, or shared, and its folder; file, once for each file Git lists in the project, in order; role, for how many artifacts a role's primary pattern found, and for each file it left out; artifact, for each artifact, with each of its pieces and whether it exists; policy, for what each policy applies to, whether it runs on each artifact, with what its when found, and each policy that is off in the configuration; rule, for what each rule found on each artifact, with each violation's severity and detail; helper, for what each helper a program runs gets and answers, as JSON, and each line it writes to standard error; and debt, for what each entry of the debt plugin's file matched. crosslint update says, under plugin, each shared plugin it considers, with its ref; under tag, each tag the plugin's repository lists, with whether update may move to it, and each tag it skips, with why, or takes; and under write, what it sets in the configuration, or would. crosslint init says, under read, which of its files are there; under setting, each setting init --from-ng-nudge carries and where it comes from; and under write, what it writes, or would. Search the lines for a path to see each step it went through. The lines never go to standard output, so --json stays JSON. They print with --quiet and --silent too, since asking for them was on purpose. --debug also prints the trace of a fault. An error CrossLint expects, such as a mistake in the configuration, prints its message and the fix with no trace; one it doesn't expect says it is a bug in CrossLint and where to report it.
 - **`-C --project <dir>`** — Use the project whose root, the folder with .config/crosslint/config.kdl, contains this folder
@@ -49,6 +51,7 @@ crosslint init --from-ng-nudge
 | `1` | A check failed: there is a violation that fails it, or a paid-off entry in the debt file. |
 | `2` | CrossLint couldn't run: the command line, the configuration, or a plugin has a mistake, or a plugin's helper couldn't start, or a plugin stopped at a fault. |
 | `130` | You interrupted CrossLint with Ctrl-C. |
+| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another. |
 
 ## `crosslint check`
 
@@ -118,6 +121,7 @@ A plugin's step can excuse violations, as the debt plugin does for those its deb
 | `1` | A check failed: there is a violation that fails it, or a paid-off entry in the debt file. |
 | `2` | CrossLint couldn't run: the command line, the configuration, or a plugin has a mistake, or a plugin's helper couldn't start, or a plugin stopped at a fault. |
 | `130` | You interrupted CrossLint with Ctrl-C. |
+| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another. |
 
 ### Examples
 
@@ -159,6 +163,7 @@ With --from-ng-nudge, reads .config/ng-nudge/rc.json instead, and writes a confi
 | `1` | A check failed: there is a violation that fails it, or a paid-off entry in the debt file. |
 | `2` | CrossLint couldn't run: the command line, the configuration, or a plugin has a mistake, or a plugin's helper couldn't start, or a plugin stopped at a fault. |
 | `130` | You interrupted CrossLint with Ctrl-C. |
+| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another. |
 
 ### Examples
 
@@ -197,6 +202,7 @@ Writes one line to standard error for each shared plugin, saying what changed or
 | `1` | A check failed: there is a violation that fails it, or a paid-off entry in the debt file. |
 | `2` | CrossLint couldn't run: the command line, the configuration, or a plugin has a mistake, or a plugin's helper couldn't start, or a plugin stopped at a fault. |
 | `130` | You interrupted CrossLint with Ctrl-C. |
+| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another. |
 
 ### Examples
 
@@ -234,6 +240,7 @@ With a command, explains it, as crosslint COMMAND --help does. Without one, list
 | `1` | A check failed: there is a violation that fails it, or a paid-off entry in the debt file. |
 | `2` | CrossLint couldn't run: the command line, the configuration, or a plugin has a mistake, or a plugin's helper couldn't start, or a plugin stopped at a fault. |
 | `130` | You interrupted CrossLint with Ctrl-C. |
+| `143` | A program ended CrossLint with SIGTERM, the signal kill sends unless told another. |
 
 ### Examples
 

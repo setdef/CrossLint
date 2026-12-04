@@ -39,6 +39,10 @@ module CrossLint
     # Each value of --warnings, as Core::Check takes it.
     WARNINGS: Hash[String, :all | :none | :error]
 
+    # The signals CrossLint stops on, as Ruby names them: Ctrl-C's, which
+    # Ruby raises as Interrupt, and SIGTERM.
+    SIGNALS: Array[String]
+
     # `argv` is the command line's words, `out` and `err` standard output
     # and standard error, and `env` the environment. `spec` is the usage
     # spec, which is read from UsageSpec::PATH when it is nil; and `app` is
@@ -46,10 +50,26 @@ module CrossLint
     def initialize: (Array[String] argv, out: _Output, err: _Output, env: _Environment,
                      ?spec: UsageSpec?, ?app: App?) -> void
 
-    # Runs the command line, and returns the exit status.
+    # Runs the command line, and returns the exit status. On Ctrl-C or
+    # SIGTERM, says on `err` at once that it is stopping, ends what it
+    # started, and returns 128 and the signal's number: 130 for Ctrl-C,
+    # 143 for SIGTERM. Leaves each signal's handler as it found it.
     def run: () -> Integer
 
     private
+
+    # Writes that CrossLint is stopping on the signal `name`, and raises
+    # what Ruby raises for it: Interrupt for INT, a SignalException for
+    # any other.
+    def stop: (String name) -> bot
+
+    # Writes on `err` that CrossLint is stopping on the signal `name`, as
+    # "crosslint: stopping on SIGTERM", unless the write fails.
+    def say_stopping: (String name) -> nil
+
+    # Reads the command line, does what it asks, and returns the exit
+    # status: 2 at a mistake, or at a bug in CrossLint, which it reports.
+    def run_command_line: () -> Integer
 
     @argv: Array[String]
 

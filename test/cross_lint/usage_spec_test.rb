@@ -132,7 +132,7 @@ class UsageSpecTest < Minitest::Test
     assert_equal %w[check init update help], spec.commands.map(&:name)
     assert_equal ["command"], spec.commands.last.arguments.map(&:name)
     assert_equal %w[quiet silent no-color debug project], spec.global_flags.map(&:long)
-    assert_equal [0, 1, 2, 130], spec.exit_codes.map(&:code)
+    assert_equal [0, 1, 2, 130, 143], spec.exit_codes.map(&:code)
   end
 
   def test_refuses_a_node_it_does_not_read

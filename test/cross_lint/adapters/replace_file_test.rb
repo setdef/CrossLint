@@ -2,9 +2,10 @@
 
 require "test_helper"
 
-# What ReplaceFile can't show through the files that use it: the error a
-# write ends with when the system denies the rename and then the deletion of
-# the file it wrote beside.
+# What ReplaceFile can't show through the files that use it: what a signal
+# that comes partway through a write leaves, and the error a write ends
+# with when the system denies the rename and then the deletion of the file
+# it wrote beside.
 class ReplaceFileTest < Minitest::Test
   cover "CrossLint::Adapters::ReplaceFile*"
 
@@ -36,6 +37,20 @@ class ReplaceFileTest < Minitest::Test
   end
   File.singleton_class.prepend(DeniedDeletes)
 
+  # Writes half of what each File.binwrite in this thread is given, and
+  # then raises :crosslint_replace_signal, while it is set, as Ctrl-C or
+  # SIGTERM does when it comes partway through a write.
+  module SignaledWrites
+    def binwrite(path, contents, *)
+      signal = Thread.current[:crosslint_replace_signal]
+      return super unless signal
+
+      super(path, contents[0, contents.size / 2])
+      raise signal
+    end
+  end
+  File.singleton_class.prepend(SignaledWrites)
+
   def setup
     @root = Dir.mktmpdir("crosslint")
     @file = File.join(@root, "a.txt")
@@ -50,6 +65,18 @@ class ReplaceFileTest < Minitest::Test
     CrossLint::Adapters::ReplaceFile.call(@file, "new")
 
     assert_equal ["new", ["a.txt"]], [File.read(@file), Dir.children(@root)]
+  end
+
+  def test_leaves_the_file_as_it_was_and_nothing_beside_it_when_ctrl_c_or_sigterm_comes_partway_through_the_write
+    [Interrupt.new, SignalException.new("TERM")].each do |signal|
+      File.write(@file, "old")
+      Thread.current[:crosslint_replace_signal] = signal
+
+      assert_raises(SignalException) { CrossLint::Adapters::ReplaceFile.call(@file, "new, and longer") }
+      assert_equal ["old", ["a.txt"]], [File.read(@file), Dir.children(@root)], signal.inspect
+    ensure
+      Thread.current[:crosslint_replace_signal] = nil
+    end
   end
 
   def test_ends_with_the_error_of_the_rename_when_the_system_denies_the_deletion_of_the_file_it_wrote

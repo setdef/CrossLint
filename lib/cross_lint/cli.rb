@@ -11,6 +11,8 @@ module CrossLint
 
     WARNINGS = { "all" => :all, "none" => :none, "error" => :error }.freeze
 
+    SIGNALS = %w[INT TERM].freeze
+
     def initialize(argv, out:, err:, env:, spec: nil, app: nil)
       @argv = argv
       @out = out
@@ -21,6 +23,33 @@ module CrossLint
     end
 
     def run
+      handlers = SIGNALS.to_h { |name| [name, Signal.trap(name) { stop(name) }] }
+      begin
+        run_command_line
+      rescue SignalException => signal
+        128 + signal.signo
+      ensure
+        handlers.each { |name, handler| Signal.trap(name, handler) }
+      end
+    end
+
+    # Says so at once, before anything the signal unwinds ends a helper or
+    # removes a file, and then unwinds as Ruby's default handler does.
+    private def stop(name)
+      say_stopping(name)
+      raise((name == "INT") ? Interrupt.new : SignalException.new(name))
+    end
+
+    # The signal can come in the middle of a write to standard error, or
+    # after whatever reads it has gone, so the line may not make it out;
+    # CrossLint stops all the same.
+    private def say_stopping(name)
+      @err.puts("#{PREFIX}stopping on SIG#{name}")
+    rescue
+      nil
+    end
+
+    private def run_command_line
       spec = @spec || UsageSpec.load
       line = CommandLine.new(spec, @argv, plugin_flags: -> (words, project) { declared_flags(spec, words, project) })
       command = line.command
@@ -59,8 +88,6 @@ module CrossLint
       mistakes.all.map { |mistake| say(text(mistake)) }.max
     rescue Core::Mistake => mistake
       say(text(mistake))
-    rescue Interrupt
-      130
     rescue StandardError, ScriptError => error
       bug(error)
     end
