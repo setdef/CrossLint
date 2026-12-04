@@ -5,6 +5,7 @@ module CrossLint
   end
 end
 
+require_relative "core/place"
 require_relative "core/mistake"
 require_relative "core/mistakes"
 require_relative "core/spelling"

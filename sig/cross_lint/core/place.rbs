@@ -1,0 +1,29 @@
+module CrossLint
+  module Core
+    # Where in a file a line of a configuration or a manifest is, or a
+    # mistake: the file, and the line where there is one. The adapter
+    # that reads the file makes it, and a message says it as `to_s` gives
+    # it.
+    #
+    # ```ruby
+    # CrossLint::Core::Place.new(file: "plugin.kdl", line: 2).to_s # => "plugin.kdl:2"
+    # CrossLint::Core::Place.new(file: "plugin.kdl").to_s # => "plugin.kdl"
+    # ```
+    class Place < Data
+      # The file, relative to its project's root.
+      attr_reader file: String
+
+      # The line, from 1, or nil for the whole file.
+      attr_reader line: Integer?
+
+      # The place on `line` of `file`, or the whole of `file`.
+      def self.new: (file: String, ?line: Integer?) -> instance
+
+      # The place on `line` of `file`, or the whole of `file`.
+      def initialize: (file: String, ?line: Integer?) -> void
+
+      # The place as a message says it: "FILE:LINE", or "FILE".
+      def to_s: () -> String
+    end
+  end
+end

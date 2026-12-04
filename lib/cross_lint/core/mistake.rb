@@ -1,15 +1,20 @@
 # frozen_string_literal: true
 
+require_relative "place"
+
 module CrossLint
   module Core
     class Mistake < StandardError
-      attr_reader :file, :line
+      attr_reader :place
 
-      def initialize(message, file: nil, line: nil)
+      def initialize(message, place: nil, file: nil, line: nil)
         super(message)
-        @file = file
-        @line = line
+        @place = place || (Place.new(file:, line:) if file)
       end
+
+      def file = place&.file
+
+      def line = place&.line
 
       def self.no_configuration(file, start)
         new("no #{file} in #{start} or any folder above it; run crosslint init in the project's root to write one")
@@ -25,7 +30,7 @@ module CrossLint
           "remove it, and give Git the credentials with a Git credential helper (git help credentials)", file:, line:)
       end
 
-      def location = [file, line].compact.join(":")
+      def location = place.to_s
     end
   end
 end

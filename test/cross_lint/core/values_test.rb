@@ -4,6 +4,7 @@ require "test_helper"
 
 # The value objects of the core that have behavior beyond their fields.
 class CoreValuesTest < Minitest::Test
+  cover "CrossLint::Core::Place*"
   cover "CrossLint::Core::Mistake*"
   cover "CrossLint::Core::Mistakes*"
   cover "CrossLint::Core::Spelling*"
@@ -73,6 +74,16 @@ class CoreValuesTest < Minitest::Test
     assert_equal [%w[tests c]], plugin.targets(policy.with(condition: Condition::PieceExists.new(piece: "stub", line: 2)))
     assert_equal [%w[tests b]], plugin.targets(policy.with(applies_to: AppliesTo.new(artifact: "b", line: 2)))
     assert_equal [%w[other b]], plugin.targets(policy.with(applies_to: AppliesTo.new(artifact: "other/b", line: 2)))
+  end
+
+  def test_a_place_says_its_file_and_its_line_where_it_has_one
+    assert_equal ["plugin.kdl:2", "plugin.kdl"], [Place.new(file: "plugin.kdl", line: 2).to_s, Place.new(file: "plugin.kdl").to_s]
+  end
+
+  def test_a_mistake_says_its_place
+    mistake = Mistake.new("unknown", place: Place.new(file: "plugin.kdl", line: 2))
+
+    assert_equal ["plugin.kdl:2", "plugin.kdl", 2], [mistake.location, mistake.file, mistake.line]
   end
 
   def test_a_mistake_names_where_it_is
