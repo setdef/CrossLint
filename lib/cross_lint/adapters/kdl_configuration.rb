@@ -46,6 +46,19 @@ module CrossLint
         raise Core::Mistake.new("couldn't be written, since permission was denied; close any program that has it open, and run again", place: Core::Place.new(file: FILE))
       end
 
+      def restore_point(root)
+        folder!(root)
+        path = File.join(root, FILE)
+        bytes = File.binread(path) if File.file?(path)
+        made = missing(File.dirname(path))
+        lambda do
+          bytes ? ReplaceFile.call(path, bytes) : FileUtils.rm_f(path)
+          made.each { |folder| Dir.rmdir(folder) }
+        rescue SystemCallError => error
+          raise Core::Mistake.new("couldn't be put back as it was: #{error.message}", place: Core::Place.new(file: FILE))
+        end
+      end
+
       def find_root(start)
         raise Core::Mistake, "no folder #{start}" unless File.directory?(start)
 
@@ -95,6 +108,8 @@ module CrossLint
 
         path
       end
+
+      private def missing(folder) = File.directory?(folder) ? [] : [folder, *missing(File.dirname(folder))]
 
       private def folder!(root)
         raise Core::Mistake, "no folder #{root}" unless File.directory?(root)

@@ -59,10 +59,16 @@ module CrossLint
         # Moves the project whose root is `root`. With `force`, replaces
         # a configuration and a debt file that are there; with `dry_run`,
         # changes nothing. `planned` is called with the changes and the
-        # notes before the first change is made.
+        # notes before the first change is made. When a mistake or a signal
+        # stops it, the project is moved whole or left as it was.
         def call: (String root, ?force: bool, ?dry_run: bool, ?planned: (^(Array[String], Array[String]) -> void)?) -> MoveResult
 
         private
+
+        # Writes `configuration`, and then, when it `moves`, moves
+        # ng-nudge's debt file; puts the configuration back as it was when
+        # a mistake or a signal stops it before the debt file has moved.
+        def make: (String root, Configuration configuration, bool moves) -> void
 
         @configuration: _Configuration
 

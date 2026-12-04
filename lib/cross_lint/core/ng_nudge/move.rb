@@ -66,11 +66,24 @@ module CrossLint
           changes = [*assumed(text), *files, *converted.changes, *carried, *paths.map { |path| "leave #{path}, which ng-nudge never ran" }]
           notes = compare(root, converted)
           planned&.call(changes, notes)
-          unless dry_run
-            @configuration.write(root, converted.configuration)
-            @debt_files.move(root, DEBT_FILE, TrackDebt::FILE) if moves
-          end
+          make(root, converted.configuration, moves) unless dry_run
           MoveResult.new(changes:, notes:, dry_run:)
+        end
+
+        # Moving the debt file is one step, and the last, so that the
+        # project is moved once it has moved, and until then, a failure or
+        # a signal, whenever it comes, puts the configuration back.
+        private def make(root, configuration, moves)
+          return @configuration.write(root, configuration) unless moves
+
+          restore = @configuration.restore_point(root)
+          begin
+            @configuration.write(root, configuration)
+            @debt_files.move(root, DEBT_FILE, TrackDebt::FILE)
+          rescue StandardError, SignalException
+            restore.call if @debt_files.exist?(root, DEBT_FILE)
+            raise
+          end
         end
 
         # What the debug output says of each setting the converted

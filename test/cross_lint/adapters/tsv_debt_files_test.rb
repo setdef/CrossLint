@@ -3,14 +3,16 @@
 require "test_helper"
 
 # What the debt-files contract can't say of TSVDebtFiles#move: the bytes it
-# moves, and what it does when the system denies a rename or a deletion.
+# moves, and what it leaves when the system denies the move.
 class TSVDebtFilesMoveTest < Minitest::Test
   cover "CrossLint::Adapters::TSVDebtFiles*"
 
   Core = CrossLint::Core
 
+  WINDOWS = RbConfig::CONFIG.fetch("host_os").match?(/mswin|mingw/)
+
   # Denies each File.rename in this thread while :crosslint_move_rename_denied
-  # is set, as Windows denies one over a file another program has open.
+  # is set, as Windows denies one of a file another program has open.
   module DeniedRenames
     def rename(from, to)
       raise Errno::EACCES, "#{from}, #{to}" if Thread.current[:crosslint_move_rename_denied]
@@ -19,17 +21,6 @@ class TSVDebtFilesMoveTest < Minitest::Test
     end
   end
   File.singleton_class.prepend(DeniedRenames)
-
-  # Denies each File.delete in this thread while :crosslint_move_delete_denied
-  # is set.
-  module DeniedDeletes
-    def delete(*files)
-      raise Errno::EACCES, files.join(", ") if Thread.current[:crosslint_move_delete_denied]
-
-      super
-    end
-  end
-  File.singleton_class.prepend(DeniedDeletes)
 
   def setup
     @root = Dir.mktmpdir("crosslint")
@@ -50,13 +41,13 @@ class TSVDebtFilesMoveTest < Minitest::Test
     assert_equal ["debt.tsv"], Dir.children(File.join(@root, "new"))
   end
 
-  def test_keeps_the_file_it_moves_over_when_the_rename_is_denied
+  def test_leaves_both_files_as_they_were_when_the_rename_is_denied
     write(@root, "old.tsv", "Rule\tArtifact\tComment\nr\ta\tnew\n")
     write(@root, "debt.tsv", "Rule\tArtifact\tComment\nr\ta\told\n")
     Thread.current[:crosslint_move_rename_denied] = true
     mistake = assert_raises(Core::Mistake) { port.move(@root, "old.tsv", "debt.tsv") }
 
-    assert_equal ["debt.tsv", "couldn't be replaced, since permission was denied; close any program that has it open, and run again"],
+    assert_equal ["old.tsv", "couldn't be moved to debt.tsv, since permission was denied; close any program that has either file open, and run again"],
       [mistake.location, mistake.message]
     assert_equal ["Rule\tArtifact\tComment\nr\ta\told\n", "Rule\tArtifact\tComment\nr\ta\tnew\n", ["debt.tsv", "old.tsv"]],
       [File.binread(File.join(@root, "debt.tsv")), File.binread(File.join(@root, "old.tsv")), Dir.children(@root).sort]
@@ -64,16 +55,18 @@ class TSVDebtFilesMoveTest < Minitest::Test
     Thread.current[:crosslint_move_rename_denied] = nil
   end
 
-  def test_says_what_the_system_said_when_it_cannot_remove_the_file_it_moved
+  # Windows denies moving a file Ruby has open, and macOS and Linux move
+  # it. Either way the file is in one place only.
+  def test_moves_a_file_another_handle_has_open_or_leaves_it_where_it_was_on_windows
     write(@root, "old.tsv", "Rule\tArtifact\tComment\n")
-    mistake = begin
-      Thread.current[:crosslint_move_delete_denied] = true
-      assert_raises(Core::Mistake) { port.move(@root, "old.tsv", "debt.tsv") }
-    ensure
-      Thread.current[:crosslint_move_delete_denied] = nil
+    File.open(File.join(@root, "old.tsv"), "rb") do
+      if WINDOWS
+        assert_raises(Core::Mistake) { port.move(@root, "old.tsv", "debt.tsv") }
+      else
+        port.move(@root, "old.tsv", "debt.tsv")
+      end
     end
 
-    assert_equal "old.tsv", mistake.file
-    assert_match(/\Acouldn't be removed once it was written to debt.tsv: .*old\.tsv/, mistake.message)
+    assert_equal [WINDOWS ? "old.tsv" : "debt.tsv"], Dir.children(@root)
   end
 end

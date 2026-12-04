@@ -43,6 +43,14 @@ module CrossLint
     # when it can't write, and when `root` isn't a folder.
     def write: (String root, Core::Configuration configuration) -> void
 
+    # A proc that puts the configuration of the project whose root is
+    # `root` back as it is now, after `write` has changed it: the
+    # configuration it had, as it was, or none, and none of the folders
+    # `write` made. Raises Core::Mistake when `root` isn't a folder, and
+    # the proc raises Core::Mistake, naming the file, when it can't put it
+    # back.
+    def restore_point: (String root) -> ^() -> void
+
     # Sets the ref of each plugin the configuration of `root` lists, by
     # its URL and path (nil for a plugin with none), that is a key of
     # `refs`, to its value, and
@@ -209,10 +217,11 @@ module CrossLint
     # Moves the file at `from` to `to`, both relative to `root`, as it
     # is, byte for byte, without reading it as entries, so that a file with
     # a mistake moves too. Replaces a file at `to`, makes the folder it is
-    # in when there is none, and leaves nothing at `from`. Raises
-    # Core::Mistake, naming `from`, when there is no file there, and
-    # naming the file when the system denies the move; the file at `to` is
-    # as it was then.
+    # in when there is none, and leaves nothing at `from`. Moves it in one
+    # step: until the move is made, the file is at `from` and the file at
+    # `to` is as it was, and once it is made, nothing is at `from`. Raises
+    # Core::Mistake, naming `from`, when there is no file there, and when
+    # the system denies the move, which it then hasn't made.
     def move: (String root, String from, String to) -> void
   end
 

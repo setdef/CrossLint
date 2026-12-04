@@ -41,6 +41,9 @@ module CrossLint
       # naming the file, when there is none.
       def existing: (String root) -> String
 
+      # `folder` and each folder above it that isn't there, deepest first.
+      def missing: (String folder) -> Array[String]
+
       # Raises Core::Mistake unless `root` is a folder.
       def folder!: (String root) -> void
 

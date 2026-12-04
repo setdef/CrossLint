@@ -127,6 +127,70 @@ class NgNudgeMoveTest < Minitest::Test
     refute world.debt_files.exist?(APP, DEBT)
   end
 
+  # Ctrl-C and SIGTERM raise in whatever CrossLint is doing when they
+  # come, and Windows refuses to move a file another program has open.
+  STOPS = [Interrupt.new, SignalException.new("TERM"), Core::Mistake.new("couldn't be moved", place: Core::Place.new(file: NG_DEBT))].freeze
+
+  def test_leaves_the_project_as_it_was_when_a_signal_or_a_failure_stops_it_before_the_debt_file_moves
+    STOPS.each do |stop|
+      world = world({})
+      world.debt_files.singleton_class.prepend(Module.new { define_method(:move) { |*| raise stop } })
+
+      assert_raises(stop.class) { world.move }
+      assert_unchanged world
+    end
+  end
+
+  def test_leaves_the_project_as_it_was_when_a_signal_comes_just_after_the_configuration_is_written
+    [Interrupt.new, SignalException.new("TERM")].each do |signal|
+      world = world({})
+      world.configuration.singleton_class.prepend(Module.new { define_method(:write) { |*arguments| super(*arguments).then { raise signal } } })
+
+      assert_raises(signal.class) { world.move }
+      assert_unchanged world
+    end
+  end
+
+  def test_puts_back_the_configuration_it_replaced_and_keeps_the_debt_file_when_forced_and_stopped_before_the_debt_file_moves
+    STOPS.each do |stop|
+      world = world({}, existing: true, own_debt: true)
+      world.debt_files.singleton_class.prepend(Module.new { define_method(:move) { |*| raise stop } })
+
+      assert_raises(stop.class) { world.move(force: true) }
+      assert_equal [[], true, ["x"]], [world.configuration.read(APP).plugins, world.debt_files.exist?(APP, NG_DEBT), world.debt_files.read(APP, DEBT).entries.map(&:artifact)]
+    end
+  end
+
+  def test_leaves_the_project_moved_whole_when_a_signal_comes_once_the_debt_file_has_moved
+    world = world({})
+    world.debt_files.singleton_class.prepend(Module.new { define_method(:move) { |*arguments| super(*arguments).then { raise Interrupt } } })
+
+    assert_raises(Interrupt) { world.move }
+    assert_equal [%w[angular debt], false, ["app/card"]],
+      [world.configuration.read(APP).plugins.map(&:name), world.debt_files.exist?(APP, NG_DEBT), world.debt_files.read(APP, DEBT).entries.map(&:artifact)]
+  end
+
+  # Windows refuses to move a file another handle has open, and macOS and
+  # Linux move it.
+  def test_moves_a_project_whose_debt_file_is_open_elsewhere_whole_or_on_windows_leaves_it_as_it_was
+    windows = RbConfig::CONFIG.fetch("host_os").match?(/mswin|mingw/)
+    Dir.mktmpdir("crosslint") do |root|
+      write(root, NG_DEBT, "Rule\tArtifact\tComment\n")
+      move = Core::NgNudge::Move.new(configuration: CrossLint::Adapters::KDLConfiguration.new, ng_nudge: Memory::MemoryNgNudge.new({ root => { RC => "{}" } }),
+        debt_files: CrossLint::Adapters::TSVDebtFiles.new, javascript: Memory::MemoryJavaScript.new({}), project_files: Memory::MemoryProjectFiles.new({ root => [] }))
+      File.open(File.join(root, NG_DEBT), "rb") do
+        if windows
+          assert_raises(Core::Mistake) { move.call(root) }
+        else
+          move.call(root)
+        end
+      end
+
+      assert_equal windows ? [["ng-nudge"], ["debt.tsv"]] : [%w[crosslint ng-nudge], []],
+        [Dir.children(File.join(root, ".config")).sort, Dir.children(File.join(root, ".config/ng-nudge"))]
+    end
+  end
+
   def test_moves_nothing_and_says_nothing_of_a_debt_file_ng_nudge_has_none_of
     world = world({}, debt: false)
     result = world.move

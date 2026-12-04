@@ -30,6 +30,11 @@ module CrossLint
         @projects[root] = configuration
       end
 
+      def restore_point(root)
+        held = @projects.slice(root)
+        -> { held.empty? ? @projects.delete(root) : @projects.merge!(held) }
+      end
+
       def set_refs(root, refs)
         configuration = read(root)
         plugins = configuration.plugins.map { |listing| refs.key?([listing.name, listing.path]) ? listing.with(ref: refs.fetch([listing.name, listing.path])) : listing }

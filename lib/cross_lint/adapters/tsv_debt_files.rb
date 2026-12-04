@@ -56,10 +56,10 @@ module CrossLint
 
         target = File.join(root, to)
         FileUtils.mkdir_p(File.dirname(target))
-        replace(target, to, File.binread(source))
-        File.delete(source)
-      rescue SystemCallError => error
-        raise Core::Mistake.new("couldn't be removed once it was written to #{to}: " + error.message, place: Core::Place.new(file: from))
+        File.rename(source, target)
+      rescue Errno::EACCES
+        raise Core::Mistake.new("couldn't be moved to #{to}, since permission was denied; close any program that has either file open, and run again",
+          place: Core::Place.new(file: from))
       end
 
       private def empty(path) = Core::DebtFile.new(file: path, entries: [], header: nil)

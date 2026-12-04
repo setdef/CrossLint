@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Ctrl-C or SIGTERM during `crosslint init --from-ng-nudge`, or a debt file that can't be moved, such as one another program has open on Windows, leaves the project as it was, or moved whole when the debt file had already moved. Before, CrossLint could stop with its configuration written and ng-nudge's debt file where it was, or, on Windows, with the debt file in both places.
 - On SIGTERM, CrossLint ends every helper and everything it started at once, as it does on Ctrl-C. Before, it gave each helper up to 2 seconds to exit. Ctrl-C or SIGTERM while a plugin's helper declares the plugin's artifacts ends that helper at once too; before, CrossLint gave it up to 2 seconds to exit.
 
 ## [0.4.1] - 2026-12-04

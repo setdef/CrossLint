@@ -108,6 +108,13 @@ module CrossLint
       # it.
       def test_replaces_the_configuration_it_has_whole: () -> void
 
+      # A restore point puts back the configuration a write replaced.
+      def test_puts_back_the_configuration_a_write_replaced: () -> void
+
+      # A restore point taken where there was no configuration takes away
+      # the one a write made, and changes no other project's.
+      def test_takes_away_the_configuration_a_write_made_where_there_was_none: () -> void
+
       # write changes no other project's configuration.
       def test_writes_the_configuration_of_one_project_and_no_other: () -> void
 

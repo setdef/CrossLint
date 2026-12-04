@@ -10,6 +10,8 @@ class KDLConfigurationTest < Minitest::Test
   Mistake = CrossLint::Core::Mistake
   FILE = ".config/crosslint/config.kdl"
 
+  WINDOWS = RbConfig::CONFIG.fetch("host_os").match?(/mswin|mingw/)
+
   # The tests run in their base, so that a fault in the adapter that writes
   # a configuration to the path FILE, relative to the folder it runs in,
   # writes it there and not over the checkout's own configuration.
@@ -421,6 +423,50 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     assert_equal [%(plugin "#{URL}" ref="v1"\n), ["config.kdl"]], [File.binread(path), Dir.children(File.dirname(path))]
   end
 
+  def test_puts_back_every_byte_of_the_file_a_write_replaced_and_its_permissions
+    text = %(// kept\nplugin "#{URL}"   ref="v1" // here too\n)
+    path = write(@base, "project/#{FILE}", text)
+    File.chmod(0o640, path)
+    port = CrossLint::Adapters::KDLConfiguration.new
+    restore = port.restore_point(File.join(@base, "project"))
+    port.write(File.join(@base, "project"), CrossLint::Core::Configuration.new(file: FILE, plugins: [], policies: [], warnings: nil, verbosity: nil))
+    restore.call
+
+    assert_equal [text, ["config.kdl"]], [File.binread(path), Dir.children(File.dirname(path))]
+    assert_equal 0o640, File.stat(path).mode & 0o777 unless WINDOWS
+  end
+
+  def test_takes_away_the_folders_a_write_made_and_no_other
+    FileUtils.mkdir_p(File.join(@base, "kept/.config/ng-nudge"))
+    FileUtils.mkdir_p(File.join(@base, "bare"))
+    port = CrossLint::Adapters::KDLConfiguration.new
+    configuration = CrossLint::Core::Configuration.new(file: FILE, plugins: [], policies: [], warnings: nil, verbosity: nil)
+    %w[kept bare].each do |project|
+      restore = port.restore_point(File.join(@base, project))
+      port.write(File.join(@base, project), configuration)
+      restore.call
+    end
+
+    assert_equal [["ng-nudge"], []], [Dir.children(File.join(@base, "kept/.config")), Dir.children(File.join(@base, "bare"))]
+  end
+
+  def test_says_it_could_not_put_the_file_back_when_the_system_denies_it
+    path = write(@base, "project/#{FILE}", %(plugin "#{URL}" ref="v1"\n))
+    port = CrossLint::Adapters::KDLConfiguration.new
+    restore = port.restore_point(File.join(@base, "project"))
+    port.write(File.join(@base, "project"), CrossLint::Core::Configuration.new(file: FILE, plugins: [], policies: [], warnings: nil, verbosity: nil))
+    mistake = begin
+      Thread.current[:crosslint_config_rename_denied] = true
+      assert_raises(Mistake) { restore.call }
+    ensure
+      Thread.current[:crosslint_config_rename_denied] = nil
+    end
+
+    assert_equal FILE, mistake.file
+    assert_match(/\Acouldn't be put back as it was: Permission denied/, mistake.message)
+    assert_equal "", File.binread(path)
+  end
+
   def test_names_a_folder_that_does_not_exist_when_it_asks_or_writes
     missing = File.join(@base, "missing")
     port = CrossLint::Adapters::KDLConfiguration.new
@@ -428,6 +474,7 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
 
     assert_equal "no folder #{missing}", assert_raises(Mistake) { port.exist?(missing) }.message
     assert_equal "no folder #{missing}", assert_raises(Mistake) { port.write(missing, configuration) }.message
+    assert_equal "no folder #{missing}", assert_raises(Mistake) { port.restore_point(missing) }.message
     refute File.exist?(missing)
   end
 

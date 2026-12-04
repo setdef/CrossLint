@@ -173,6 +173,25 @@ module CrossLint
         assert_equal without_lines(written), without_lines(port.read(folder("app")))
       end
 
+      def test_puts_back_the_configuration_a_write_replaced
+        port = configuration_port({ "app" => ["one", "two"] })
+        restore = port.restore_point(folder("app"))
+        port.write(folder("app"), written_configuration(port.file))
+        restore.call
+
+        assert_equal ["one", "two"], port.read(folder("app")).plugins.map(&:name)
+      end
+
+      def test_takes_away_the_configuration_a_write_made_where_there_was_none
+        port = configuration_port({ "app" => ["one"] })
+        restore = port.restore_point(folder("fresh"))
+        port.write(folder("fresh"), written_configuration(port.file))
+        restore.call
+
+        refute port.exist?(folder("fresh"))
+        assert_equal ["one"], port.read(folder("app")).plugins.map(&:name)
+      end
+
       def test_writes_the_configuration_of_one_project_and_no_other
         port = configuration_port({ "app" => ["one"] })
         port.write(folder("other"), written_configuration(port.file))
