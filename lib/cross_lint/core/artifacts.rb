@@ -16,16 +16,14 @@ module CrossLint
 
     def artifact(name, primary:, pieces: {}, key: nil, optional: false, dotfiles: true)
       raise Core::PluginError, "declared an artifact named #{name.inspect}, which is no string" unless name.is_a?(String)
-      raise Core::PluginError, "declared artifact #{name.dump} with pieces #{pieces.inspect}, which is no hash" unless pieces.is_a?(Hash)
-      raise Core::PluginError, "declared artifact #{name.dump} with optional: #{optional.inspect}, which is neither true nor false" unless [true, false].include?(optional)
 
-      raise Core::PluginError, "declared artifact #{name.dump} with dotfiles: #{dotfiles.inspect}, which is neither true nor false" unless [true, false].include?(dotfiles)
-
+      refuse = -> (what) { raise Core::PluginError, "declared artifact #{name.dump} with #{what}" }
+      refuse.call("pieces #{pieces.inspect}, which is no hash") unless pieces.is_a?(Hash)
+      { "optional" => optional, "dotfiles" => dotfiles }.each do |option, value|
+        refuse.call("#{option}: #{value.inspect}, which is neither true nor false") unless [true, false].include?(value)
+      end
       declared = pieces.map do |piece, pattern|
-        unless piece.is_a?(String)
-          raise Core::PluginError, "declared artifact #{name.dump} with a piece named #{piece.inspect}, which is no string"
-        end
-
+        refuse.call("a piece named #{piece.inspect}, which is no string") unless piece.is_a?(String)
         Core::PieceDeclaration.new(name: piece, pattern: Core::PathPattern.declared(name, pattern), place: @crosslint_place)
       end
       Core::ArtifactDeclaration.new(name:, primary: Core::PathPattern.declared(name, primary), pieces: declared, place: @crosslint_place,

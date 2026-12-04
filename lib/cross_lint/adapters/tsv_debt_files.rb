@@ -113,8 +113,9 @@ module CrossLint
         rule = fields.fetch(0)
         artifact = fields.fetch(1, "")
         detail = fields.fetch(3, "")
-        raise Core::Mistake.new("has an entry with no rule", place: Core::Place.new(file: path, line:)) if rule.empty?
-        raise Core::Mistake.new("has an entry with no artifact", place: Core::Place.new(file: path, line:)) if artifact.empty?
+        { "rule" => rule, "artifact" => artifact }.each do |column, value|
+          raise Core::Mistake.new("has an entry with no #{column}", place: Core::Place.new(file: path, line:)) if value.empty?
+        end
 
         Core::DebtEntry.new(rule:, artifact:, comment: fields.fetch(2, ""), detail: (detail unless detail.empty?), line:, source:)
       end
