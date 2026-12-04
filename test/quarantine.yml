@@ -16,4 +16,6 @@
 # test is the only one to reach some, add a reliable test of them in the
 # same commit. Once CI's runs of rake test:quarantined pass on every
 # system, remove the entry.
-{}
+BundledWorksTest#test_reads_until_the_output_ends_after_npm_exits:
+  issue: https://github.com/setdef/CrossLint/issues/90
+  reason: Timed out once on Windows, and the cause isn't found.
