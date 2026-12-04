@@ -12,6 +12,7 @@
 /coverage/
 /tmp/rubycritic/
 /build/dist/
+/build/stamp.json
 
 # The packages a plugin's tests install into their fixtures.
 /plugins/*/test/**/node_modules/

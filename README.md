@@ -270,9 +270,13 @@ SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```console
 $ crosslint --version
-crosslint VERSION
+crosslint VERSION+COMMIT
+built for macos-aarch64
+ruby 4.1.0preview1 (2026-10-11 master 2d08b5f42f) +PRISM [arm64-darwin23]
 ```
 <!-- SPDX-SnippetEnd -->
+
+The first line is the version, with the commit the archive was built from after the `+`. The second is the platform the archive was built for, and the third is the Ruby it carries, as `ruby --version` prints it.
 
 With [mise](https://mise.jdx.dev/), `mise use 'github:setdef/CrossLint[bin_path=.]'` installs the latest release and puts that folder on the `PATH`.
 
@@ -341,7 +345,7 @@ CrossLint finds some violations ng-nudge misses, such as inputs ng-nudge doesn't
 
 ## Reporting problems
 
-Ask questions and report problems on the [CrossLint forum](https://forum.setdef.com/c/crosslint). Include the command you ran, its output, `crosslint --version`, and your system. GitHub Issues are open to the project's collaborators only.
+Ask questions and report problems on the [CrossLint forum](https://forum.setdef.com/c/crosslint). Include the command you ran, its output, everything `crosslint --version` prints (the version with the commit CrossLint was built from, the platform it was built for, and the Ruby it carries), and your operating system and its version. GitHub Issues are open to the project's collaborators only.
 
 Report a security problem privately, as [SECURITY.md](SECURITY.md) says, never on the forum.
 

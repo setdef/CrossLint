@@ -2,13 +2,17 @@
 # Unpacks a release archive and runs `crosslint --version` and
 # `crosslint --help` from it, with an empty folder as PATH, so that any
 # Ruby installed on this computer is out of reach. Fails when either
-# exits with a status other than 0, when --version doesn't print `crosslint`
-# and the version in crosslint.usage.kdl, or when the first line of --help
-# isn't the name and version there ("CrossLint 0.1.0").
+# exits with a status other than 0, when --version doesn't print three
+# lines, `crosslint` and the version in crosslint.usage.kdl with a commit
+# as build metadata ("crosslint 0.1.0+e83c516"), "built for" and the
+# platform in the archive's name, and the Ruby the archive carries, or
+# when the first line of --help isn't the name and version there
+# ("CrossLint 0.1.0").
 #
 #   smoke-archive.sh ARCHIVE
 #
-# Needs no Ruby and no mise.
+# ARCHIVE is named crosslint-VERSION-PLATFORM.tar.gz, or .zip. Needs no
+# Ruby and no mise.
 
 set -eu
 
@@ -52,12 +56,25 @@ run() {
   printf '%s\n' "$output"
 }
 
+platform=${archive##*/}
+platform=${platform#crosslint-"$version"-}
+platform=${platform%.tar.gz}
+platform=${platform%.zip}
+
 printed=$(run --version)
-if [ "$printed" != "crosslint $version" ]; then
-  echo "smoke-archive.sh: crosslint --version printed '$printed', expected 'crosslint $version'" >&2
+first=$(printf '%s\n' "$printed" | sed -n 1p)
+second=$(printf '%s\n' "$printed" | sed -n 2p)
+third=$(printf '%s\n' "$printed" | sed -n 3p)
+lines=$(printf '%s\n' "$printed" | wc -l | tr -d ' ')
+pattern='^crosslint (.+)\+[0-9a-f]{7,40}$'
+if ! [[ "$first" =~ $pattern ]] || [ "${BASH_REMATCH[1]}" != "$version" ] ||
+  [ "$second" != "built for $platform" ] || [[ "$third" != "ruby "?* ]] || [ "$lines" -ne 3 ]; then
+  echo "smoke-archive.sh: crosslint --version printed:" >&2
+  echo "$printed" >&2
+  echo "smoke-archive.sh: expected 'crosslint $version+COMMIT', 'built for $platform', and the Ruby's 'ruby ...' line" >&2
   exit 1
 fi
-echo "crosslint --version: $printed"
+echo "crosslint --version: $first, $second, $third"
 
 run --help > "$work/help.txt"
 first=$(head -n 1 "$work/help.txt")

@@ -1,0 +1,44 @@
+module CrossLint
+  # What the build that made this copy of CrossLint recorded in it: the
+  # commit it was built from and the platform it was built for, which
+  # crosslint --version prints. A copy that no build made, such as a
+  # clone of the repository, has none, and is NONE.
+  class Stamp < Data
+    # Where the build writes the stamp and the app reads it: build/stamp.json
+    # in the project's folder, which the app carries.
+    PATH: String
+
+    # What the second line of crosslint --version says for a copy no
+    # build stamped.
+    UNSTAMPED: String
+
+    # The stamp of a copy that no build stamped.
+    NONE: Stamp
+
+    # The commit the build was made from, abbreviated as Git abbreviates
+    # it, or nil for NONE.
+    attr_reader commit: String?
+
+    # The platform the build was made for, as the release archives name
+    # it, such as linux-x86_64, or nil for NONE.
+    attr_reader platform: String?
+
+    # A stamp of `commit` and `platform`.
+    def self.new: (commit: String?, platform: String?) -> instance
+
+    # A stamp of `commit` and `platform`.
+    def initialize: (commit: String?, platform: String?) -> void
+
+    # The stamp at `path`, or NONE when there is no file there.
+    def self.load: (?String path) -> Stamp
+
+    # Writes the stamp to `path`, in place of any file there.
+    def write: (?String path) -> Integer
+
+    # The first two lines of crosslint --version, for the program `bin` at
+    # `version`: the version with the commit as Semantic Versioning's
+    # build metadata, and the platform; or, for NONE, the plain version
+    # and UNSTAMPED.
+    def lines: (String bin, String version) -> [String, String]
+  end
+end

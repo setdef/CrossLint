@@ -21,8 +21,15 @@ class CLITest < Minitest::Test
     def flags = raise(@error)
   end
 
-  def test_prints_the_version
-    assert_equal ["tool 1.2.3\n", "", 0], run_cli("--version")
+  def test_prints_the_version_with_the_commit_and_platform_of_the_build_and_the_ruby_it_runs_on
+    stamp = CrossLint::Stamp.new(commit: "e83c516", platform: "linux-x86_64")
+
+    assert_equal ["tool 1.2.3+e83c516\nbuilt for linux-x86_64\n#{RUBY_DESCRIPTION}\n", "", 0], run_cli("--version", stamp:)
+  end
+
+  def test_prints_the_version_of_a_copy_no_build_stamped_and_says_so
+    assert_equal ["tool 1.2.3\nno build stamped this copy with a commit or a platform\n#{RUBY_DESCRIPTION}\n", "", 0],
+      run_cli("--version", stamp: CrossLint::Stamp::NONE)
   end
 
   def test_prints_the_help
@@ -76,7 +83,7 @@ class CLITest < Minitest::Test
     out = StringIO.new
     status = CrossLint::CLI.new(["--version"], out:, err: StringIO.new, env: {}).run
 
-    assert_equal ["crosslint #{shipped_spec.version}\n", 0], [out.string, status]
+    assert_equal [unstamped_version, 0], [out.string, status]
   end
 
   # A spec that, while the command line is read, does what Ruby does when
@@ -558,8 +565,8 @@ class CLITest < Minitest::Test
   end
 
   def test_a_version_flag_after_a_plugins_words_prints_the_version
-    assert_equal ["crosslint #{shipped_spec.version}\n", "", 0], check("debt", "--version", app: app(debt: true))
-    assert_equal ["crosslint #{shipped_spec.version}\n", "", 0], check("debt", "update", "-V", app: app(debt: true))
+    assert_equal [unstamped_version, "", 0], check("debt", "--version", app: app(debt: true))
+    assert_equal [unstamped_version, "", 0], check("debt", "update", "-V", app: app(debt: true))
   end
 
   def test_help_for_a_command_of_crosslint_lists_no_plugin_commands_and_reads_no_project
@@ -1164,10 +1171,10 @@ class CLITest < Minitest::Test
     def tty? = true
   end
 
-  private def run_cli(*argv, spec: fixture_spec, env: {}, app: nil)
+  private def run_cli(*argv, spec: fixture_spec, env: {}, app: nil, stamp: nil)
     out = StringIO.new
     err = StringIO.new
-    status = CrossLint::CLI.new(argv, out:, err:, env:, spec:, app:).run
+    status = CrossLint::CLI.new(argv, out:, err:, env:, spec:, app:, stamp:).run
     [out.string, err.string, status]
   end
 

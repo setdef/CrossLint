@@ -5,7 +5,7 @@ require "test_helper"
 # .github/scripts/build-archive.sh's check of the checkout, run from a copy
 # of the script in a Git repository of these tests' own, with a bundle of
 # the tests' own on the PATH that leaves one archive in build/dist when
-# asked to build.
+# asked to build it for the script's platform.
 class BuildArchiveTest < Minitest::Test
   SCRIPTS = File.expand_path("../../.github/scripts", __dir__)
 
@@ -17,7 +17,7 @@ class BuildArchiveTest < Minitest::Test
     File.binwrite(File.join(@root, "crosslint.usage.kdl"), %(name "CrossLint"\nversion "0.4.0"\n))
     File.binwrite(File.join(@root, ".gitignore"), "/build/\n/archives/\n/coverage/\n")
     File.binwrite(File.join(@bin, "bundle"),
-      %(#!/usr/bin/env bash\n[ "$*" = "exec rake build" ] || exit 0\nmkdir -p build/dist\necho app > build/dist/CrossLint.tar.gz\n))
+      %(#!/usr/bin/env bash\n[ "$*" = "exec rake build[linux-x86_64]" ] || exit 0\nmkdir -p build/dist\necho app > build/dist/CrossLint.tar.gz\n))
     File.chmod(0o755, File.join(@bin, "bundle"))
     git("init", "--quiet")
     git("add", ".")

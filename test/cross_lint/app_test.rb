@@ -42,7 +42,7 @@ class AppTest < Minitest::Test
   end
 
   def test_names_each_way_the_global_flags_are_written_and_refuses_a_plugin_command_flag_written_as_one
-    assert_equal %w[--quiet -q --silent -s --no-color --debug --project -C --help -h --version -V], App.global_flag_names(CrossLint::UsageSpec.load)
+    assert_equal %w[--quiet -q --silent -s --no-color --debug --project -C --version -V --help -h], App.global_flag_names(CrossLint::UsageSpec.load)
     write(@base, "plugins/tool/plugin.kdl", %(step "track-debt"\npolicy "has-debt"\ncommand "go" help="Goes" {\n  flag "-q --quick" help="Quick"\n}\n))
     write(@base, "app/.config/crosslint/config.kdl", %(plugin "tool"\n))
     plugins = File.join(@base, "plugins")

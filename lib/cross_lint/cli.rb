@@ -13,13 +13,14 @@ module CrossLint
 
     SIGNALS = %w[INT TERM].freeze
 
-    def initialize(argv, out:, err:, env:, spec: nil, app: nil)
+    def initialize(argv, out:, err:, env:, spec: nil, app: nil, stamp: nil)
       @argv = argv
       @out = out
       @err = err
       @env = env
       @spec = spec
       @app = app
+      @stamp = stamp
     end
 
     def run
@@ -92,8 +93,11 @@ module CrossLint
       bug(error)
     end
 
+    # RUBY_DESCRIPTION is what `ruby --version` prints for the Ruby that
+    # runs CrossLint, which in an archive is the Ruby the archive carries.
     private def version(spec)
-      @out.write("#{spec.bin} #{spec.version}\n")
+      stamp = @stamp || Stamp.load
+      @out.write([*stamp.lines(spec.bin, spec.version), RUBY_DESCRIPTION].map { |line| "#{line}\n" }.join)
       0
     end
 

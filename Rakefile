@@ -188,13 +188,29 @@ FLEDGE_ENV = {
   "BUNDLE_WITHOUT" => "development:test:check",
 }.freeze
 
+# The commit HEAD is at, as Git abbreviates it, in at least 7 digits.
+def head_commit
+  commit = IO.popen(%w[git rev-parse --short=7 --verify HEAD], &:read).chomp
+  abort "rake: git rev-parse found no commit at HEAD" unless $?.success?
+
+  commit
+end
+
 # The app carries the packages rake packages installs, so the build needs
 # them, and lists each in the notices (tasks/npm_notices.rb), which Fledge
 # writes for the runtime alone. The task packs each archive again with
 # the notices, and fails when an archive's notices or SBOM lack a package
 # it carries.
-desc "Build the app for this computer with Fledge, into build/dist"
-task build: :packages do
+#
+# The stamp, the commit and the platform that crosslint --version prints,
+# is in the project's folder only while Fledge builds, so that a run from
+# the clone never prints the commit of a build. Git ignores it.
+desc "Build the app for this computer with Fledge, into build/dist, stamped with HEAD's commit and PLATFORM, " \
+  "such as linux-x86_64, as in rake 'build[linux-x86_64]'"
+task :build, [:platform] => :packages do |_, arguments|
+  require_relative "lib/cross_lint/stamp"
+  platform = arguments[:platform] || abort("rake build: name the platform the app is for, as in rake 'build[linux-x86_64]'")
+  CrossLint::Stamp.new(commit: head_commit, platform:).write
   # build/Gemfile.lock names the Bundler that locked it, and a Bundler of
   # another version rewrites that name in the lock. Bundler switches to
   # the locked version when it finds that version among the gems it can
@@ -209,21 +225,29 @@ task build: :packages do
     sh env, "bundle", "exec", "fledge", "build", "..", chdir: "build"
     sh env, "bundle", "exec", "ruby", "../tasks/npm_notices.rb", "dist", chdir: "build"
   end
+ensure
+  FileUtils.rm_f(CrossLint::Stamp::PATH) if defined?(CrossLint::Stamp)
 end
 
+# --version names HEAD's commit, so the app was built from this checkout;
+# the smoke test of each archive checks its platform, which this task
+# isn't told.
 desc "Run the built app with nothing on PATH, and check its --version and --help, its notices and SBOM, its rules in Ruby and helpers, " \
   "the environment of a helper, its built-in plugins and their commands, and a shared plugin"
 task "build:check" do
   require_relative "lib/cross_lint"
   app = Dir["build/dist/*/crosslint{,.exe}"].first || abort("rake build:check: no app in build/dist; run rake build")
   spec = CrossLint::UsageSpec.load
-  expected = { "--version" => "#{spec.bin} #{spec.version}\n", "--help" => CrossLint::Help.new(spec).render }
+  expected = {
+    "--version" => /\A#{Regexp.escape("#{spec.bin} #{spec.version}+#{head_commit}")}\nbuilt for [a-z0-9_-]+\nruby \S[^\n]*\n\z/,
+    "--help" => /\A#{Regexp.escape(CrossLint::Help.new(spec).render)}\z/,
+  }
   Dir.mktmpdir do |empty|
     Bundler.with_unbundled_env do
       expected.each do |flag, output|
         actual = IO.popen({ "PATH" => empty }, [File.expand_path(app), flag], err: %i[child out], &:read)
         abort "rake build:check: #{app} #{flag} exited with #{$?.exitstatus}:\n#{actual}" unless $?.success?
-        abort "rake build:check: #{app} #{flag} printed:\n#{actual}" unless actual == output
+        abort "rake build:check: #{app} #{flag} printed:\n#{actual}" unless output.match?(actual)
 
         puts "#{app} #{flag}: matches the spec"
       end

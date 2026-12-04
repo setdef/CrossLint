@@ -45,10 +45,12 @@ module CrossLint
 
     # `argv` is the command line's words, `out` and `err` standard output
     # and standard error, and `env` the environment. `spec` is the usage
-    # spec, which is read from UsageSpec::PATH when it is nil; and `app` is
-    # the composition root, an App when it is nil.
+    # spec, which is read from UsageSpec::PATH when it is nil; `app` is
+    # the composition root, an App when it is nil; and `stamp` is what the
+    # build recorded in this copy, which is read from Stamp::PATH when it
+    # is nil.
     def initialize: (Array[String] argv, out: _Output, err: _Output, env: _Environment,
-                     ?spec: UsageSpec?, ?app: App?) -> void
+                     ?spec: UsageSpec?, ?app: App?, ?stamp: Stamp?) -> void
 
     # Runs the command line, and returns the exit status. On Ctrl-C or
     # SIGTERM, says on `err` at once that it is stopping, ends what it
@@ -83,7 +85,10 @@ module CrossLint
 
     @app: App?
 
-    # Writes the program's name and version, and returns 0.
+    @stamp: Stamp?
+
+    # Writes the program's name and version, with the commit and platform
+    # of the build, and the Ruby that runs it, and returns 0.
     def version: (UsageSpec spec) -> Integer
 
     # Runs crosslint help: writes the help of the command `topic`, or of

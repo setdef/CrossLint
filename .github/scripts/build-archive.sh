@@ -14,7 +14,8 @@
 # changes the files that hold the version in a tag's run. After that
 # check, rake build installs the packages each built-in plugin runs with
 # (rake packages), which the app then carries, and lists them in the
-# archive's notices and SBOM.
+# archive's notices and SBOM. It stamps the app with the commit Git has
+# checked out and with PLATFORM, which `crosslint --version` prints.
 
 set -eu
 
@@ -40,7 +41,7 @@ fi
 export BUNDLE_WITHOUT=${BUNDLE_WITHOUT:-check}
 export BUNDLE_PATH=${BUNDLE_PATH:-${TMPDIR:-/tmp}/crosslint-bundle}
 bundle install
-bundle exec rake build
+bundle exec rake "build[$platform]"
 
 set -- build/dist/*."$extension"
 if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then

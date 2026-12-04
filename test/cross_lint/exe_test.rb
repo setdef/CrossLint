@@ -10,8 +10,8 @@ class ExeTest < Minitest::Test
   EXE = File.join(ROOT, "exe", "crosslint")
   TUTORIAL = "docs/getting-started.md"
 
-  def test_prints_the_version_and_exits_with_0
-    assert_equal ["crosslint #{shipped_spec.version}\n", "", 0], crosslint("--version")
+  def test_prints_the_version_says_no_build_stamped_a_clone_and_exits_with_0
+    assert_equal [unstamped_version, "", 0], crosslint("--version")
   end
 
   def test_prints_the_help_the_spec_gives

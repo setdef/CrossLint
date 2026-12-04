@@ -77,6 +77,10 @@ module TestHelper
 
   def shipped_spec = CrossLint::UsageSpec.load
 
+  # What crosslint --version prints when run from this clone, which no
+  # build stamped.
+  def unstamped_version = "crosslint #{shipped_spec.version}\nno build stamped this copy with a commit or a platform\n#{RUBY_DESCRIPTION}\n"
+
   def write(base, path, text)
     full = File.join(base, path)
     FileUtils.mkdir_p(File.dirname(full))

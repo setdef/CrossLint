@@ -7,7 +7,7 @@ If you get stuck, [post on the forum](https://forum.setdef.com/c/crosslint) with
 ## What you need
 
 - **Git, and a shell such as bash or zsh.** On Windows, use Git Bash, which comes with Git for Windows.
-- **CrossLint on your `PATH`,** from [the README's installation steps](../README.md#installation). Check that the shell finds it, and that it prints `crosslint` and the version you installed:
+- **CrossLint on your `PATH`,** from [the README's installation steps](../README.md#installation). Check that the shell finds it, and that its first line is `crosslint` and the version you installed, with the commit it was built from after the `+`. On a Mac:
 
   <!--
   SPDX-SnippetBegin
@@ -16,7 +16,9 @@ If you get stuck, [post on the forum](https://forum.setdef.com/c/crosslint) with
   -->
   ```console
   $ crosslint --version
-  crosslint VERSION
+  crosslint VERSION+COMMIT
+  built for macos-aarch64
+  ruby 4.1.0preview1 (2026-10-11 master 2d08b5f42f) +PRISM [arm64-darwin23]
   ```
   <!-- SPDX-SnippetEnd -->
 
