@@ -395,4 +395,4 @@ Break the helper, such as by making it answer no violations, and both tests fail
 
 ## What CrossLint doesn't do
 
-CrossLint has no command that tests a plugin, and no format for the findings a fixture should give. A plugin's tests are the project's, in its test framework, as this guide's are, and reach CrossLint only through `crosslint check --json` and its exit status.
+CrossLint has no command that tests a plugin, and no format for the findings a fixture should give. A plugin's tests are the project's, in its test framework, as this guide's are, and reach CrossLint only through `crosslint check --json` and its exit status. To share the plugin with other projects, with its fixture and its test, read [Publish a shared plugin](publish-a-shared-plugin.md).
