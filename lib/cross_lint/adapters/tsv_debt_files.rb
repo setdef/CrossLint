@@ -2,6 +2,7 @@
 
 require "fileutils"
 require_relative "replace_file"
+require_relative "tsv_debt_files/records"
 require_relative "../core"
 
 module CrossLint
@@ -10,14 +11,6 @@ module CrossLint
       COLUMNS = %w[Rule Artifact Comment].freeze
 
       DETAIL = "Detail"
-
-      QUOTE = 34
-
-      NEWLINE = 10
-
-      RETURN = 13
-
-      TAB = 9
 
       # Each of these makes d3-dsv quote a field when it writes one.
       QUOTED = /["\t\n\r]/
@@ -29,17 +22,15 @@ module CrossLint
         data = File.binread(full)
         raise Core::Mistake.new("isn't valid UTF-8", place: Core::Place.new(file: path)) unless data.dup.force_encoding(Encoding::UTF_8).valid_encoding?
 
-        records = records(data, path)
+        records = Records.of(data, path)
+        header = records.fetch(0)
+        rows = records.drop(1)
         # An empty file, and the single newline ng-nudge writes for one,
         # read as one empty field.
-        return empty(path) if records == [[[""], 0, 1]]
+        return empty(path) if rows.empty? && header.fields == [""]
 
-        columns = header_columns(records.first, path)
-        ends = records.drop(1).map { |record| record.fetch(1) } + [data.bytesize]
-        entries = records.drop(1).each_with_index.map do |(fields, start, line), index|
-          entry(fields, columns, line, slice(data, start, ends.fetch(index + 1)), path)
-        end
-        Core::DebtFile.new(file: path, entries:, header: slice(data, 0, ends.fetch(0)))
+        columns = header_columns(header, path)
+        Core::DebtFile.new(file: path, entries: rows.map { |row| entry(row, columns, path) }, header: header.source)
       end
 
       def write(root, path, debt)
@@ -95,15 +86,17 @@ module CrossLint
           place: Core::Place.new(file: path))
       end
 
-      private def header_columns(record, path)
-        columns = record.first
+      private def header_columns(header, path)
+        columns = header.fields
         return columns if [COLUMNS, [*COLUMNS, DETAIL]].include?(columns)
 
         raise Core::Mistake.new("has the columns #{columns.map(&:dump).join(', ')} in its header, " \
           "where CrossLint reads \"Rule\", \"Artifact\", \"Comment\", and an optional \"Detail\"", place: Core::Place.new(file: path, line: 1))
       end
 
-      private def entry(fields, columns, line, source, path)
+      private def entry(row, columns, path)
+        fields = row.fields
+        line = row.line
         if fields.size > columns.size
           raise Core::Mistake.new("has #{fields.size} fields, where the header has #{columns.size} columns", place: Core::Place.new(file: path, line:))
         end
@@ -115,74 +108,7 @@ module CrossLint
           raise Core::Mistake.new("has an entry with no #{column}", place: Core::Place.new(file: path, line:)) if value.empty?
         end
 
-        Core::DebtEntry.new(rule:, artifact:, comment: fields.fetch(2, ""), detail: (detail unless detail.empty?), line:, source:)
-      end
-
-      private def slice(data, from, to)
-        bytes = data.byteslice(from, to - from) #: String
-        bytes.force_encoding(Encoding::UTF_8)
-      end
-
-      # The records of `data`, read as d3-dsv reads tab-separated values:
-      # each as its fields, the offset it starts at, and the line it starts
-      # on. Fields end at a tab, and records at "\n", "\r\n", or "\r"; a
-      # field that starts with a quote ends at the next quote not doubled,
-      # and holds what is between, with each doubled quote as one. One line
-      # ending at the end is no record, and empty data is one empty field.
-      #
-      # From `stop` on, the data holds only the line ending removed from its
-      # end, so no tab or quote is found there, and a field that ends at
-      # `stop` ends the data.
-      private def records(data, path)
-        stop = data.bytesize
-        stop -= 1 if data.getbyte(stop - 1) == NEWLINE
-        stop -= 1 if data.getbyte(stop - 1) == RETURN
-        records = [] #: Array[[Array[String], Integer, Integer]]
-        at = 0
-        line = 1
-        loop do
-          start = at
-          fields = [] #: Array[String]
-          loop do
-            value, at = field(data, at, stop, path, line)
-            fields << value
-            break unless data.getbyte(at) == TAB
-
-            at += 1
-          end
-          records << [fields, start, line]
-          break if at == stop
-
-          at += (data.getbyte(at) == RETURN && data.getbyte(at + 1) == NEWLINE) ? 2 : 1
-          line += breaks(slice(data, start, at))
-        end
-        records
-      end
-
-      private def breaks(bytes) = bytes.count("\n") + bytes.count("\r") - bytes.scan("\r\n").size
-
-      # The field at `at`, and where the tab or line ending after it is, or
-      # `stop`.
-      private def field(data, at, stop, path, line)
-        return quoted(data, at, stop, path, line) if data.getbyte(at) == QUOTE
-
-        found = data.index(/[\t\n\r]/n, at) || stop
-        [slice(data, at, found), found]
-      end
-
-      private def quoted(data, at, stop, path, line)
-        close = at
-        loop do
-          close = data.index('"', close + 1) || raise(Core::Mistake.new("has a quote that doesn't end", place: Core::Place.new(file: path, line:)))
-          break unless data.getbyte(close + 1) == QUOTE
-
-          close += 1
-        end
-        unless close + 1 == stop || [TAB, NEWLINE, RETURN].include?(data.getbyte(close + 1))
-          raise Core::Mistake.new("has text after a closing quote", place: Core::Place.new(file: path, line:))
-        end
-
-        [slice(data, at + 1, close).gsub('""', '"'), close + 1]
+        Core::DebtEntry.new(rule:, artifact:, comment: fields.fetch(2, ""), detail: (detail unless detail.empty?), line:, source: row.source)
       end
     end
   end

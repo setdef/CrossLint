@@ -1,0 +1,95 @@
+module CrossLint
+  module Adapters
+    class TSVDebtFiles
+      # One record of a debt file, as d3-dsv reads it.
+      class Record < Data
+        # Its fields, with each quoted one as it reads unquoted.
+        attr_reader fields: Array[String]
+
+        # The line it starts on, from 1.
+        attr_reader line: Integer
+
+        # Its bytes, as UTF-8, from its first up to the next record's, so
+        # with its line ending, if it has one.
+        attr_reader source: String
+
+        # A record with these fields.
+        def self.new: (fields: Array[String], line: Integer, source: String) -> instance
+
+        # A record with these fields.
+        def initialize: (fields: Array[String], line: Integer, source: String) -> void
+      end
+
+      # The records of tab-separated values, read as d3-dsv reads them.
+      # Fields end at a tab, and records at "\n", "\r\n", or "\r"; a field
+      # that starts with a quote ends at the next quote not doubled, and
+      # holds what is between, with each doubled quote as one. One line
+      # ending at the end starts no record, and empty data is one record
+      # of one empty field.
+      class Records
+        # What ends a field before the next one.
+        SEPARATOR: Regexp
+
+        # What ends a record.
+        LINE_ENDING: Regexp
+
+        # A byte that ends neither a field nor a record.
+        TEXT: Regexp
+
+        # A field not in quotes.
+        UNQUOTED: Regexp
+
+        # A field in quotes, with what is inside them.
+        QUOTED: Regexp
+
+        # The records of `data`, the bytes of the file at `path`. Raises
+        # Core::Mistake, naming the file and the record's line, for a
+        # quote that doesn't end, or text after one that does.
+        def self.of: (String data, String path) -> Array[Record]
+
+        # A reader of the records of `data`, the bytes of the file at
+        # `path`.
+        def initialize: (String data, String path) -> void
+
+        # Every record of the data, once. Raises as Records.of does.
+        def read: () -> Array[Record]
+
+        private
+
+        @data: String
+
+        @path: String
+
+        @scanner: StringScanner
+
+        @line: Integer
+
+        @ended: bool
+
+        # The record at the scanner. Sets `@ended` when it is the last.
+        def record: () -> Record
+
+        # The fields of the record at the scanner.
+        def fields: () -> Array[String]
+
+        # The field at the scanner.
+        def field: () -> String
+
+        # The quoted field at the scanner, as it reads unquoted.
+        def quoted: () -> String
+
+        # How many line endings `bytes` has.
+        def breaks: (String bytes) -> Integer
+
+        # The bytes of the data from `from` up to `to`, as UTF-8.
+        def slice: (Integer from, Integer to) -> String
+
+        # `bytes`, as UTF-8.
+        def utf8: (String bytes) -> String
+
+        # A mistake in the record at `@line`.
+        def mistake: (String message) -> Core::Mistake
+      end
+    end
+  end
+end

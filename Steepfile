@@ -7,7 +7,7 @@ target :lib do
   signature "sig"
   check "lib"
 
-  library "did_you_mean", "digest", "ferro-kdl", "fileutils", "json", "minitest", "open3", "pathname", "securerandom", "timeout"
+  library "did_you_mean", "digest", "ferro-kdl", "fileutils", "json", "minitest", "open3", "pathname", "securerandom", "strscan", "timeout"
 
   configure_code_diagnostics(D::Ruby.default)
 end
