@@ -119,6 +119,28 @@ module CrossLint
     # shared plugin has no ref, its tags can't be listed, or a tag can't
     # be fetched, and changes nothing then.
     class UpdatePlugins
+      # How far an update may move a plugin from the tag it is at:
+      # Compatible, or Latest under --latest.
+      interface _Reach
+        # The tag the plugin is at.
+        def current: () -> VersionTag
+
+        # The tags of `versions` the update may move to.
+        def reachable: (VersionTags versions) -> VersionTags
+
+        # The tags of `versions` above `current` that the update may not
+        # move to, which its line names, in ascending order.
+        def newer: (VersionTags versions) -> Array[String]
+
+        # The tag of `versions` the update moves to, or nil when there is
+        # none to move to.
+        def target: (VersionTags versions) -> VersionTag?
+
+        # Whether the update may move to a tag of `version`, which is above
+        # `current`, as the debug output says it.
+        def above: (Version version) -> String
+      end
+
       # A use case that reads the configuration and sets refs through
       # `configuration`, lists and fetches tags through `shared_plugins`,
       # and reads the minimum version of each tag's manifest through

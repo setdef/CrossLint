@@ -1,0 +1,32 @@
+module CrossLint
+  module Core
+    class UpdatePlugins
+      # How far `crosslint update` moves a plugin by default: to the
+      # newest tag compatible with the one it is at.
+      class Compatible < Data
+        # The tag the plugin is at.
+        attr_reader current: VersionTag
+
+        # The reach from `current`.
+        def self.new: (current: VersionTag) -> instance
+
+        # The reach from `current`.
+        def initialize: (current: VersionTag) -> void
+
+        # The tags of `versions` compatible with `current`.
+        def reachable: (VersionTags versions) -> VersionTags
+
+        # The tags of `versions` above `current` that aren't compatible
+        # with it, in ascending order.
+        def newer: (VersionTags versions) -> Array[String]
+
+        # The newest tag of `versions` compatible with `current`.
+        def target: (VersionTags versions) -> VersionTag?
+
+        # Whether update may move to a tag of `version`, which is above
+        # `current`: only when it is compatible.
+        def above: (Version version) -> String
+      end
+    end
+  end
+end

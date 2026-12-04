@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "update_plugins/compatible"
+require_relative "update_plugins/latest"
+
 module CrossLint
   module Core
     class Update < Data.define(:listing, :newest, :newer, :skipped)
@@ -107,15 +110,15 @@ module CrossLint
         @debug&.write("plugin") { considered(listing, ref, current) }
         return Update.new(listing:, newest: nil) unless current
 
+        reach = (latest ? Latest : Compatible).new(current:)
         listed = tags[listing.name] ||= @shared_plugins.tags(listing.name)
-        @debug&.write("tag") { TagVerdicts.new(shown: listing.shown, current:, latest:).lines(listed).join("\n") }
+        @debug&.write("tag") { TagVerdicts.new(shown: listing.shown, reach:).lines(listed).join("\n") }
         versions = VersionTags.parse(listed)
-        reachable = latest ? versions : versions.compatible_with(current)
-        newer = (latest ? VersionTags.parse([]) : versions.newer_incompatible(current)).tags.map(&:text)
-        target = latest ? versions.newest(keep: current) : versions.compatible_update(current)
+        newer = reach.newer(versions)
+        target = reach.target(versions)
         return Update.new(listing:, newest: target&.text, newer:) unless target && target.version > current.version
 
-        found, skipped = readable(listing, reachable.above(current))
+        found, skipped = readable(listing, reach.reachable(versions).above(current))
         @debug&.write("tag") { "#{listing.shown}: takes no tag above #{current.text}, so it stays" } unless found
         Update.new(listing:, newest: (found || current).text, newer:, skipped:)
       rescue FetchError => error

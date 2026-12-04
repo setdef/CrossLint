@@ -2,21 +2,17 @@
 
 module CrossLint
   module Core
-    class TagVerdicts < Data.define(:shown, :current, :latest)
+    class TagVerdicts < Data.define(:shown, :reach)
       def lines(texts) = texts.map { |text| "#{shown}: lists #{text}, which #{verdict(VersionTag.parse(text))}" }
 
       private def verdict(tag)
         return "isn't a version tag, vX.Y.Z or X.Y.Z, so update ignores it" unless tag
 
-        above(tag.version) || "isn't above #{current.text}, so update ignores it"
-      end
+        current = reach.current
+        version = tag.version
+        return reach.above(version) if version > current.version
 
-      private def above(version)
-        return unless version > current.version
-        return "is above #{current.text}, so update may move to it" if latest
-        return "is above #{current.text} and compatible with it, so update may move to it" if current.version.compatible_with?(version)
-
-        "is above #{current.text} but not compatible with it, so update leaves it; --latest allows it"
+        "isn't above #{current.text}, so update ignores it"
       end
     end
   end
