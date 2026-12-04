@@ -54,16 +54,40 @@ module CrossLint
       # exited and been reaped has nothing to hold, and raises nothing.
       # Nor does a process that was created after `spawned`, which
       # defaults to when popen3 started `pid`: it took the pid of a child
-      # that exited and was reaped, and the job leaves it alone.
-      def initialize: (Integer pid, ?spawned: Time?) -> void
+      # that exited and was reaped, and the job leaves it alone. Asks
+      # Windows for each of these through `kernel32`.
+      def initialize: (Integer pid, ?spawned: Time?, ?kernel32: _Kernel32) -> void
 
       # Ends every process in the job and closes the job, the first time;
       # does nothing after.
       def kill: () -> void
 
+      # The functions of Windows' kernel32.dll that a job object needs, as
+      # Kernel32 calls them.
+      interface _Kernel32
+        # What the function `name`, of `arguments` and `result` types, each
+        # :pointer or :int, returns for `values`.
+        def call: (String name, Array[Symbol] arguments, Symbol result, *untyped values) -> untyped
+
+        # The error Windows reported to the last call that failed.
+        def last_error: () -> Integer
+      end
+
+      # Windows' kernel32.dll, through fiddle; on Windows alone.
+      class Kernel32
+        include _Kernel32
+
+        # Loads kernel32.dll.
+        def initialize: () -> void
+
+        private
+
+        @library: Fiddle::Handle
+      end
+
       private
 
-      @kernel32: Fiddle::Handle
+      @kernel32: _Kernel32
 
       @job: untyped
 
@@ -78,9 +102,9 @@ module CrossLint
       def created: (untyped process) -> Time
 
       # What kernel32's function `name`, of `arguments` and `result`
-      # Fiddle types, returns for `values`. Raises Core::PluginError, as
-      # every call that fails by returning zero does.
-      def checked: (String name, Array[Integer] arguments, Integer result, *untyped values) -> untyped
+      # types, returns for `values`. Raises Core::PluginError, as every
+      # call that fails by returning zero does.
+      def checked: (String name, Array[Symbol] arguments, Symbol result, *untyped values) -> untyped
 
       # Whether the process `process`, a handle, has exited, or does
       # within EXIT_WAIT milliseconds.
@@ -90,8 +114,8 @@ module CrossLint
       def failed: (String name) -> Core::PluginError
 
       # Calls kernel32's function `name`, of `arguments` and `result`
-      # Fiddle types, with `values`.
-      def call: (String name, Array[Integer] arguments, Integer result, *untyped values) -> untyped
+      # types, with `values`.
+      def call: (String name, Array[Symbol] arguments, Symbol result, *untyped values) -> untyped
     end
   end
 end

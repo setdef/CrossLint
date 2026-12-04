@@ -47,18 +47,13 @@ module CrossLint
       # has exited and been reaped.
       INVALID_PARAMETER = 87
 
-      def initialize(pid, spawned: SPAWNED.delete(pid))
-        # Ruby 4.1 has fiddle as a bundled gem, which the Gemfile asks for
-        # on Windows.
-        require "fiddle"
-        @kernel32 = Fiddle.dlopen("kernel32")
-        pointer = Fiddle::TYPE_VOIDP
-        int = Fiddle::TYPE_INT
-        @job = checked("CreateJobObjectW", [pointer, pointer], pointer, nil, nil)
+      def initialize(pid, spawned: SPAWNED.delete(pid), kernel32: Kernel32.new)
+        @kernel32 = kernel32
+        @job = checked("CreateJobObjectW", %i[pointer pointer], :pointer, nil, nil)
         begin
           limits = "\0" * LIMITS_SIZE
           limits[LIMIT_FLAGS, 4] = [KILL_ON_JOB_CLOSE].pack("L")
-          checked("SetInformationJobObject", [pointer, int, pointer, int], int, @job, EXTENDED_LIMIT_INFORMATION, limits, LIMITS_SIZE)
+          checked("SetInformationJobObject", %i[pointer int pointer int], :int, @job, EXTENDED_LIMIT_INFORMATION, limits, LIMITS_SIZE)
           hold(pid, spawned)
         rescue Core::PluginError
           kill
@@ -92,8 +87,8 @@ module CrossLint
         return unless job
 
         @job = nil
-        call("TerminateJobObject", [Fiddle::TYPE_VOIDP, Fiddle::TYPE_INT], Fiddle::TYPE_INT, job, 1)
-        call("CloseHandle", [Fiddle::TYPE_VOIDP], Fiddle::TYPE_INT, job)
+        call("TerminateJobObject", %i[pointer int], :int, job, 1)
+        call("CloseHandle", %i[pointer], :int, job)
       end
 
       private
@@ -103,34 +98,31 @@ module CrossLint
       # reaped and another process took it: that process is no child's,
       # and the child has nothing to hold.
       def hold(pid, spawned)
-        pointer = Fiddle::TYPE_VOIDP
-        int = Fiddle::TYPE_INT
-        process = call("OpenProcess", [int, int, int], pointer, ASSIGN, 0, pid)
+        process = call("OpenProcess", %i[int int int], :pointer, ASSIGN, 0, pid)
         if process.to_i.zero?
           # A process that has exited has nothing to hold, and its output
           # and status are read as for any process that has finished.
-          return if pid.positive? && Fiddle.win32_last_error.to_i == INVALID_PARAMETER
+          return if pid.positive? && @kernel32.last_error == INVALID_PARAMETER
 
           raise failed("OpenProcess")
         end
         begin
           return if spawned && created(process) > spawned
 
-          checked("AssignProcessToJobObject", [pointer, pointer], int, @job, process)
+          checked("AssignProcessToJobObject", %i[pointer pointer], :int, @job, process)
         rescue Core::PluginError
           # Windows refuses to put a process that has exited, but has not
           # been reaped, in a job, with error 5, access denied.
           raise unless exited?(process)
         ensure
-          call("CloseHandle", [pointer], int, process)
+          call("CloseHandle", %i[pointer], :int, process)
         end
       end
 
       # When the process that `process` is a handle of was created.
       def created(process)
-        pointer = Fiddle::TYPE_VOIDP
         creation = "\0" * 8
-        checked("GetProcessTimes", [pointer] * 5, Fiddle::TYPE_INT, process, creation, "\0" * 8, "\0" * 8, "\0" * 8)
+        checked("GetProcessTimes", %i[pointer] * 5, :int, process, creation, "\0" * 8, "\0" * 8, "\0" * 8)
         Time.at(Rational(creation.unpack1("Q"), TICKS) - EPOCH)
       end
 
@@ -145,11 +137,28 @@ module CrossLint
 
       # Whether the process that `process` is a handle of has exited,
       # which WAIT_OBJECT_0, 0, answers.
-      def exited?(process) = call("WaitForSingleObject", [Fiddle::TYPE_VOIDP, Fiddle::TYPE_INT], Fiddle::TYPE_INT, process, EXIT_WAIT).to_i.zero?
+      def exited?(process) = call("WaitForSingleObject", %i[pointer int], :int, process, EXIT_WAIT).to_i.zero?
 
-      def failed(name) = Core::PluginError.new("couldn't be put in a job object: #{name} failed with Windows error #{Fiddle.win32_last_error.to_i}")
+      def failed(name) = Core::PluginError.new("couldn't be put in a job object: #{name} failed with Windows error #{@kernel32.last_error}")
 
-      def call(name, arguments, result, *values) = Fiddle::Function.new(@kernel32[name], arguments, result).call(*values)
+      def call(...) = @kernel32.call(...)
+
+      # Windows' kernel32.dll, through fiddle.
+      class Kernel32
+        def initialize
+          # Ruby 4.1 has fiddle as a bundled gem, which the Gemfile asks for
+          # on Windows.
+          require "fiddle"
+          @library = Fiddle.dlopen("kernel32")
+        end
+
+        def call(name, arguments, result, *values)
+          types = { pointer: Fiddle::TYPE_VOIDP, int: Fiddle::TYPE_INT }
+          Fiddle::Function.new(@library[name], arguments.map { |type| types.fetch(type) }, types.fetch(result)).call(*values)
+        end
+
+        def last_error = Fiddle.win32_last_error.to_i
+      end
     end
   end
 end
