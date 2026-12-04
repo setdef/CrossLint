@@ -11,10 +11,6 @@ module CrossLint
 
       NODES = %w[artifact artifacts policy rule helper setting command step crosslint].freeze
 
-      GROUPS = { "all" => Core::Condition::All, "any" => Core::Condition::Any }.freeze
-
-      CONDITIONS = ["piece-exists", "not", *GROUPS.keys].freeze
-
       SEVERITIES = %w[error warning].freeze
 
       # The one type annotation a manifest reads: a helper's command=,

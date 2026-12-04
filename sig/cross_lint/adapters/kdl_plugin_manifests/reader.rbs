@@ -18,6 +18,8 @@ module CrossLint
 
         @helpers: Helpers
 
+        @conditions: Conditions
+
         # Each node at the top of `document` called `name`, read by `read`.
         def nodes: [T] (String name) { (KDLDocument::Node node) -> T } -> Array[T]
 
@@ -52,16 +54,6 @@ module CrossLint
 
         # Reads a `policy` node.
         def policy: (KDLDocument::Node node) -> Core::Policy
-
-        # Reads a policy's `when` node, whose arguments and block state its
-        # condition.
-        def when_condition: (KDLDocument::Node node) -> Core::condition
-
-        # Reads a condition, named by the node's name.
-        def condition: (KDLDocument::Node node) -> Core::condition
-
-        # The conditions in the block of `not`, `all`, or `any`.
-        def conditions: (KDLDocument::Node node, String usage, ?nonempty: bool) -> Array[Core::condition]
 
         # Reads a policy's `rule` node.
         def policy_rule: (KDLDocument::Node node) -> Core::PolicyRule

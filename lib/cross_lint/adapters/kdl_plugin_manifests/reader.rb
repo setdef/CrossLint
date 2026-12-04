@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../kdl_document"
+require_relative "conditions"
 require_relative "helpers"
 
 module CrossLint
@@ -10,6 +11,7 @@ module CrossLint
         def initialize(document)
           @document = document
           @helpers = Helpers.new(document)
+          @conditions = Conditions.new(document)
         end
 
         def manifest
@@ -110,42 +112,8 @@ module CrossLint
           raise @document.mistake("policy #{name.dump} has no rule", node) if rules.empty?
 
           Core::Policy.new(name:, applies_to:,
-            condition: condition && when_condition(condition), rules: rules.map { |rule| policy_rule(rule) },
+            condition: condition && @conditions.stated(condition), rules: rules.map { |rule| policy_rule(rule) },
             place: node.place)
-        end
-
-        private def when_condition(node)
-          kind, *rest = node.arguments
-          raise @document.mistake("when has no condition; write it as when piece-exists PIECE", node) unless kind
-
-          condition(KDLDocument::Node.new(name: kind.to_s, place: node.place, arguments: rest,
-            properties: node.properties, children: node.children))
-        end
-
-        private def condition(node)
-          @document.properties(node, [])
-          case node.name
-          when "piece-exists"
-            piece = @document.string(node, "piece-exists PIECE")
-            @document.children(node, [])
-            Core::Condition::PieceExists.new(piece:, place: node.place)
-          when "not"
-            inner = conditions(node, "not { CONDITION }")
-            raise @document.mistake("not has #{inner.size} conditions; write it as not { CONDITION }", node) unless inner.size == 1
-
-            Core::Condition::Not.new(condition: inner.first, place: node.place)
-          when *GROUPS.keys
-            GROUPS.fetch(node.name).new(conditions: conditions(node, "#{node.name} { CONDITION ... }", nonempty: true), place: node.place)
-          else
-            raise @document.mistake(Core::Spelling.unknown("condition", node.name, CONDITIONS), node)
-          end
-        end
-
-        private def conditions(node, usage, nonempty: false)
-          @document.arguments(node, usage, 0)
-          raise @document.mistake("#{node.name} has no condition; write it as #{usage}", node) if nonempty && node.children.empty?
-
-          node.children.map { |child| condition(child) }
         end
 
         private def policy_rule(node)

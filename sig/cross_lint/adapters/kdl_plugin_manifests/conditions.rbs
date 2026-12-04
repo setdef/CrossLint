@@ -1,0 +1,44 @@
+module CrossLint
+  module Adapters
+    class KDLPluginManifests
+      # Reads the condition a policy's `when` states, and the conditions
+      # inside it, each named by its keyword. Raises Core::Mistake at the
+      # first one it can't read.
+      class Conditions
+        # The conditions on the conditions inside them, by their keyword.
+        GROUPS: Hash[String, singleton(Core::Condition::All) | singleton(Core::Condition::Any)]
+
+        # The keywords of the conditions a policy's `when` can state.
+        KEYWORDS: Array[String]
+
+        # A reader of the conditions in `document`.
+        def initialize: (KDLDocument document) -> void
+
+        # The condition the `when` node `node` states: its first argument is
+        # the condition's keyword, and the rest of the node is the
+        # condition's.
+        def stated: (KDLDocument::Node node) -> Core::condition
+
+        private
+
+        @document: KDLDocument
+
+        # Reads a condition, named by the node's name.
+        def condition: (KDLDocument::Node node) -> Core::condition
+
+        # Reads `piece-exists PIECE`.
+        def piece_exists: (KDLDocument::Node node) -> Core::Condition::PieceExists
+
+        # Reads `not { CONDITION }`, which holds one condition.
+        def negation: (KDLDocument::Node node) -> Core::Condition::Not
+
+        # Reads `all` or `any`, which hold at least one condition.
+        def group: (KDLDocument::Node node) -> (Core::Condition::All | Core::Condition::Any)
+
+        # The conditions in the block of `node`, which takes no arguments, as
+        # `usage` shows.
+        def inside: (KDLDocument::Node node, String usage) -> Array[Core::condition]
+      end
+    end
+  end
+end
