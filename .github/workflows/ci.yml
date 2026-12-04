@@ -30,24 +30,29 @@
 # finishes, and it proves the commit at its head.
 #
 # How a release is cut. The last job calls Cutter's release workflow
-# (setdef/Cutter, docs/reference/release.md at the tag the job pins). On a
-# trunk run whose other jobs passed, it publishes nothing, and writes in
-# the run's summary the version the commit would release as, worked out
-# from the entries under CHANGELOG.md's Unreleased section since the last
-# release. To release, push an annotated tag of that version on that
-# commit: `git tag -a v0.5.0 -m v0.5.0 COMMIT`, then `git push origin
-# v0.5.0`. Nobody commits a version or a date first. The tag's run writes
-# the tag's version into the checkout (.github/scripts/set-version.sh)
-# before it builds, so the archives and `crosslint --version` carry it.
-# Once every other job of that run has passed, Cutter publishes the GitHub
-# release with the archives, a SHA256SUMS file, and notes from the
-# changelog, then pushes one commit to trunk that dates the release in
-# CHANGELOG.md and, through set-version.sh, raises trunk's version to it,
-# and starts a run of this workflow there with workflow_dispatch, since a
-# push made with a run's token starts none. A run that stops says why, in
-# the Release job; what each message means is in Cutter's reference, under
-# "Why a run stops". A run started by hand on a tag builds and checks it,
-# and releases and signs nothing: only a tag's push releases.
+# (setdef/Cutter, docs/reference/release.md at the tag the job pins), with
+# release-without-tag set to false, so that only a tag's push releases. On
+# a trunk run, it publishes nothing, and writes in the run's summary and in
+# its log the version the commit would release as, worked out from the
+# entries under CHANGELOG.md's Unreleased section since the last release.
+# To release, push an annotated tag of that version on that commit: `git
+# tag -a v0.5.0 -m v0.5.0 COMMIT`, then `git push origin v0.5.0`. Nobody
+# commits a version or a date first. The tag's run writes the tag's version
+# into the checkout (.github/scripts/set-version.sh) before it builds, so
+# the archives and `crosslint --version` carry it. Once every other job of
+# that run has passed, Cutter publishes the GitHub release with the
+# archives, a SHA256SUMS file, and notes from the changelog, then pushes
+# one commit to trunk that dates the release in CHANGELOG.md and, through
+# set-version.sh, raises trunk's version to it, and starts a run of this
+# workflow there with workflow_dispatch, since a push made with a run's
+# token starts none. When that commit doesn't land, Cutter writes a warning
+# that says why, and the next trunk run's Release job, or a rerun of the
+# tag's, tries it again. When Cutter stops a tag's run, it says why in the
+# Release job and files an issue in this repository, labeled cutter, that
+# says what to do, and the job passes; Cutter's reference explains each
+# message under "Why a run stops" and each issue under "Issues for a
+# person". A run started by hand on a tag builds and checks it, and
+# releases and signs nothing: only a tag's push releases.
 
 name: CI
 
@@ -379,21 +384,28 @@ jobs:
   # as every action here is. Every other job is in its needs, since Cutter
   # releases a tag only when every other job of the run passed, and counts
   # a skipped one as failed. On trunk, where the build jobs are skipped,
-  # it runs unless a job failed: Cutter doesn't look at a branch run's
-  # jobs. It runs only for trunk and for a tag's push, since Cutter
-  # refuses a pull request's run, any branch but trunk, and a tag's run
-  # started by hand. Its record step runs set-version.sh on trunk with the
-  # version it released.
+  # it runs unless a job failed: a trunk run releases nothing, so Cutter
+  # doesn't look at its jobs. It runs only for trunk and for a tag's push,
+  # since Cutter stops a pull request's run and a tag's run started by
+  # hand, and previews nothing on another branch. Cutter's job asks for
+  # issues: write, to file the issues it leaves for a person, and GitHub
+  # starts it only when this job grants that. Its record step runs
+  # set-version.sh on trunk with the version it released.
   release:
     name: Release
     needs: [check, test-macos, test-windows, build, smoke, archives, tag]
     if: >-
       ${{ !cancelled() && !failure() && (github.ref == 'refs/heads/trunk' ||
       (github.ref_type == 'tag' && github.event_name == 'push')) }}
-    uses: setdef/Cutter/.github/workflows/release.yml@647ae70dfa73d93ba218f1c4686b9524829b8adf # v0.1.0
+    uses: setdef/Cutter/.github/workflows/release.yml@b15cb9c1ce3747d59830733c77fad8ad13f3308a # v0.4.9
     permissions:
       contents: write
       actions: write
+      issues: write
     with:
       artifact: release
       record-command: .github/scripts/set-version.sh "$CUTTER_VERSION"
+      # Releasing a trunk run's commit would need the build jobs on trunk
+      # and a job that calls Cutter's version workflow, which this workflow
+      # doesn't have.
+      release-without-tag: false
