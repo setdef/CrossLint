@@ -28,6 +28,8 @@ module CrossLint
 
     def self.load(path = PATH) = new(File.read(path))
 
+    def self.shipped = @shipped ||= load
+
     # The short name, long name, and value of a flag written as -n --name
     # <value>. A flag that is written wrong goes to `failing` with what is
     # wrong, which raises Error unless it is given another way to stop; it

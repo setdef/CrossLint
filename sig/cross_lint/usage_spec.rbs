@@ -229,6 +229,12 @@ module CrossLint
     # Reads the spec at `path`.
     def self.load: (?String path) -> UsageSpec
 
+    # The spec CrossLint ships, read the first time it is asked for and
+    # the same one after that, so a run of CrossLint reads it once.
+    def self.shipped: () -> UsageSpec
+
+    self.@shipped: UsageSpec?
+
     # Reads a spec from its KDL `source`.
     def initialize: (String source) -> void
 

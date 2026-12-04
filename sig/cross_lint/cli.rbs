@@ -64,7 +64,8 @@ module CrossLint
 
     # `argv` is the command line's words, `out` and `err` standard output
     # and standard error, and `env` the environment. `spec` is the usage
-    # spec, which is read from UsageSpec::PATH when it is nil; `app` is
+    # spec, which is UsageSpec.shipped when it is nil, and which the app
+    # it builds reads the program's commands, flags, and version from; `app` is
     # the composition root, an App when it is nil; `stamp` is what the
     # build recorded in this copy, which is read from Stamp::PATH when it
     # is nil; and `ending` is how CrossLint ends once a signal has
@@ -180,7 +181,7 @@ module CrossLint
     # configuration to the newest tag of its repository, or with --dry-run
     # lists what it would move, and writes a line for each shared plugin
     # to standard error, none with --silent. Returns 0.
-    def update: (CommandLine line) -> Integer
+    def update: (UsageSpec spec, CommandLine line) -> Integer
 
     # Runs crosslint init: writes the configuration with the recommended
     # plugins in the project's folder, or with --dry-run lists what it

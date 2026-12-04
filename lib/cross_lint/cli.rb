@@ -63,7 +63,7 @@ module CrossLint
     end
 
     private def run_command_line
-      spec = @spec || UsageSpec.load
+      spec = @spec || UsageSpec.shipped
       line = CommandLine.new(spec, @argv, plugin_flags: -> (words, project) { declared_flags(spec, words, project) })
       command = line.command
       words = line.words
@@ -80,7 +80,7 @@ module CrossLint
 
       if running && command
         return check(spec, line) if command.name == "check"
-        return update(line) if command.name == "update"
+        return update(spec, line) if command.name == "update"
         return init(spec, line) if command.name == "init"
         return explain(spec, line, line.topic) if command.name == "help"
 
@@ -206,8 +206,7 @@ module CrossLint
       [commands, found]
     end
 
-    private def application(spec) = @app || App.new(err: @err, debug: debug?, reserved: spec.commands.map(&:name), reserved_flags: App.global_flag_names(spec),
-      version: spec.version)
+    private def application(spec) = @app || App.new(err: @err, debug: debug?, spec:)
 
     private def check_project(app, line, project, command = nil, flags = {})
       # A plugin's command has flags of its own, which may be named as
@@ -258,8 +257,8 @@ module CrossLint
 
     # --silent leaves out each plugin's line, but not the line before each
     # request, which tells the person that CrossLint is reaching the network.
-    private def update(line)
-      app = @app || App.new(err: @err, debug: debug?)
+    private def update(spec, line)
+      app = application(spec)
       result = app.update(line.value("project") || Dir.pwd, dry_run: line.flags.key?("dry-run"), latest: line.flags.key?("latest"))
       result.lines.each { |text| @err.puts(PREFIX + text) } unless line.flags.key?("silent")
       0

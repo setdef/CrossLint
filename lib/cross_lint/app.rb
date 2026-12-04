@@ -14,7 +14,7 @@ module CrossLint
     def initialize(configuration: Adapters::KDLConfiguration.new, manifests: Adapters::KDLPluginManifests.new,
       project_files: Adapters::GitProjectFiles.new, crosslint_ruby: Adapters::FileCrossLintRuby.new, helpers: nil, shared_plugins: nil, plugins: PLUGINS,
       built_in: BUILT_IN, debt_files: Adapters::TSVDebtFiles.new, ng_nudge: Adapters::FileNgNudge.new, javascript: Adapters::NodeJavaScript.new,
-      reserved: nil, reserved_flags: nil, version: nil, err: $stderr, debug: false
+      spec: UsageSpec.shipped, err: $stderr, debug: false
     )
       @configuration = configuration
       @manifests = manifests
@@ -27,9 +27,9 @@ module CrossLint
       @ng_nudge = ng_nudge
       @javascript = javascript
       @built_in = built_in_plugins(plugins, built_in)
-      @reserved = reserved || UsageSpec.load.commands.map(&:name)
-      @reserved_flags = reserved_flags || self.class.global_flag_names(UsageSpec.load)
-      @version = version || UsageSpec.load.version
+      @reserved = spec.commands.map(&:name)
+      @reserved_flags = self.class.global_flag_names(spec)
+      @version = spec.version
       @crosslint = Core::Version.parse(@version) || raise(ArgumentError, "#{@version.dump} isn't a version of CrossLint, X.Y.Z")
       @steps = { "track-debt" => Core::TrackDebt.new(debt_files:, debug: @debug) } #: Hash[String, Core::_Step]
     end

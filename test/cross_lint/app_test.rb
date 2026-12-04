@@ -50,7 +50,7 @@ class AppTest < Minitest::Test
     message = /\Aplugin tool in .* gives command "go" the flag -q, which is a global flag of CrossLint; name the flag another way\z/
 
     assert_match message, assert_raises(Mistake) { App.new(plugins:, built_in:).load_project(File.join(@base, "app")) }.message
-    assert_equal ["tool"], App.new(plugins:, built_in:, reserved_flags: ["-Q"]).load_project(File.join(@base, "app")).plugins.map(&:name)
+    assert_equal ["tool"], App.new(plugins:, built_in:, spec: fixture_spec).load_project(File.join(@base, "app")).plugins.map(&:name)
   end
 
   def test_finds_the_built_in_plugins_in_crosslints_plugins_folder
@@ -65,27 +65,27 @@ class AppTest < Minitest::Test
   def test_reads_a_configuration_only_when_it_is_the_crosslint_its_first_line_names_or_a_newer_one
     write(@base, "app/.config/crosslint/config.kdl", %(crosslint min="1.2"\nplugin "debt"\nnext-feature\n))
     root = File.join(@base, "app")
-    mistake = assert_raises(Mistake) { App.new(version: "1.1.9").load_project(root) }
+    mistake = assert_raises(Mistake) { App.new(spec: spec_of(version: "1.1.9")).load_project(root) }
 
     assert_equal [".config/crosslint/config.kdl:1", "needs CrossLint 1.2 or later, and this is CrossLint 1.1.9; upgrade CrossLint"],
       [mistake.location, mistake.message]
-    assert_match(/unknown node "next-feature"/, assert_raises(Mistake) { App.new(version: "1.2.0").load_project(root) }.message)
-    assert_match(/needs CrossLint 1.2 or later/, assert_raises(Mistake) { App.new(version: "1.1.9").update(root) }.message)
+    assert_match(/unknown node "next-feature"/, assert_raises(Mistake) { App.new(spec: spec_of(version: "1.2.0")).load_project(root) }.message)
+    assert_match(/needs CrossLint 1.2 or later/, assert_raises(Mistake) { App.new(spec: spec_of(version: "1.1.9")).update(root) }.message)
   end
 
   def test_reads_a_plugin_only_when_it_is_the_crosslint_its_manifests_first_line_names_or_a_newer_one
     write(@base, "app/.config/crosslint/config.kdl", %(plugin ".config/crosslint/modules"\n))
     write(@base, "app/.config/crosslint/modules/plugin.kdl", %(crosslint min="2"\nnext-feature\n))
     root = File.join(@base, "app")
-    mistake = assert_raises(Mistake) { App.new(version: "1.9.0").load_project(root) }
+    mistake = assert_raises(Mistake) { App.new(spec: spec_of(version: "1.9.0")).load_project(root) }
 
     assert_equal [".config/crosslint/modules/plugin.kdl:1", "plugin modules needs CrossLint 2 or later, and this is CrossLint 1.9.0; upgrade CrossLint"],
       [mistake.location, mistake.message]
-    assert_match(/unknown node "next-feature"/, assert_raises(Mistake) { App.new(version: "2.0.0").load_project(root) }.message)
+    assert_match(/unknown node "next-feature"/, assert_raises(Mistake) { App.new(spec: spec_of(version: "2.0.0")).load_project(root) }.message)
   end
 
   def test_refuses_a_version_of_crosslint_that_isnt_three_numbers
-    assert_raises(ArgumentError) { App.new(version: "1.2.0-rc.1") }
+    assert_raises(ArgumentError) { App.new(spec: spec_of(version: "1.2.0-rc.1")) }
   end
 
   # ng-nudge counted its debt file as an artifact (lib/console-output.js:16).
@@ -152,11 +152,11 @@ class AppTest < Minitest::Test
     built_in = %w[check tool]
 
     assert_match(/\Aplugin check in .* adds commands, and check is reserved/, assert_raises(Mistake) { App.new(plugins:, built_in:).load_project(File.join(@base, "app")) }.message)
-    assert_equal ["check"], App.new(plugins:, built_in:, reserved: ["other"]).load_project(File.join(@base, "app")).plugins.map(&:name)
+    assert_equal ["check"], App.new(plugins:, built_in:, spec: fixture_spec).load_project(File.join(@base, "app")).plugins.map(&:name)
     write(@base, "app/.config/crosslint/config.kdl", %(plugin "tool"\n))
 
     assert_equal ["tool"], App.new(plugins:, built_in:).load_project(File.join(@base, "app")).plugins.map(&:name)
-    assert_match(/\Aplugin tool in .* adds commands, and tool is reserved/, assert_raises(Mistake) { App.new(plugins:, built_in:, reserved: ["tool"]).load_project(File.join(@base, "app")) }.message)
+    assert_match(/\Aplugin tool in .* adds commands, and tool is reserved/, assert_raises(Mistake) { App.new(plugins:, built_in:, spec: spec_of(commands: %w[tool])).load_project(File.join(@base, "app")) }.message)
   end
 
   # The other folders of CrossLint's plugins folder are shared plugins.
@@ -337,7 +337,7 @@ class AppTest < Minitest::Test
     write(origin, "plugin.kdl", %(crosslint min="99"\n#{MANIFEST}))
     [%w[commit -q -a -m two], %w[tag v1.2.0]].each { |arguments| assert Open3.capture3("git", *arguments, chdir: origin).last.success? }
     write(@base, ".config/crosslint/config.kdl", %(plugin #{url.dump} ref="v1.0.0"\n))
-    app = App.new(err: StringIO.new, version: "1.4.0",
+    app = App.new(err: StringIO.new, spec: spec_of(version: "1.4.0"),
       shared_plugins: CrossLint::Adapters::GitSharedPlugins.new(err: StringIO.new, cache: File.join(@base, "cache"), schemes: ["file://"]))
 
     assert_equal ["#{url}: moved from v1.0.0 to v1.1.0; skipped v1.2.0, which needs CrossLint 99 or later, as this is CrossLint 1.4.0"], app.update(@base).lines
@@ -493,6 +493,14 @@ class AppTest < Minitest::Test
     mistake = assert_raises(Mistake) { app.load_project("/app") }
 
     assert_equal "crosslint.json", mistake.location
+  end
+
+  # The tests' small usage spec, with the version `version` and a command
+  # for each of `commands`.
+  private def spec_of(version: nil, commands: [])
+    source = File.read(File.join(ROOT, "test", "fixtures", "tool.usage.kdl"))
+    source = source.sub('version "1.2.3"', %(version "#{version}")) if version
+    CrossLint::UsageSpec.new(source + commands.map { |name| %(cmd "#{name}" help="Does it"\n) }.join)
   end
 
   # A repository of a plugin called shared-docs, with these tags, on the

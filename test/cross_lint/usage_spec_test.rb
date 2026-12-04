@@ -19,6 +19,11 @@ class UsageSpecTest < Minitest::Test
     assert_nil spec.after_long_help
   end
 
+  def test_reads_the_spec_it_ships_once_and_hands_out_that_one_each_time
+    assert_same Spec.shipped, Spec.shipped
+    assert_equal Spec.load.version, Spec.shipped.version
+  end
+
   def test_reads_the_top_level_flags
     assert_equal [
       Spec::Flag.new(short: "v", long: "verbose", value: nil, help: "Say more", long_help: nil, choices: nil,
