@@ -157,6 +157,10 @@ module CrossLint
       # declaration whose primary pattern matches no file.
       def notices: (Project project, Hash[String, Hash[String, Array[Artifact]]] kinds) -> Array[Notice]
 
+      # What the summary says of the violations among `violations` that
+      # `step` excused, such as "2 accepted as debt", or nil for none.
+      def excused_by: (StepResult step, Array[Violation] violations) -> String?
+
       # A notice for each of `plugin`'s artifact declarations that matches
       # no file in `found`, its artifacts by declaration, leaving out the
       # optional ones; or, when none matches a file and one is optional,

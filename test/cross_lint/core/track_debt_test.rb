@@ -23,8 +23,8 @@ class TrackDebtTest < Minitest::Test
   def test_excuses_each_violation_an_entry_matches
     result = step([violation("lib/a.rb"), violation("lib/b.rb")], [entry("tests/has-test", "lib/a.rb", "later")])
 
-    assert_equal [[violation("lib/a.rb")], [], [], [], ["1 accepted as debt"]],
-      [result.excused, result.paid_off, result.notices, result.violations, result.summary]
+    assert_equal [[violation("lib/a.rb")], [], [], [], "accepted as debt"],
+      [result.excused, result.paid_off, result.notices, result.violations, result.excused_as]
   end
 
   def test_says_under_debug_what_each_entry_matched_or_why_it_is_left_alone
@@ -45,7 +45,7 @@ class TrackDebtTest < Minitest::Test
 
     assert_equal PaidOffEntry.new(plugin: "tests", policy: "has-test", artifact: "lib/a.rb", file: FILE, line: 3,
       message: "the debt entry at #{FILE}:3 is paid off, since no violation matches it; crosslint debt update removes it"), result.paid_off.last
-    assert_equal [[], []], [result.excused, result.summary]
+    assert_equal [], result.excused
   end
 
   def test_reads_no_debt_file_as_no_entries
@@ -190,8 +190,8 @@ Notice.new(place: Place.new(file: FILE, line: 3), message: "the entry for tests/
 
     assert_equal [["tests/has-test", "app/card.component", "both"], ["tests/has-test", "app/card.service", "both"]],
       written.map { |each| [each.rule, each.artifact, each.comment] }.sort
-    assert_equal [[], ["wrote #{FILE}: 0 entries added, 0 removed, 1 rewritten"], ["2 accepted as debt"]],
-      [result.notices, result.wrote, result.summary]
+    assert_equal [[], ["wrote #{FILE}: 0 entries added, 0 removed, 1 rewritten"], 2],
+      [result.notices, result.wrote, result.excused.size]
   end
 
   def test_matches_every_detail_with_an_entry_ng_nudge_wrote_with_a_warning
@@ -434,8 +434,8 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
   def test_reports_the_state_the_update_left
     result = step([violation("lib/a.rb")], [entry("tests/has-test", "lib/gone.rb")], update: true)
 
-    assert_equal [[violation("lib/a.rb")], [], ["1 accepted as debt"], ["wrote #{FILE}: 1 entry added, 1 removed"]],
-      [result.excused, result.paid_off, result.summary, result.wrote]
+    assert_equal [[violation("lib/a.rb")], [], ["wrote #{FILE}: 1 entry added, 1 removed"]],
+      [result.excused, result.paid_off, result.wrote]
   end
 
   def test_writes_a_file_that_doesnt_exist

@@ -182,6 +182,9 @@ module CrossLint
       # The properties of `report-entries`.
       REPORT: Array[String]
 
+      # What the summary calls the violations the step excuses.
+      EXCUSED_AS: String
+
       # The settings in `settings`, from the configuration. Raises Mistake
       # for a setting given twice, or given in a form the step can't use,
       # at the setting's place.

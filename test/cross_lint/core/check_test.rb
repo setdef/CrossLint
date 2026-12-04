@@ -603,7 +603,7 @@ Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
     attr_reader :inputs
 
     def initialize(answer = nil, **result)
-      @answer = answer || -> (_) { CrossLint::Core::StepResult.new(excused: [], violations: [], paid_off: [], notices: [], wrote: [], summary: []).with(**result) }
+      @answer = answer || -> (_) { CrossLint::Core::StepResult.new(excused: [], violations: [], paid_off: [], notices: [], wrote: [], excused_as: "accepted as debt").with(**result) }
       @inputs = []
     end
 
@@ -641,7 +641,7 @@ Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
   end
 
   def test_leaves_out_what_a_step_excuses_and_reports_what_it_adds
-    excuse = -> (input) { StepResult.new(excused: input.violations.take(1), violations: [debt_violation(:warning)], paid_off: [], notices: [], wrote: [], summary: ["1 accepted as debt"]) }
+    excuse = -> (input) { StepResult.new(excused: input.violations.take(1), violations: [debt_violation(:warning)], paid_off: [], notices: [], wrote: [], excused_as: "accepted as debt") }
     result = check(project(tests_plugin, stepped), files: ["lib/a.rb", "lib/b.rb", "test/b_test.rb", "lib/c.rb"], steps: { "track-debt" => ScriptedStep.new(excuse) })
 
     assert_equal [["debt.tsv", "line 2"], ["lib/c.rb", "no test file at test/c_test.rb"]], result.findings.map { |each| [each.artifact, each.message] }
@@ -653,7 +653,7 @@ Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
   end
 
   def test_counts_each_violation_a_step_excuses_whatever_quiet_or_hiding_warnings_leaves_out
-    excuse = -> (input) { StepResult.new(excused: input.violations, violations: [], paid_off: [], notices: [], wrote: [], summary: []) }
+    excuse = -> (input) { StepResult.new(excused: input.violations, violations: [], paid_off: [], notices: [], wrote: [], excused_as: "accepted as debt") }
     files = ["lib/a.rb", "lib/b.rb"]
     counted = [{}, { verbosity: :quiet }, { warnings: :none }, { verbosity: :silent }].map do |options|
       check(project(mixed_plugin, stepped), files:, steps: { "track-debt" => ScriptedStep.new(excuse) }, **options).summary.excused
@@ -759,10 +759,10 @@ Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
   end
 
   def test_fails_at_a_paid_off_entry_alone
-    step = ScriptedStep.new(paid_off: [paid_off("lib/a.rb")], summary: ["0 accepted as debt"])
+    step = ScriptedStep.new(paid_off: [paid_off("lib/a.rb")])
     result = check(project(stepped, stepped("other")), files: [], steps: { "track-debt" => step })
 
-    assert_equal [true, ["0 accepted as debt", "0 accepted as debt"]], [result.failed, result.summary.steps]
+    assert_equal [true, []], [result.failed, result.summary.steps]
   end
 
   def test_drops_only_what_a_step_adds_of_the_policy_the_configuration_disables

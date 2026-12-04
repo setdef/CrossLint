@@ -209,9 +209,14 @@ module CrossLint
         findings += passed(kinds, checked, left) if output.lists_passed?
         notices = notices.select { output.shows_notices? } + steps.flat_map(&:notices).select { output.shows_step_notices? }
         summary = summary(kinds, checked, shown, output.warnings_shown?, faults.size)
-          .with(paid_off: paid_off.size, excused: accepted.size, steps: steps.flat_map(&:summary))
+          .with(paid_off: paid_off.size, excused: accepted.size, steps: steps.filter_map { |step| excused_by(step, violations) })
         CheckResult.new(notices:, findings: sort((findings + paid_off).reject { output.silent? }), summary:, verbosity: output.verbosity, failed:,
           faults:, wrote: steps.flat_map(&:wrote).reject { output.silent? })
+      end
+
+      def excused_by(step, violations)
+        count = violations.count { |violation| step.excused.include?(violation) }
+        "#{count} #{step.excused_as}" unless count.zero?
       end
 
       def notices(project, kinds)

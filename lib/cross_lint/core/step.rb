@@ -6,6 +6,6 @@ module CrossLint
 
     class StepInput < Data.define(:project, :plugin, :violations, :faulted, :command, :flags); end
 
-    class StepResult < Data.define(:excused, :violations, :paid_off, :notices, :wrote, :summary); end
+    class StepResult < Data.define(:excused, :violations, :paid_off, :notices, :wrote, :excused_as); end
   end
 end

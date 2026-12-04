@@ -83,8 +83,8 @@ module CrossLint
     end
 
     # What a step did: the violations it excuses, those it adds, the
-    # paid-off entries it reports, its warnings, what it wrote, and what the
-    # summary says of it.
+    # paid-off entries it reports, its warnings, what it wrote, and the
+    # words the summary counts the violations it excuses with.
     class StepResult < Data
       # The violations it excuses, which then don't fail the check.
       attr_reader excused: Array[Violation]
@@ -102,16 +102,17 @@ module CrossLint
       # added, 0 removed".
       attr_reader wrote: Array[String]
 
-      # What the summary says of it, such as "2 accepted as debt".
-      attr_reader summary: Array[String]
+      # What the summary calls the violations it excuses, after their
+      # number, such as "accepted as debt".
+      attr_reader excused_as: String
 
       # A step's result with these fields.
       def self.new: (excused: Array[Violation], violations: Array[Violation], paid_off: Array[PaidOffEntry], notices: Array[Notice],
-                     wrote: Array[String], summary: Array[String]) -> instance
+                     wrote: Array[String], excused_as: String) -> instance
 
       # A step's result with these fields.
       def initialize: (excused: Array[Violation], violations: Array[Violation], paid_off: Array[PaidOffEntry], notices: Array[Notice],
-                       wrote: Array[String], summary: Array[String]) -> void
+                       wrote: Array[String], excused_as: String) -> void
     end
   end
 end

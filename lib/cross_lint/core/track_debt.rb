@@ -85,6 +85,8 @@ module CrossLint
 
       REPORT = %w[commented matching].freeze
 
+      EXCUSED_AS = "accepted as debt"
+
       def self.settings(settings)
         found = {} #: Hash[String, Setting]
         settings.each do |setting|
@@ -160,10 +162,9 @@ module CrossLint
         matches.each { |entry, match| said(debt, entry, match) }
         checked = matches.filter_map(&:last)
         excused = checked.flat_map(&:identities)
-        accepted = input.violations.select { |violation| excused.include?(Identity.of(violation)) }
-        StepResult.new(excused: accepted, violations: report_entries(input, settings, debt, checked),
-          paid_off: checked.select(&:paid_off?).map { |match| paid_off(debt, match) }, notices: notices(debt, checked), wrote:,
-          summary: accepted.empty? ? [] : ["#{accepted.size} accepted as debt"])
+        StepResult.new(excused: input.violations.select { |violation| excused.include?(Identity.of(violation)) },
+          violations: report_entries(input, settings, debt, checked), paid_off: checked.select(&:paid_off?).map { |match| paid_off(debt, match) },
+          notices: notices(debt, checked), wrote:, excused_as: EXCUSED_AS)
       end
 
       def said(debt, entry, match)
