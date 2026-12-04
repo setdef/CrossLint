@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-04
+
 ### Fixed
 
 - A configuration or a `plugin.kdl` that ends inside a string, right after a backslash, stops CrossLint with exit status 2 and a message that names the file and says it isn't valid KDL, in `--help` and in every command. Before, CrossLint stopped on "a bug in CrossLint: TypeError". Any other error that the kdl gem raises while it reads a file is reported the same way.
@@ -91,7 +93,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/setdef/CrossLint/releases/tag/v0.4.1
 [0.4.0]: https://github.com/setdef/CrossLint/releases/tag/v0.4.0
 [0.3.0]: https://github.com/setdef/CrossLint/releases/tag/v0.3.0
 [0.2.0]: https://github.com/setdef/CrossLint/releases/tag/v0.2.0
