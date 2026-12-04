@@ -1,66 +1,75 @@
 # Contributor documentation
 
-You have cloned CrossLint and want to change it. This page sets up the clone, then lists the pages for the people who change CrossLint. [CONTRIBUTING.md](../../CONTRIBUTING.md) has the rules for every change. Every other page in `docs/` is for CrossLint's users.
+These pages are for the people and agents who change CrossLint. They say how to set up a clone, which checks a change passes before a push, and which checks CI runs after it. Every other page in `docs/` is for CrossLint's users.
 
-## Setting up a clone
+- [Working rules](../../CONTRIBUTING.md): the rules for every change, such as how a change lands on the trunk, how a commit message is written, and which gates a change passes. Read it before your first commit.
+- [Design](design/README.md): how each part of CrossLint works and why it is shaped that way, for the people who change that part.
+- [Decision log](decisions/README.md): the few decisions that CrossLint's structure rests on, one record each.
+- [Glossary](../glossary.md): the words that CrossLint's code and prose use for its concepts.
 
-Install [mise](https://mise.jdx.dev/installing-mise.html), which installs the tools CrossLint is built with. In the clone, run:
+## Setting up
+
+Install [mise](https://mise.jdx.dev/installing-mise.html), which installs the tools CrossLint is built with. In the clone, run the setup step, the same way on macOS, Linux, and Windows:
 
 ```console
 $ mise trust -q mise.toml
 $ mise x -- ruby tasks/setup.rb
 ```
 
-This works on macOS, Linux, and Windows. `mise trust` lets mise read `mise.toml`, which pins the tools. `mise x --` installs the Ruby that `mise.toml` pins, and runs `tasks/setup.rb` on it. The script asks nothing, needs no sudo, and is safe to run again, which takes a few seconds when nothing has changed.
-
-On macOS and Linux, `bin/setup` is a shell script that runs those two commands. It prints where to get mise when mise is missing.
+`mise trust` lets mise read `mise.toml`, which pins the tools. `mise x --` installs the Ruby that `mise.toml` pins, and runs `tasks/setup.rb` on it. The script asks nothing, needs no sudo, and is safe to run again, which takes a few seconds when nothing has changed. On macOS and Linux, `bin/setup` is a shell script that runs those two commands, and prints where to get mise when mise is missing:
 
 ```console
 $ bin/setup
 ```
 
-### What the script installs
+- **Tools.** The script installs the tools `mise.toml` pins: Ruby, Node, `usage`, Python with `uv` and the REUSE tool, and Alibi. Tools listed only in your mise configuration stay uninstalled. To install fewer, set `MISE_ENABLE_TOOLS` to a comma-separated list of tools, such as `ruby,node`.
+- **Gems and packages.** The script runs `bundle install`, then `bundle exec rake fixtures`, which runs `npm ci` for each built-in plugin and each of its test fixtures, so that the tests find the packages they lock.
+- **Where the gems go.** Bundler puts the gems in `~/.cache/crosslint/bundle`, outside the repository, because RuboCop and `reuse lint` read gems in any folder inside it. To use another folder, set `BUNDLE_PATH` before you run the script. `bundle exec` reads `BUNDLE_PATH` from the environment too, so set it again for every `bundle exec`:
 
-- The tools `mise.toml` pins: Ruby, Node, `usage`, Python with `uv` and the REUSE tool, and Alibi. Tools listed only in your mise configuration stay uninstalled. To install fewer, set `MISE_ENABLE_TOOLS` to a comma-separated list of tools, such as `ruby,node`.
-- The gems, with `bundle install`.
-- The packages that the tests lock, with `bundle exec rake fixtures`, which runs `npm ci` for each built-in plugin and each of its test fixtures.
-- A pre-commit hook, below.
+  ```console
+  $ export BUNDLE_PATH="$HOME/.cache/crosslint/bundle"
+  ```
 
-### Where the gems go
+- **Worktrees.** Run `bin/setup` in the clone itself, never in a Git worktree: the pre-commit hook below is shared by every worktree of a clone. In a worktree, run `mise install` and `bundle install` instead.
+- **The pre-commit hook.** The script writes a `pre-commit` hook into the clone's hooks folder. Before each commit, the hook runs `bin/pre-commit`, which runs `rake check` on the working tree. `git commit --no-verify` skips the hook. The script installs no hook, and says why, when `CI` is set, when `core.hooksPath` is set (Git then reads hooks from that folder, so make a `pre-commit` hook there that runs `bin/pre-commit`), when a `pre-commit` hook that the script didn't write is already there (the script leaves it as it is), or when the folder isn't a Git clone.
 
-Bundler puts the gems in `~/.cache/crosslint/bundle`, outside the repository, because RuboCop and `reuse lint` read gems in any folder inside it. To use another folder, set `BUNDLE_PATH` before you run the script. `bundle exec` reads `BUNDLE_PATH` from the environment too, so set it again for every `bundle exec`:
+## The gate before a push
+
+Run `rake check` before every push:
 
 ```console
-$ export BUNDLE_PATH="$HOME/.cache/crosslint/bundle"
+$ mise exec -- bundle exec rake check
 ```
 
-### The pre-commit hook
+`bundle exec rake` and `bundle exec rake gate` run the same task. It runs every check that CI's Linux job runs, cheapest first:
 
-The script writes a `pre-commit` hook into the clone's hooks folder. Before each commit, the hook runs `bin/pre-commit`, which runs the quality gates on the working tree. `git commit --no-verify` skips the hook. Git shares one hooks folder among every worktree of a clone, so the hook runs in each of them.
+1. `usage lint` of `crosslint.usage.kdl`, and a check that `docs/reference/cli.md` is what `usage` generates from it.
+2. Every Ruby example in the documentation, with the results it shows.
+3. CrossLint's check of this repository (`.config/crosslint/config.kdl`), which finds a file under `lib/` with no signature under `sig/` and a relative Markdown link that points nowhere.
+4. Alibi, which fails on each banned pattern that has no alibi.
+5. RuboCop, and `tsc` in strict mode over the JavaScript of each built-in plugin.
+6. `rbs validate` of `sig/`, and a check that every public part of CrossLint has a doc comment there.
+7. RubyCritic, `reuse lint`, and Steep.
+8. The tests, with a coverage of 100% for each file, then the same tests under RBS's runtime type checker, then each built-in plugin's tests on the oldest Node that its `package.json` supports.
 
-The script installs no hook, and says why, when:
-
-- `CI` is set.
-- `core.hooksPath` is set, since Git then reads hooks from that folder. Make a `pre-commit` hook there that runs `bin/pre-commit`.
-- A `pre-commit` hook that the script didn't write is already there. The script leaves it as it is.
-- The folder isn't a Git clone.
-
-### Running the gates by hand
-
-`bundle exec rake` runs every quality gate, the ones CI's Linux job runs, and is the same as `bundle exec rake check`. `bundle exec rake -T` lists each gate as a separate task, such as `rake rubocop` or `rake test`.
+`bundle exec rake -T` lists each check as a separate task, so that you can run one while you work, such as `rake rubocop` or `rake test`:
 
 ```console
-$ mise exec -- bundle exec rake
 $ mise exec -- bundle exec rake -T
 $ mise exec -- bundle exec rake test
 ```
 
-## The pages for contributors
+The tests that behave differently on Windows, or that read the path separator, run on Windows and on the other systems in CI, as [CONTRIBUTING.md](../../CONTRIBUTING.md#committing-to-the-trunk) says.
 
-- [CONTRIBUTING.md](../../CONTRIBUTING.md): the rules for every change, such as how a change lands on the trunk, how a commit message is written, and which gates a change passes.
-- [Design](design/README.md): how each part of CrossLint works and why it is shaped that way, for the people who change that part.
-- [Decision log](decisions/README.md): the few decisions that CrossLint's structure rests on, one record each.
-- [Glossary](../glossary.md): the words that CrossLint's code and prose use for its concepts.
+## Continuous integration
+
+GitHub runs three workflows for a push to `trunk`, and `ci.yml` also runs for a tag.
+
+- [`fast.yml`](../../.github/workflows/fast.yml) runs for each push to `trunk` and each pull request. On Linux, it sets the clone up with `tasks/setup.rb` and runs `rake check`, so that each commit gets a verdict.
+- [`ci.yml`](../../.github/workflows/ci.yml) runs on pushes to `trunk` in batches, for every pull request, and for each pushed `v0.*.*` tag. It runs `rake check` on Linux, and the tests on macOS and Windows. For a tag, it also builds the app with Fledge for each platform, smoke-tests each archive, and calls the release workflow of `setdef/Cutter`, which publishes the release. On `trunk`, that last job only reports in the run's summary the version that the commit would release as.
+- [`build-cop.yml`](../../.github/workflows/build-cop.yml) watches both workflows on `trunk`. It finds the commit that turned a run red, runs the failed jobs again, and reverts the commit when they fail again.
+
+The comment at the top of each workflow file describes it in full.
 
 ## Questions and corrections
 
