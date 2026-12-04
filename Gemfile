@@ -7,8 +7,13 @@ gemspec
 
 # On Windows, CrossLint puts each helper in a job object through fiddle,
 # which Ruby 4.1 has as a bundled gem rather than in its standard
-# library. A gemspec can't ask for a gem on one platform alone.
-gem "fiddle", "~> 1.1", platforms: :windows
+# library, so the app carries it there. Elsewhere only the tests load it,
+# to call the C library through it as the app calls kernel32.dll, so the
+# app leaves it out with the test group. A gemspec can't ask for a gem on
+# one platform alone, and Bundler warns at every command about a gem the
+# Gemfile lists twice. Bundler doesn't lock a gem's group, so
+# Gemfile.lock is the same on every system.
+gem "fiddle", "~> 1.1", group: Gem.win_platform? ? :default : :test
 
 # For contributors only. The Fledge build leaves these groups out of the
 # app (Rakefile, build), and Fledge has a separate bundle, in build/, so

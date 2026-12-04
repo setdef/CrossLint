@@ -1,0 +1,25 @@
+module CrossLint
+  module Adapters
+    # A shared library's C functions, through fiddle: the whole of
+    # CrossLint's binding to a system's C functions. JobObject calls
+    # Windows' kernel32.dll through one.
+    class SharedLibrary
+      include JobObject::_Kernel32
+
+      # Loads the library `name`, or, when it is nil, the libraries the
+      # program has loaded, and reads the error of a failed call with
+      # fiddle's method `error`: :win32_last_error for a function of
+      # Windows, which only Windows has, or :last_error for one that sets
+      # the C library's errno.
+      def initialize: (String? name, Symbol error) -> void
+
+      private
+
+      @library: Fiddle::Handle
+
+      @error: Symbol
+
+      @types: Hash[Symbol, Integer]
+    end
+  end
+end

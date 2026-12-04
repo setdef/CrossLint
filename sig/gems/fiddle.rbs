@@ -1,14 +1,18 @@
 # The parts of the fiddle gem (https://github.com/ruby/fiddle) that
-# CrossLint uses, on Windows alone. The gem ships no signatures.
+# CrossLint uses. The gem ships no signatures.
 module Fiddle
   TYPE_VOIDP: Integer
 
   TYPE_INT: Integer
 
-  def self.dlopen: (String library) -> Handle
+  def self.dlopen: (String? library) -> Handle
 
-  # The last error Windows reported to a call through Fiddle.
+  # The last error Windows reported to a call through Fiddle, on Windows
+  # alone.
   def self.win32_last_error: () -> Integer
+
+  # The errno of the last call through Fiddle.
+  def self.last_error: () -> Integer
 
   class Handle
     def []: (String name) -> Integer

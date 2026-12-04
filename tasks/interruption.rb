@@ -35,8 +35,8 @@ class Interruption
   # starts without, so that the program it then starts, which inherits
   # it, handles Ctrl-C; ignores Ctrl-C itself; and exits with the
   # program's status.
-  CTRL_C_ON = 'require "cross_lint/adapters/kernel32"; ' \
-    'CrossLint::Adapters::Kernel32.new.call("SetConsoleCtrlHandler", %i[pointer int], :int, nil, 0); ' \
+  CTRL_C_ON = 'require "cross_lint/adapters/shared_library"; ' \
+    'CrossLint::Adapters::SharedLibrary.new("kernel32", :win32_last_error).call("SetConsoleCtrlHandler", %i[pointer int], :int, nil, 0); ' \
     'trap("INT", "IGNORE"); Process.wait(spawn(*ARGV)); exit $?.exitstatus'
 
   # How to start a program so that it can be signaled, each signal this
@@ -51,7 +51,7 @@ class Interruption
     true => {
       command: [RbConfig.ruby, "-I", File.expand_path("../lib", __dir__), "-e", CTRL_C_ON],
       spawn: { new_pgroup: true },
-      signals: { "INT" => -> (pid) { CrossLint::Adapters::Kernel32.new.call("GenerateConsoleCtrlEvent", %i[int int], :int, 0, pid) } },
+      signals: { "INT" => -> (pid) { CrossLint::Adapters::SharedLibrary.new("kernel32", :win32_last_error).call("GenerateConsoleCtrlEvent", %i[int int], :int, 0, pid) } },
       ended_on: -> (status) { status.exitstatus - 128 },
     },
     false => {

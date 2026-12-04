@@ -63,7 +63,7 @@ module CrossLint
       def kill: () -> void
 
       # The functions of Windows' kernel32.dll that a job object needs, as
-      # Kernel32 calls them.
+      # a SharedLibrary of kernel32.dll calls them.
       interface _Kernel32
         # What the function `name`, of `arguments` and `result` types, each
         # :pointer or :int, returns for `values`.

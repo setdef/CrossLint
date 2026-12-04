@@ -3,7 +3,7 @@
 require "open3"
 
 require_relative "../core"
-require_relative "kernel32"
+require_relative "shared_library"
 
 module CrossLint
   module Adapters
@@ -46,7 +46,7 @@ module CrossLint
       # has exited and been reaped.
       INVALID_PARAMETER = 87
 
-      def initialize(pid, spawned: SPAWNED.delete(pid), kernel32: Kernel32.new)
+      def initialize(pid, spawned: SPAWNED.delete(pid), kernel32: SharedLibrary.new("kernel32", :win32_last_error))
         @kernel32 = kernel32
         @job = checked("CreateJobObjectW", %i[pointer pointer], :pointer, nil, nil)
         begin
