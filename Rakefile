@@ -233,7 +233,7 @@ end
 # the smoke test of each archive checks its platform, which this task
 # isn't told.
 desc "Run the built app with nothing on PATH, and check its --version and --help, its notices and SBOM, its rules in Ruby and helpers, " \
-  "the environment of a helper, its built-in plugins and their commands, and a shared plugin"
+  "the environment of a helper, its built-in plugins and their commands, a shared plugin, and Ctrl-C and SIGTERM"
 task "build:check" do
   require_relative "lib/cross_lint"
   app = Dir["build/dist/*/crosslint{,.exe}"].first || abort("rake build:check: no app in build/dist; run rake build")
@@ -259,6 +259,30 @@ task "build:check" do
   Rake::Task["build:check:debt"].invoke(app)
   Rake::Task["build:check:angular"].invoke(app)
   Rake::Task["build:check:shared"].invoke(app)
+  Rake::Task["build:check:signals"].invoke(app)
+end
+
+# Each signal this system can send, sent to the built app while a
+# plugin's helper and a process it started wait, as ExeTest sends it to
+# exe/crosslint: the app says it is stopping, ends both, and ends as
+# CrossLint ends on this system, which the app's launcher would hide if it
+# caught the signal or changed the status. PATH holds only the folders of
+# Git and sh.
+task "build:check:signals", [:app] do |_, arguments|
+  require_relative "tasks/interruption"
+  app = File.expand_path(arguments.fetch(:app))
+  finder = CrossLint::Adapters::ProcessHelpers.new
+  path = %w[git sh].map { |command| File.dirname(finder.find(command) || abort("rake build:check: no #{command} on the PATH")) }.uniq
+  interruption = Interruption.new([app], env: { "PATH" => path.join(File::PATH_SEPARATOR) })
+  Bundler.with_unbundled_env do
+    Interruption.signals.each do |name|
+      result = interruption.call(name)
+      expected = Interruption::Result.new(said: "crosslint: stopping on SIG#{name}\n", ended_on: Signal.list.fetch(name), left: [])
+      abort "rake build:check: #{app} check on SIG#{name}: expected #{expected.inspect}, got #{result.inspect}" unless result == expected
+
+      puts "#{app} check: says it is stopping on SIG#{name}, ends its helpers, and ends as CrossLint ends on this system"
+    end
+  end
 end
 
 # The built app's notices and SBOM list each npm package the app carries,
