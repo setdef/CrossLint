@@ -3,6 +3,7 @@
 require_relative "artifacts"
 require_relative "helper_exchange"
 require_relative "ruby_rule"
+require_relative "load_project/plugin_finder"
 
 module CrossLint
   module Core
@@ -51,10 +52,11 @@ module CrossLint
         raise Mistake.no_configuration(@configuration.file, start) unless root
 
         configuration = read_configuration(root)
+        finder = finder(root, configuration, fetching: false)
         loaded = [] #: Array[Plugin]
         unfetched = [] #: Array[ListedPlugin]
         configuration.plugins.each_index do |index|
-          found = plugin(root, configuration, index, loaded, fetching: false)
+          found = finder.plugin(index, loaded)
           found ? loaded << found : unfetched << configuration.plugins.fetch(index)
         end
         # A command that no run could take is not listed.
@@ -74,10 +76,11 @@ module CrossLint
 
         @debug&.write("project") { "#{root}, with #{configuration.file}" }
         SharedPlugin.refuse_secrets(configuration)
-        plugins = configuration.plugins.each_with_index.with_object([]) do |(listing, index), loaded|
-          # Only a listing that doesn't fetch finds no plugin.
-          found = plugin(root, configuration, index, loaded) #: Plugin
-          @debug&.write("plugin") { from(found) }
+        finder = finder(root, configuration, fetching: true)
+        plugins = configuration.plugins.each_index.with_object([]) do |index, loaded|
+          # Only a finder that doesn't fetch finds no plugin.
+          found = finder.plugin(index, loaded) #: Plugin
+          @debug&.write("plugin") { finder.from(found) }
           loaded << found
         end
         # Every plugin's artifacts before any policy is checked, since a
@@ -112,85 +115,9 @@ module CrossLint
         @configuration.read(root)
       end
 
-      private def plugin(root, configuration, index, loaded, fetching: true)
-        listing = configuration.plugins.fetch(index)
-        fail_at = -> (message) { raise Mistake.new(message, place: listing.place) }
-        first = configuration.plugins.take(index).find { |other| other.name == listing.name && other.path == listing.path }
-        fail_at.call("plugin #{listing.shown.dump} is listed twice; the first is on line #{first.place.line}") if first
-
-        found = base_and_folder(root, listing, fail_at, fetching)
-        return unless found
-
-        base, folder = found
-        name = File.basename(File.expand_path(folder, base))
-        @manifests.minimum(base, folder)&.check(@crosslint, of: "plugin #{name}")
-        manifest = @manifests.read(base, folder) || fail_at.call("no #{@manifests.file} in #{where(listing, folder)}")
-        if (listing.kind == :local || listing.shared?(@shared_plugins)) && @built_in.key?(name)
-          fail_at.call("plugin #{listing.shown.dump} is named #{name.dump}, the name of a built-in plugin, which no local or shared plugin " \
-            "can have; rename the plugin's folder, since a plugin's name is its folder's name")
-        end
-        same = loaded.find { |plugin| plugin.name == name }
-        if same
-          fail_at.call("plugins #{same.listing.shown.dump} and #{listing.shown.dump} are both named #{name.dump}, " \
-            "since a plugin's name is its folder's name")
-        end
-        Plugin.new(name:, folder: File.expand_path(folder, base), listing:, manifest:)
-      end
-
-      private def from(plugin)
-        listing = plugin.listing
-        kind = if listing.shared?(@shared_plugins)
-          "a shared plugin from #{listing.name} at #{listing.ref}#{" (#{listing.path})" if listing.path}"
-        else
-          (listing.kind == :local) ? "a local plugin" : "a built-in plugin"
-        end
-        "#{plugin.name}, #{kind}, in #{plugin.folder}"
-      end
-
-      private def where(listing, folder)
-        if listing.shared?(@shared_plugins)
-          return listing.path ? "folder #{listing.path.dump} of #{listing.name} at #{listing.ref}" : "the root of #{listing.name} at #{listing.ref}"
-        end
-
-        folder.empty? ? "the project's root" : folder
-      end
-
-      private def base_and_folder(root, listing, fail_at, fetching)
-        return fetch(listing, fail_at, fetching) if listing.shared?(@shared_plugins)
-
-        fail_at.call("only a shared plugin takes ref=") if listing.ref
-        fail_at.call("only a shared plugin takes path=") if listing.path
-        return [root, clean(listing.name)] if listing.kind == :local
-
-        folder = @built_in.fetch(listing.name) do
-          fail_at.call(Spelling.unknown("built-in plugin", listing.name, @built_in.keys, none: "this CrossLint has none"))
-        end
-        [File.dirname(folder), File.basename(folder)]
-      end
-
-      # The shared plugin's folder in the user's cache is the base, so that
-      # the plugin's name is the name of that folder, as for any plugin.
-      private def fetch(listing, fail_at, fetching)
-        url = listing.name
-        ref = listing.ref || fail_at.call("shared plugin #{url.dump} needs ref=, a tag or a full commit SHA")
-        refusal = SharedPlugin.path_refusal(url, ref, listing.path)
-        fail_at.call(refusal) if refusal
-        SharedPlugin.plugin_name(url) || fail_at.call("can't name a plugin from #{url.dump}, whose last path segment has other characters " \
-          "than letters, digits, and . _ -; a plugin's name is its repository's name")
-
-        folder = begin
-          fetching ? @shared_plugins.fetch(url, ref) : @shared_plugins.cached(url, ref)
-        rescue FetchError => error
-          fail_at.call("couldn't fetch shared plugin #{listing.plugin_name} from #{url} at #{ref}: " + error.message)
-        end
-        [folder, listing.path || ""] if folder
-      end
-
-      # A name that starts with / is relative to the root too, as the
-      # configuration reference says of every local plugin.
-      private def clean(name)
-        cleaned = Pathname.new(name.sub(%r{\A/+}, "")).cleanpath.to_s
-        (cleaned == ".") ? "" : cleaned
+      private def finder(root, configuration, fetching:)
+        PluginFinder.new(root:, configuration:, manifests: @manifests, shared_plugins: @shared_plugins, built_in: @built_in, crosslint: @crosslint,
+          fetching:)
       end
 
       # The plugin with the artifacts its helper declares from its settings

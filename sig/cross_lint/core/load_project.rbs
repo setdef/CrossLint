@@ -90,39 +90,14 @@ module CrossLint
 
       @debug: _DebugOutput?
 
-      # Where `plugin` comes from, as the debug output says it: its name,
-      # the kind of plugin, with a shared plugin's URL, ref, and path,
-      # and its folder.
-      def from: (Plugin plugin) -> String
-
       # The configuration of `root`, once its minimum version, if it has
       # one, is no newer than this CrossLint.
       def read_configuration: (String root) -> Configuration
 
-      # The plugin listed at `index`, with its manifest, checked against
-      # the plugins `loaded` before it. A local or shared plugin can't have
-      # the name of a built-in one. Without `fetching`, nil for a shared
-      # plugin not in the cache.
-      def plugin: (String root, Configuration configuration, Integer index, Array[Plugin] loaded, ?fetching: bool) -> Plugin?
-
-      # What a message calls the folder `listing`'s manifest should be in,
-      # `folder` for a plugin in a folder.
-      def where: (ListedPlugin listing, String folder) -> String
-
-      # The folder the listed plugin is in, as a base folder and a path
-      # relative to it, or nil for a shared plugin not in the cache when
-      # `fetching` is false.
-      def base_and_folder: (String root, ListedPlugin listing, ^(String message) -> bot fail_at, bool fetching) -> [String, String]?
-
-      # The cache folder of the shared plugin `listing`, as a base folder
-      # and an empty path from it. With `fetching`, fetches the plugin the
-      # first time; without, nil for a plugin not in the cache. Fails at the
-      # listing when it has no ref, can't be named, or can't be fetched.
-      def fetch: (ListedPlugin listing, ^(String message) -> bot fail_at, bool fetching) -> [String, String]?
-
-      # A local plugin's path with no `.`, no `..` that can go, and no
-      # empty segment, such as "x" for "./a/../x/".
-      def clean: (String name) -> String
+      # What finds each plugin `configuration`, of the project at `root`,
+      # lists: with `fetching`, fetching a shared plugin the first time;
+      # without, finding none for a shared plugin not in the cache.
+      def finder: (String root, Configuration configuration, fetching: bool) -> PluginFinder
 
       # `plugin`, with the artifacts its helper declares from its settings
       # added to its manifest's when it has `artifacts helper=`, whether

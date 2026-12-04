@@ -1,0 +1,123 @@
+module CrossLint
+  module Core
+    class LoadProject
+      # Where a listed plugin's folder is, for each kind of listing: a
+      # folder of the project, a built-in plugin's folder, or a shared
+      # plugin's folder in the user's cache. Each raises Mistake at the
+      # listing's place.
+      module PluginSource : _Listed
+        # The source of `listing`: shared when `shared_plugins` accepts its
+        # name, local when it is a path, and built in otherwise. A shared
+        # source fetches the plugin the first time only with `fetching`.
+        def self.for: (ListedPlugin listing, root: String, built_in: Hash[String, String], shared_plugins: _SharedPlugins, fetching: bool) -> source
+
+        # A local, built-in, or shared plugin's source.
+        type source = LocalSource | BuiltInSource | SharedSource
+
+        # Raises Mistake with `message` at the listing's place.
+        def fail_at: (String message) -> bot
+
+        # What a message calls the folder the plugin's manifest should be
+        # in, given the plugin's `folder` relative to its base.
+        def where: (String folder) -> String
+
+        # Whether the listing names a built-in plugin.
+        def built_in?: () -> bool
+
+        # Raises Mistake when the listing has ref= or path=, which only a
+        # shared plugin takes.
+        private def refuse_ref_and_path: () -> void
+      end
+
+      # What PluginSource needs of the class that includes it.
+      interface _Listed
+        # The plugin as the configuration lists it.
+        def listing: () -> ListedPlugin
+      end
+
+      # A plugin in a folder of the project.
+      class LocalSource < Data
+        include PluginSource
+
+        # The plugin as the configuration lists it.
+        attr_reader listing: ListedPlugin
+
+        # The project's root.
+        attr_reader root: String
+
+        # A source with these fields.
+        def self.new: (listing: ListedPlugin, root: String) -> instance
+
+        # A source with these fields.
+        def initialize: (listing: ListedPlugin, root: String) -> void
+
+        # The project's root, and the listed path relative to it, with no
+        # `.`, no `..` that can go, and no empty segment, such as "x" for
+        # "./a/../x/".
+        def base_and_folder: () -> [String, String]
+
+        # "a local plugin", as the debug output says it.
+        def described: () -> String
+      end
+
+      # A plugin that ships inside CrossLint.
+      class BuiltInSource < Data
+        include PluginSource
+
+        # The plugin as the configuration lists it.
+        attr_reader listing: ListedPlugin
+
+        # The folder of each built-in plugin, by name.
+        attr_reader built_in: Hash[String, String]
+
+        # A source with these fields.
+        def self.new: (listing: ListedPlugin, built_in: Hash[String, String]) -> instance
+
+        # A source with these fields.
+        def initialize: (listing: ListedPlugin, built_in: Hash[String, String]) -> void
+
+        # The folder that holds the built-in plugins, and the plugin's
+        # folder in it. Raises Mistake for a name no built-in plugin has.
+        def base_and_folder: () -> [String, String]
+
+        # "a built-in plugin", as the debug output says it.
+        def described: () -> String
+      end
+
+      # A plugin fetched from a Git repository into the user's cache.
+      class SharedSource < Data
+        include PluginSource
+
+        # The plugin as the configuration lists it.
+        attr_reader listing: ListedPlugin
+
+        # What fetches the plugin, and finds it in the cache.
+        attr_reader shared_plugins: _SharedPlugins
+
+        # Whether the plugin is fetched when it isn't in the cache.
+        attr_reader fetching: bool
+
+        # A source with these fields.
+        def self.new: (listing: ListedPlugin, shared_plugins: _SharedPlugins, fetching: bool) -> instance
+
+        # A source with these fields.
+        def initialize: (listing: ListedPlugin, shared_plugins: _SharedPlugins, fetching: bool) -> void
+
+        # The plugin's folder in the cache, and its path= in it, or an
+        # empty path. Without `fetching`, nil for a plugin not in the cache.
+        # Raises Mistake when the listing has no ref, a path or ref
+        # CrossLint refuses, or a URL it can't name a plugin from, or when
+        # the fetch fails.
+        def base_and_folder: () -> [String, String]?
+
+        # The folder of the repository at the listed ref the manifest
+        # should be in, whatever `_folder` is.
+        def where: (String _folder) -> String
+
+        # "a shared plugin from URL at REF", with its path=, as the debug
+        # output says it.
+        def described: () -> String
+      end
+    end
+  end
+end

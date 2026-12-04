@@ -1,0 +1,55 @@
+module CrossLint
+  module Core
+    class LoadProject
+      # Finds the folder and the manifest of each plugin a configuration
+      # lists, and checks the plugin's name against the plugins found
+      # before it. Raises Mistake at the listing.
+      class PluginFinder
+        # A finder of the plugins `configuration` lists, in the project at
+        # `root`, that reads manifests through `manifests` and stops at one
+        # whose minimum version is newer than `crosslint`. `built_in` has
+        # the folder of each built-in plugin, by name. With `fetching`, a
+        # shared plugin is fetched through `shared_plugins` the first time;
+        # without, it is only looked for in the cache.
+        def initialize: (root: String, configuration: Configuration, manifests: _PluginManifests, shared_plugins: _SharedPlugins,
+                         built_in: Hash[String, String], crosslint: Version, fetching: bool) -> void
+
+        # The plugin listed at `index`, with its manifest, checked against
+        # the plugins `loaded` before it: a plugin listed twice, a local or
+        # shared plugin with a built-in plugin's name, and two plugins with
+        # one name are mistakes. Without `fetching`, nil for a shared
+        # plugin not in the cache.
+        def plugin: (Integer index, Array[Plugin] loaded) -> Plugin?
+
+        # Where `plugin` comes from, as the debug output says it: its name,
+        # the kind of plugin, with a shared plugin's URL, ref, and path,
+        # and its folder.
+        def from: (Plugin plugin) -> String
+
+        private
+
+        @root: String
+
+        @configuration: Configuration
+
+        @manifests: _PluginManifests
+
+        @shared_plugins: _SharedPlugins
+
+        @built_in: Hash[String, String]
+
+        @crosslint: Version
+
+        @fetching: bool
+
+        # Where `listing`'s folder is.
+        def source: (ListedPlugin listing) -> PluginSource::source
+
+        # Checks that a plugin called `name`, from `source`, has no
+        # built-in plugin's name unless it is that plugin, and no name a
+        # plugin `loaded` before it has.
+        def check_name: (PluginSource::source source, String name, Array[Plugin] loaded) -> void
+      end
+    end
+  end
+end
