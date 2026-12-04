@@ -198,7 +198,7 @@ module CrossLint
 
       def report(project, kinds, checked, violations, faults, steps, output, command)
         excused = steps.flat_map(&:excused)
-        left = violations.reject { |violation| excused.include?(violation) }
+        left, accepted = violations.partition { |violation| !excused.include?(violation) }
         added = steps.flat_map(&:violations).reject { |violation| project.configuration.off?(violation.plugin, violation.policy) }
         shown = (left + added).select { |violation| output.shows?(violation) }
         paid_off = steps.flat_map(&:paid_off)
@@ -209,7 +209,7 @@ module CrossLint
         findings += passed(kinds, checked, left) if output.lists_passed?
         notices = notices.select { output.shows_notices? } + steps.flat_map(&:notices).select { output.shows_step_notices? }
         summary = summary(kinds, checked, shown, output.warnings_shown?, faults.size)
-          .with(paid_off: paid_off.size, excused: excused.uniq.size, steps: steps.flat_map(&:summary))
+          .with(paid_off: paid_off.size, excused: accepted.size, steps: steps.flat_map(&:summary))
         CheckResult.new(notices:, findings: sort((findings + paid_off).reject { output.silent? }), summary:, verbosity: output.verbosity, failed:,
           faults:, wrote: steps.flat_map(&:wrote).reject { output.silent? })
       end

@@ -663,6 +663,18 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 2,
     assert_equal 0, check(project(mixed_plugin, stepped), files:, steps: { "track-debt" => ScriptedStep.new }).summary.excused
   end
 
+  # #73: the summary line and --json's "debt" must give one number.
+  def test_gives_the_summary_line_and_the_count_of_json_the_same_number_of_violations_accepted_as_debt
+    both = [rule, rule(piece: "signature")]
+    repeated = [rule, rule]
+    counts = [both, repeated, [rule]].map do |rules|
+      summary = check_with_coarse_entry(rules).summary
+      [summary.line[/(\d+) accepted as debt/, 1].to_i, summary.excused]
+    end
+
+    assert_equal [[2, 2], [2, 2], [1, 1]], counts
+  end
+
   def test_drops_what_a_step_adds_of_a_policy_the_configuration_disables
     step = ScriptedStep.new(violations: [debt_violation])
     result = check(project(stepped, policies: [setting("debt/has-debt", enabled: false)]), files: [], steps: { "track-debt" => step })
@@ -774,6 +786,17 @@ Notice.new(file: ".config/tests/plugin.kdl", line: 2,
     debug = CrossLint::Adapters::MemoryDebugOutput.new
     check(project, debug:, **)
     debug
+  end
+
+  # A check of one artifact, with a debt entry that names no detail, so that
+  # it excuses every violation the policy reports on it.
+  def check_with_coarse_entry(rules)
+    files = CrossLint::Adapters::MemoryDebtFiles.new
+    entry = DebtEntry.new(rule: "tests/has-test", artifact: "lib/a.rb", comment: "", detail: nil, line: 2, source: "src")
+    files.write(ROOT, ".config/crosslint/debt.tsv", DebtFile.new(file: ".config/crosslint/debt.tsv", entries: [entry], header: nil))
+    tests = plugin("tests", artifacts: [declaration("ruby-file", "lib/{path}.rb", "test" => "test/{path}_test.rb", "signature" => "sig/{path}.rbs")],
+      policies: [policy("has-test", rules:)])
+    check(project(tests, stepped), files: ["lib/a.rb"], steps: { "track-debt" => TrackDebt.new(debt_files: files) })
   end
 
   def declaration(name, files, line: 1, **pieces)
