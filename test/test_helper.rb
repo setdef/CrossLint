@@ -110,6 +110,21 @@ module TestHelper
     end
   end
 
+  # A process tree of this system's kind that holds only the process it is
+  # given, so that every process that one starts has left it, as a
+  # process that leaves its group does on macOS and Linux. A job object
+  # on Windows lets no process leave.
+  def shallow_tree
+    Class.new(CrossLint::Adapters::ProcessHelpers::TREE) do
+      define_method(:initialize) { |pid| @pid = pid }
+      define_method(:kill) do
+        Process.kill("KILL", @pid)
+      rescue SystemCallError
+        nil
+      end
+    end
+  end
+
   # The code blocks of `language` in a documentation page, so a test
   # fails when the page and CrossLint disagree.
   def doc_blocks(page, language)

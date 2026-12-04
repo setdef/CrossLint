@@ -640,10 +640,8 @@ class GitSharedPluginsTest < Minitest::Test
   end
 
   def test_waits_a_little_for_what_a_process_that_left_gits_tree_still_writes
-    skip "a process leaves its job object only on macOS and Linux" if WINDOWS
-
-    late = fake("late.rb", "Process.spawn(RbConfig.ruby, \"--disable=rubyopt\", \"-e\", \"sleep 0.4; $stdout.write('late')\", pgroup: true)\n")
-    command = Adapters::GitCommand.new(git: late, tree: Adapters::ProcessHelpers::TREE, environment: {}, pipe_limit: 5)
+    late = fake("late.rb", "Process.spawn(RbConfig.ruby, \"--disable=rubyopt\", \"-e\", \"sleep 0.4; $stdout.write('late')\")\n")
+    command = Adapters::GitCommand.new(git: late, tree: shallow_tree, environment: {}, pipe_limit: 5)
     output = command.run([], @base, Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30)
 
     assert_equal "late", output.out
@@ -659,10 +657,9 @@ class GitSharedPluginsTest < Minitest::Test
   end
 
   def test_doesnt_wait_for_a_process_that_left_gits_tree_to_close_its_output
-    skip "a process leaves its job object only on macOS and Linux" if WINDOWS
-
-    leaving = fake("leaves.rb", "Process.spawn(RbConfig.ruby, \"-e\", \"sleep 4\", pgroup: true)\nputs \"out\"\n")
-    command = Adapters::GitCommand.new(git: leaving, tree: Adapters::ProcessHelpers::TREE, environment: {}, pipe_limit: 0.2)
+    # Binary, or Windows' Ruby writes "\r\n" for the "\n".
+    leaving = fake("leaves.rb", "Process.spawn(RbConfig.ruby, \"-e\", \"sleep 4\")\n$stdout.binmode.write(\"out\\n\")\n")
+    command = Adapters::GitCommand.new(git: leaving, tree: shallow_tree, environment: {}, pipe_limit: 0.2)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     output = command.run([], @base, started + 30)
 

@@ -47,7 +47,7 @@ class ProcessHelpersTest < Minitest::Test
     # Says when its input has closed, in a file every helper of the test shares.
     "listens.sh" => "read -r line\necho '{}'\ncat > /dev/null\necho closed >> listened.txt\nwhile :; do sleep 1; done\n",
     "escapes.sh" => "read -r line\necho '{}'\n" \
-      "ruby -e 'File.write(\"escaped.pid\", Process.spawn(RbConfig.ruby, \"-e\", \"sleep 60\", pgroup: true))'\n",
+      "ruby -e 'File.write(\"escaped.pid\", Process.spawn(RbConfig.ruby, \"-e\", \"sleep 60\"))'\n",
     # Exits only once the test lets it, after its input has closed, and
     # gives up if the test is over and its folder gone.
     "finishes.sh" => "while read -r line; do echo '{}'; done\necho eof > finishing.txt\n" \
@@ -118,9 +118,7 @@ class ProcessHelpersTest < Minitest::Test
   # The process that left the tree outlives EVENT_LIMIT, so a stop that
   # waits for it doesn't return in time.
   def test_doesnt_wait_for_a_process_that_left_the_helpers_tree_to_close_standard_error
-    skip "Windows has no process groups to leave, and ends every process a helper started" if CrossLint::Adapters::ProcessHelpers::WINDOWS
-
-    running = start("escapes", time_limit: 3)
+    running = start("escapes", time_limit: 3, tree: shallow_tree)
     running.call(plugin_of("escapes"), "escapes", {})
     wait_for_file(File.join(@base, "escaped.pid"))
     stopping = stop_in_a_thread(running)
@@ -300,9 +298,7 @@ class ProcessHelpersTest < Minitest::Test
   # The process that left the tree outlives EVENT_LIMIT, as does the
   # limit, so a stop that waits for its standard error doesn't return.
   def test_doesnt_wait_for_standard_error_once_killed
-    skip "Windows has no process groups to leave, and ends every process a helper started" if CrossLint::Adapters::ProcessHelpers::WINDOWS
-
-    running = start("escapes", time_limit: 100)
+    running = start("escapes", time_limit: 100, tree: shallow_tree)
     running.call(plugin_of("escapes"), "escapes", {})
     wait_for_file(File.join(@base, "escaped.pid"))
     running.kill
