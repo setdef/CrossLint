@@ -20,6 +20,18 @@ end
 # The build (rake build) runs this task before it builds; setup runs it
 # with the fixtures. A plugin installed
 # from the same lockfile is left as it is.
+# Every test, the flaky ones test/quarantine.yml lists included, which
+# every other run of the tests leaves out, so that a fix shows. It isn't
+# part of rake check. With nothing in quarantine, it runs no test.
+desc "Run every test, the quarantined ones in test/quarantine.yml too"
+task "test:quarantined" do
+  require_relative "tasks/quarantine"
+  next puts "rake test:quarantined: no test is quarantined (test/quarantine.yml)" if Quarantine.load.empty?
+
+  ENV["CROSSLINT_QUARANTINED"] = "run"
+  Rake::Task[:test].execute
+end
+
 desc "Install the packages each built-in plugin runs with, with npm ci"
 task :packages do
   Dir.glob("plugins/*/package-lock.json").each do |lock|

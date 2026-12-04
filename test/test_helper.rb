@@ -150,3 +150,8 @@ module TestHelper
 end
 
 Minitest::Test.include(TestHelper)
+
+# Leaves out the flaky tests test/quarantine.yml lists, except in rake
+# test:quarantined, which runs every test.
+require_relative "../tasks/quarantine"
+Minitest::Test.singleton_class.prepend(Quarantine.load.leaving_out) unless ENV["CROSSLINT_QUARANTINED"] == "run"

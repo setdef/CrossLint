@@ -1,0 +1,19 @@
+# Flaky tests in quarantine. Every run of the tests, rake test and rake
+# test:rbs in rake check included, leaves out each test this file lists.
+# rake test:quarantined runs every test, these too, and CI runs it on
+# Linux, macOS, and Windows after the tests, with a warning on the run
+# when it fails; the job still passes.
+#
+# Quarantine a flaky test only when you can't fix it right away. Open an
+# issue with the facts of its failure, then add an entry keyed by the
+# test's class and method, with that issue and the reason, for example:
+#
+#   BundledWorksTest#test_reads_until_the_output_ends_after_npm_exits:
+#     issue: https://github.com/setdef/CrossLint/issues/90
+#     reason: Timed out once on Windows, and the cause isn't found.
+#
+# Coverage still has to reach every line and branch without it: when the
+# test is the only one to reach some, add a reliable test of them in the
+# same commit. Once CI's runs of rake test:quarantined pass on every
+# system, remove the entry.
+{}
