@@ -25,9 +25,10 @@
 # and `crosslint --help`. A push to trunk skips those jobs, so its runs
 # don't wait for their runners.
 #
-# On trunk one run goes and one waits, and a newer push replaces the run
-# that waits and never the one that goes, so every run that starts
-# finishes, and it proves the commit at its head.
+# On trunk one push's run goes and one waits, and a newer push replaces the
+# run that waits and never the one that goes, so every run that starts
+# finishes, and it proves the commit at its head. A run started by hand
+# goes beside them, and no push replaces or cancels it.
 #
 # How a release is cut. The last job calls Cutter's release workflow
 # (setdef/Cutter, docs/reference/release.md at the tag the job pins), with
@@ -66,13 +67,21 @@ on:
 permissions:
   contents: read
 
-# Each ref's runs are in one group, which holds one run going and one
-# waiting: GitHub replaces the waiting run with a newer one, and cancels
-# the run going only when cancel-in-progress is true, which it is only for
-# a pull request, since Cutter needs a CI that never cancels a run in
-# progress.
+# The runs a ref's pushes start are in one group, which holds one run going
+# and one waiting: GitHub replaces the waiting run with a newer one, and
+# cancels the run going only when cancel-in-progress is true, which it is
+# only for a pull request, since Cutter needs a CI that never cancels a run
+# in progress. A run started by hand or by Cutter (workflow_dispatch) and a
+# rerun of a run's failed jobs (github.run_attempt above 1) each have a
+# group of their own, named for the run's ID and attempt. In the push's
+# group they would wait behind its run going, and a newer push would replace
+# them while they wait: the replaced run ends cancelled, and a replaced
+# rerun leaves its run's conclusion without the failure it reran.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: >-
+    ${{ format('{0}-{1}{2}', github.workflow, github.ref,
+    (github.event_name == 'workflow_dispatch' || github.run_attempt != '1')
+    && format('-{0}-{1}', github.run_id, github.run_attempt) || '') }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
