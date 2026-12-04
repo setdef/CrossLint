@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../kdl_document"
+require_relative "artifact_declarations"
 require_relative "conditions"
 require_relative "helpers"
 
@@ -12,11 +13,12 @@ module CrossLint
           @document = document
           @helpers = Helpers.new(document)
           @conditions = Conditions.new(document)
+          @artifacts = ArtifactDeclarations.new(document)
         end
 
         def manifest
           blockless, policies = @document.nodes.select { |node| node.name == "policy" }.partition { |node| node.children.empty? }
-          Core::Manifest.new(file: @document.file, artifacts: nodes("artifact") { |node| artifact(node) },
+          Core::Manifest.new(file: @document.file, artifacts: nodes("artifact") { |node| @artifacts.declared(node) },
             policies: policies.map { |node| policy(node) },
             rules: nodes("rule") { |node| rule(node) },
             helpers: @helpers.programs,
@@ -38,64 +40,6 @@ module CrossLint
           name = @document.string(node, usage)
           no_more(node)
           name
-        end
-
-        private def artifact(node)
-          name = @document.string(node, "artifact NAME { ... }")
-          @document.properties(node, [])
-          @document.children(node, %w[primary name piece])
-          primary = @document.required_child(node, "primary")
-          primary_pattern = pattern(primary, @document.string(primary, "primary PATTERN"))
-          @document.properties(primary, ["regex"])
-          no_children(primary)
-          declared = Core::ArtifactDeclaration.new(name:, primary: primary_pattern, pieces: [], place: node.place,
-            regex: primary_regex(primary, primary_pattern))
-          name_pattern = @document.optional_child(node, "name")&.then { |child| name_pattern(child, declared) }
-          declared.with(name_pattern:, pieces: node.children.select { |child| child.name == "piece" }.map { |child| piece(child, declared) })
-        end
-
-        private def primary_regex(node, primary)
-          regex = regex(node, primary.placeholders)
-          taken = regex&.captures.to_a & Core::PathPattern::PLACEHOLDERS
-          raise @document.mistake("regex captures (?<#{taken.first}>...), which has the name of a placeholder; name it otherwise", node) if taken.any?
-
-          regex
-        end
-
-        private def piece(node, declared)
-          words = @document.strings(node, "piece NAME PATTERN", 2)
-          @document.properties(node, ["regex"])
-          no_children(node)
-          Core::PieceDeclaration.new(name: words.first, pattern: pattern(node, words.last, declared.captures), place: node.place,
-            regex: regex(node, declared.placeholders))
-        end
-
-        private def name_pattern(node, declared)
-          named = pattern(node, @document.string(node, "name PATTERN"), declared.captures)
-          no_more(node)
-          extra = named.placeholders - declared.placeholders
-          return named if extra.empty?
-
-          raise @document.mistake("name #{named.source.dump} #{declared.lacking(extra.first)}", node)
-        end
-
-        # The regex= of `node`, which may use the placeholders in `known`,
-        # or nil when it has none.
-        private def regex(node, known)
-          source = @document.string_property(node, "regex")
-          return unless source
-
-          problem = Core::Regex.problem(source, known)
-          raise @document.mistake(problem, node) if problem
-
-          Core::Regex.new(source:)
-        end
-
-        private def pattern(node, source, captures = [])
-          problem = Core::PathPattern.problem(source, Core::PathPattern::PLACEHOLDERS + captures)
-          raise @document.mistake(problem, node) if problem
-
-          Core::PathPattern.new(source:, captures:)
         end
 
         private def policy(node)

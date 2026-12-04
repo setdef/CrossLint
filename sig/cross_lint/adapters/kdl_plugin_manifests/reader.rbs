@@ -20,6 +20,8 @@ module CrossLint
 
         @conditions: Conditions
 
+        @artifacts: ArtifactDeclarations
+
         # Each node at the top of `document` called `name`, read by `read`.
         def nodes: [T] (String name) { (KDLDocument::Node node) -> T } -> Array[T]
 
@@ -29,28 +31,6 @@ module CrossLint
 
         # The name of `node`, which takes nothing else, as `usage` shows.
         def named: (KDLDocument::Node node, String usage) -> String
-
-        # Reads an `artifact` node.
-        def artifact: (KDLDocument::Node node) -> Core::ArtifactDeclaration
-
-        # The regex= of a `primary` node, which may use the placeholders of
-        # `primary`, and whose captures can't have their names.
-        def primary_regex: (KDLDocument::Node node, Core::PathPattern primary) -> Core::Regex?
-
-        # Reads a `piece` node of the artifact `declared`.
-        def piece: (KDLDocument::Node node, Core::ArtifactDeclaration declared) -> Core::PieceDeclaration
-
-        # The pattern of a `name` node, which may use only the placeholders
-        # of `declared`'s primary pattern and the captures of its regex.
-        def name_pattern: (KDLDocument::Node node, Core::ArtifactDeclaration declared) -> Core::PathPattern
-
-        # The regex= of `node`, which may use the placeholders in `known`, or
-        # nil when it has none.
-        def regex: (KDLDocument::Node node, Array[String] known) -> Core::Regex?
-
-        # The path pattern `source`, written on `node`, which may use
-        # `captures` as placeholders.
-        def pattern: (KDLDocument::Node node, String source, ?Array[String] captures) -> Core::PathPattern
 
         # Reads a `policy` node.
         def policy: (KDLDocument::Node node) -> Core::Policy
