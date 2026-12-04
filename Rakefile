@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "json"
 require "minitest/test_task"
 require "tmpdir"
 
@@ -11,6 +12,21 @@ TESTS = ["test/**/*_test.rb", "plugins/*/test/**/*_test.rb"].freeze
 Minitest::TestTask.create(:test) do |task|
   task.test_globs = TESTS
   task.warning = true
+end
+
+# The tests of each built-in plugin whose package.json names the Node it
+# runs on in engines.node, on the oldest Node release line that names (">=22"
+# is line 22). mise installs that Node beside the one mise.toml pins, for this
+# command alone. These tests cover part of lib/, so test/test_helper.rb
+# leaves the coverage minimum to rake test.
+desc "Run the tests of each built-in plugin on the oldest Node it supports"
+task "test:oldest_node" do
+  Dir.glob("plugins/*/package.json").each do |manifest|
+    oldest = JSON.parse(File.read(manifest)).dig("engines", "node")&.[](/\d+/) or next
+    tests = Dir.glob("#{File.dirname(manifest)}/test/**/*_test.rb")
+    sh({ "CROSSLINT_PARTIAL_RUN" => "1" }, "mise", "x", "node@#{oldest}", "--", "bundle", "exec", "ruby", "-w", "-Ilib", "-Itest", "-I.",
+      "-e", "ARGV.each { |file| require file }", *tests)
+  end
 end
 
 # The packages each built-in plugin needs when it runs, which its
@@ -174,7 +190,7 @@ end
 # checker (test:rbs), since a call that breaks sig/ is otherwise found
 # only after the push.
 desc "Run every check CI's Linux job runs"
-task check: ["usage:lint", "usage:reference", :doctest, :crosslint, :alibi, :rubocop, :typecheck, "rbs:comments", "rbs:validate", :rubycritic, :reuse, :steep, :test, "test:rbs"]
+task check: ["usage:lint", "usage:reference", :doctest, :crosslint, :alibi, :rubocop, :typecheck, "rbs:comments", "rbs:validate", :rubycritic, :reuse, :steep, :test, "test:rbs", "test:oldest_node"]
 
 desc "Run every check, before a push"
 task gate: :check

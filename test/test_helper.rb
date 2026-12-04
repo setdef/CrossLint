@@ -27,7 +27,8 @@ SimpleCov.start do
   # that run's branches, at lines that have since moved, would count as
   # branches no test reached.
   use_merging false
-  minimum_coverage line: 100, branch: 100
+  # A run of some of the tests (rake test:oldest_node) can't reach every line.
+  minimum_coverage line: 100, branch: 100 unless ENV.key?("CROSSLINT_PARTIAL_RUN")
 end
 # Minitest 6 loads no plugin it isn't asked to, SimpleCov's included,
 # so this does what that plugin would: it checks the coverage once the

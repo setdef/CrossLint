@@ -224,7 +224,7 @@ $ echo $?
 | Where `crosslint` runs | macOS on Apple silicon; Linux on x86-64, with glibc 2.39 or later; Windows on x86-64 |
 | Projects | Any language, in any folder layout, in a Git working tree, with Git on the `PATH` |
 | A helper that runs a program | Projects with that program on the `PATH`, such as `python3` or `node` |
-| The Angular plugin | Angular projects with [Node](https://nodejs.org/) on the `PATH` |
+| The Angular plugin | Angular projects with a Node.js release line that [Node.js maintains](https://nodejs.org/en/about/previous-releases) on the `PATH` |
 | Moving from ng-nudge | Projects that use ng-nudge 0.3.0; one whose `rc.json` sets `withComment.matching` needs Node on the `PATH` |
 
 CrossLint lists a project's files with Git, so it never checks a file Git ignores or a file inside a submodule, and outside a Git working tree it stops with exit status 2.

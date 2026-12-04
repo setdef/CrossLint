@@ -14,8 +14,10 @@
 # alibi, usage lint, the check that docs/reference/cli.md is what usage
 # generates, and REUSE), which fast.yml also runs on every push of its
 # own; and on macOS and Windows the tests, each with the Ruby, the Node,
-# and tools mise.toml pins. The macOS and Windows jobs leave out the
-# Gemfile's check group, which only rake check uses. Each of the three
+# and tools mise.toml pins, and then the plugins' tests again on
+# the oldest Node their package.json files support (rake check runs those on
+# Linux). The macOS and Windows jobs leave out the Gemfile's check group,
+# which only rake check uses. Each of the three
 # then runs rake test:quarantined, the tests with the flaky ones
 # test/quarantine.yml lists, which warns when it fails and fails no job.
 #
@@ -188,6 +190,9 @@ jobs:
       - name: Run the tests
         run: bundle exec rake test
 
+      - name: Run the plugins' tests on their oldest Node
+        run: bundle exec rake test:oldest_node
+
       # The tests test/quarantine.yml lists, with the rest. A failure puts a
       # warning on the run, and the job passes. When a quarantined test
       # hangs, GitHub ends the step at its timeout-minutes, about three
@@ -242,6 +247,9 @@ jobs:
 
       - name: Run the tests
         run: bundle exec rake test
+
+      - name: Run the plugins' tests on their oldest Node
+        run: bundle exec rake test:oldest_node
 
       # The tests test/quarantine.yml lists, with the rest. A failure puts a
       # warning on the run, and the job passes. When a quarantined test
