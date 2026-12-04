@@ -8,24 +8,29 @@ require "tmpdir"
 # plugin can move to a repository of its own with its tests.
 TESTS = ["test/**/*_test.rb", "plugins/*/test/**/*_test.rb"].freeze
 
-# The tests, with the coverage test/test_helper.rb checks.
+# What every run of the whole suite loads before its tests: the coverage
+# test/measure_coverage.rb measures, which must be 100%.
+COVERAGE = 'require "measure_coverage"'
+
+# The tests, with the coverage.
 Minitest::TestTask.create(:test) do |task|
   task.test_globs = TESTS
+  task.test_prelude = COVERAGE
   task.warning = true
 end
 
 # The tests of each built-in plugin whose package.json names the Node it
 # runs on in engines.node, on the oldest Node release line that names (">=22"
 # is line 22). mise installs that Node beside the one mise.toml pins, for this
-# command alone. These tests cover part of lib/, so test/test_helper.rb
-# leaves the coverage minimum to rake test.
+# command alone. These tests cover part of lib/, so this task measures no
+# coverage, which the runs of the whole suite do.
 desc "Run the tests of each built-in plugin on the oldest Node it supports"
 task "test:oldest_node" do
   Dir.glob("plugins/*/package.json").each do |manifest|
     oldest = JSON.parse(File.read(manifest)).dig("engines", "node")&.[](/\d+/) or next
     tests = Dir.glob("#{File.dirname(manifest)}/test/**/*_test.rb")
-    sh({ "CROSSLINT_PARTIAL_RUN" => "1" }, "mise", "x", "node@#{oldest}", "--", "bundle", "exec", "ruby", "-w", "-Ilib", "-Itest", "-I.",
-      "-e", "ARGV.each { |file| require file }", *tests)
+    sh "mise", "x", "node@#{oldest}", "--", "bundle", "exec", "ruby", "-w", "-Ilib", "-Itest", "-I.",
+      "-e", "ARGV.each { |file| require file }", *tests
   end
 end
 
@@ -114,6 +119,7 @@ Minitest::TestTask.create("test:rbs") do |task|
     'ENV["RBS_TEST_RAISE"] = "true"',
     'ENV["RBS_TEST_LOGLEVEL"] = "error"',
     'require "rbs/test/setup"',
+    COVERAGE,
   ].join("; ")
 end
 
