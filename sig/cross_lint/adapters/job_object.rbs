@@ -73,18 +73,6 @@ module CrossLint
         def last_error: () -> Integer
       end
 
-      # Windows' kernel32.dll, through fiddle; on Windows alone.
-      class Kernel32
-        include _Kernel32
-
-        # Loads kernel32.dll.
-        def initialize: () -> void
-
-        private
-
-        @library: Fiddle::Handle
-      end
-
       private
 
       @kernel32: _Kernel32
