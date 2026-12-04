@@ -1,6 +1,6 @@
 # Run CrossLint in CI
 
-This guide adds a job to a project's GitHub Actions workflows that installs CrossLint and runs `crosslint check` on every push to `main` and every pull request, so that a change with a new violation fails its checks, as a change with a failing test does. It starts from a project that has a configuration and passes `crosslint check`, such as the `shop` at the end of [Getting started](../getting-started.md). [Other CI systems](#other-ci-systems) run the same steps.
+In this guide, you add a job to a project's GitHub Actions workflows that installs CrossLint and runs `crosslint check` on every push to `main` and every pull request, so that a change with a new violation fails its checks, as a change with a failing test does. Start from a project that has a configuration and passes `crosslint check`, such as the `shop` at the end of [Getting started](../getting-started.md). [Other CI systems](#other-ci-systems) run the same steps.
 
 ## Add the workflow
 
