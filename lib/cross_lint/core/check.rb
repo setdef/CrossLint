@@ -4,6 +4,7 @@ require_relative "artifact"
 require_relative "helper_exchange"
 require_relative "artifact_finder"
 require_relative "check_result"
+require_relative "check/policy_run"
 require_relative "check/report"
 require_relative "found_artifacts"
 require_relative "ruby_rule"
@@ -94,9 +95,10 @@ module CrossLint
       private def run_plugins(project, policies, found, helpers, files)
         read = -> (path) { @project_files.read(project.root, path) }
         rules, faults = load_rules(policies, helpers, files, read)
+        run = PolicyRun.new(project:, found:, rules:, read:, debug: @debug)
         stopped = faults.map(&:plugin)
         violations = project.plugins.reject { |plugin| stopped.include?(plugin.name) }.flat_map do |plugin|
-          policies.select { |owner, _| owner == plugin }.flat_map { |_, policy| run(project, plugin, policy, found, rules, read) }
+          policies.select { |owner, _| owner == plugin }.flat_map { |_, policy| run.call(plugin, policy) }
         rescue RubyRule::Stopped => error
           faults << error.fault
           []
@@ -144,45 +146,6 @@ module CrossLint
           end
         end
         kinds.select { |kind| targets.include?(kind) }
-      end
-
-      private def run(project, plugin, policy, found, rules, read)
-        override = project.configuration.policy_setting(plugin.name, policy.name)&.severity
-        name = "#{plugin.name}/#{policy.name}"
-        targets = plugin.targets(policy)
-        artifacts = targets.flat_map { |owner, role| found.artifacts(owner, role) }
-        @debug&.write("policy") { "#{name} applies to #{Spelling.list(targets.map { |kind| kind.join('/') }, 'and')}: #{Spelling.count(artifacts.size, 'artifact')}" }
-        artifacts.flat_map do |artifact|
-          next [] unless applies?(name, policy.condition, artifact)
-
-          policy.rules.flat_map do |rule|
-            built_in = BuiltInRule.named(rule.name)
-            checker = built_in || rules.fetch([plugin.name, rule.name])
-            violations = checker.results(artifact, rule.arguments, read).map do |result|
-              Violation.new(plugin: plugin.name, policy: policy.name, artifact: artifact.name, path: result.path, role: result.role,
-                message: result.message, severity: override || rule.severity || checker.severity, detail: result.detail, key: artifact.key,
-                line: artifact.line, built_in: !built_in.nil?)
-            end
-            @debug&.write("rule") { found(rule, name, artifact, violations) }
-            violations
-          end
-        end
-      end
-
-      private def applies?(name, condition, artifact)
-        holds = condition.nil? || condition.holds?(artifact)
-        @debug&.write("policy") do
-          since = ", since its when #{holds ? 'holds' : 'fails'}: #{condition.explanation(artifact)}" if condition
-          "#{name} #{holds ? 'runs on' : 'skips'} #{artifact.reference}#{since}"
-        end
-        holds
-      end
-
-      private def found(rule, policy, artifact, violations)
-        said = "#{rule.explanation} of #{policy} on #{artifact.reference}: "
-        return "#{said}no violation" if violations.empty?
-
-        violations.map { |violation| said + violation.explanation }.join("\n")
       end
 
       # Each step of each plugin that didn't stop, run on every violation.

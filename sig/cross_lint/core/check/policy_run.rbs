@@ -1,0 +1,49 @@
+module CrossLint
+  module Core
+    class Check
+      # Runs a policy's rules on each artifact it applies to, in a check
+      # of one project.
+      class PolicyRun
+        # A run in `project`, on the artifacts `found`, with the Ruby rules
+        # and helpers' rules in `rules`, by plugin and rule name, reading
+        # files with `read`. With `debug`, says on it what each policy
+        # applies to, whether it runs on each artifact, and what each rule
+        # found on each.
+        def initialize: (project: Project, found: FoundArtifacts, rules: Hash[[String, String], RubyRule | HelperRule],
+                         read: ^(String path) -> String, ?debug: _DebugOutput?) -> void
+
+        # The violations `plugin`'s `policy` reports, each with the
+        # severity the configuration sets for the policy, or else the
+        # rule's. Raises RubyRule::Stopped at a Ruby rule's fault.
+        def call: (Plugin plugin, Policy policy) -> Array[Violation]
+
+        private
+
+        @project: Project
+
+        @found: FoundArtifacts
+
+        @rules: Hash[[String, String], RubyRule | HelperRule]
+
+        @read: ^(String path) -> String
+
+        @debug: _DebugOutput?
+
+        # Whether the policy `name`, PLUGIN/POLICY, runs on `artifact`: it
+        # has no `condition`, or the condition holds. Says which on the
+        # debug output, with the condition's explanation.
+        def applies?: (String name, Core::condition? condition, Artifact artifact) -> bool
+
+        # The violations `rule` of `plugin`'s `policy` reports on
+        # `artifact`, with `override` as their severity when the
+        # configuration sets one.
+        def violations: (Plugin plugin, Policy policy, PolicyRule rule, Artifact artifact, Core::severity? override) -> Array[Violation]
+
+        # The lines that say what `rule` of the policy `policy` found on
+        # `artifact`: one for each of `violations`, or one that says it
+        # found none.
+        def said: (PolicyRule rule, String policy, Artifact artifact, Array[Violation] violations) -> String
+      end
+    end
+  end
+end
