@@ -21,13 +21,6 @@ module CrossLint
 
       TIME_LIMIT = 60
 
-      # An Exception, not a StandardError, so that a rule's own
-      # `rescue => error` doesn't swallow it and run on. Timeout's own
-      # exception for that would reach a rule's `rescue Timeout::Error` as
-      # well, and be reported for a timeout the rule set itself.
-      class Overran < Exception # rubocop:disable Lint/InheritException
-      end
-
       FAULTS = [StandardError, ScriptError, SystemExit, SystemStackError].freeze
 
       CLASS_NAME = /\A[A-Z][A-Za-z0-9_]*\z/
@@ -77,8 +70,11 @@ module CrossLint
 
       def severity = :error
 
+      # Timeout given no class ends the block with an exception that is no
+      # StandardError and no Timeout::Error, so a rule can't rescue it and
+      # run on, and raises Timeout::Error only from the call.
       def results(artifact, _arguments, read)
-        results = Timeout.timeout(@time_limit, Overran) { @rule.check(Rule::Artifact.new(artifact, read)) }
+        results = Timeout.timeout(@time_limit) { check(artifact, read) }
         raise PluginError, "returned #{results.class} from check, where check returns an array of violations" unless results.instance_of?(Array)
 
         results.each do |result|
@@ -87,12 +83,25 @@ module CrossLint
 
           raise PluginError, "returned a violation of #{result.path}, which isn't the artifact it checked"
         end
-      rescue Overran
-        error = PluginError.new("didn't finish within #{@time_limit} seconds, so CrossLint stopped it")
-        raise Stopped, Fault.of(error, plugin: @plugin, rule: @name, artifact: artifact.location)
+      rescue Stopped
+        raise
+      rescue Timeout::Error
+        stop(artifact, PluginError.new("didn't finish within #{@time_limit} seconds, so CrossLint stopped it"))
       rescue *FAULTS => error
-        raise Stopped, Fault.of(error, plugin: @plugin, rule: @name, artifact: artifact.location)
+        stop(artifact, error)
       end
+
+      private
+
+      # A Timeout::Error that leaves the rule is one the rule set itself,
+      # and a fault like any other.
+      def check(artifact, read)
+        @rule.check(Rule::Artifact.new(artifact, read))
+      rescue Timeout::Error => error
+        stop(artifact, error)
+      end
+
+      def stop(artifact, error) = raise(Stopped, Fault.of(error, plugin: @plugin, rule: @name, artifact: artifact.location))
     end
   end
 end

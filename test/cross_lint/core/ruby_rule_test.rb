@@ -273,7 +273,7 @@ Violation.new(plugin: "tests", policy: "names-match", artifact: "lib/b.rb", role
   end
 
   def test_stops_a_rule_that_runs_past_its_time_limit_even_one_that_rescues_every_error
-    rules = ["loop {}", "begin\n      loop {}\n    rescue\n      []\n    end"].map do |body|
+    rules = ["loop {}", "begin\n      loop {}\n    rescue\n      []\n    end", "begin\n      loop {}\n    rescue Timeout::Error\n      []\n    end"].map do |body|
       Class.new(CrossLint::Rule) { class_eval "def check(_artifact)\n    #{body}\n  end", __FILE__, __LINE__ }
     end
     artifact = Artifact.new(plugin: "tests", role: "ruby-file", path: "lib/a.rb", match: {}, pieces: [])
@@ -283,7 +283,17 @@ Violation.new(plugin: "tests", policy: "names-match", artifact: "lib/b.rb", role
       assert_raises(RubyRule::Stopped) { rule.results(artifact, {}, -> (_) { "" }) }.fault
     end
 
-    assert_equal ["fault in plugin tests: rule slow on lib/a.rb didn't finish within 0.2 seconds, so CrossLint stopped it"] * 2, faults.map(&:line)
+    assert_equal ["fault in plugin tests: rule slow on lib/a.rb didn't finish within 0.2 seconds, so CrossLint stopped it"] * 3, faults.map(&:line)
+  end
+
+  def test_reports_a_timeout_a_rule_set_itself_as_its_fault_not_as_running_past_the_time_limit
+    rule_class = Class.new(CrossLint::Rule) { def check(_artifact) = Timeout.timeout(0.01) { sleep 1 } }
+    artifact = Artifact.new(plugin: "tests", role: "ruby-file", path: "lib/a.rb", match: {}, pieces: [])
+    tests = plugin("tests", Manifest.new(file: ".config/tests/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: []))
+    rule = RubyRule.new(plugin: tests, name: "own", rule: RubyRule.make(rule_class, -> (_name, _input) {}, [], -> (_path) { "" }), time_limit: 5)
+    fault = assert_raises(RubyRule::Stopped) { rule.results(artifact, {}, -> (_) { "" }) }.fault
+
+    assert_equal ["Timeout::Error", false], [fault.message[/Timeout::Error/], fault.line.include?("didn't finish")]
   end
 
   def test_names_the_gem_a_rule_requires_that_crosslint_wasnt_built_with

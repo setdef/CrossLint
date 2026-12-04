@@ -13,17 +13,3 @@
 // one that starts with the marker is a directive, as RuboCop reads it.
 files "{**/*.{rb,rbs,rake,gemspec,ru},**/{Gemfile,Rakefile,Steepfile},exe/*}"
 pattern #"(?<!["'])#\s*rubocop\s*:\s*(?:disable|todo|push|next)\b"#
-
-alibi "lib/cross_lint/core/ruby_rule.rb" {
-  snippet "class Overran < Exception # rubocop:disable Lint/InheritException"
-  reason """
-    `Overran` ends a Ruby rule that has run past its time limit, and a
-    rule's own `rescue => error` must not catch it, or the rule would run
-    on. That form of `rescue` catches every StandardError, so `Overran`
-    has to descend from Exception, which Lint/InheritException refuses.
-    Two other parents fail: `RubyRule::FAULTS` lists ScriptError, so the
-    check would report the overrun as a fault of the rule, and
-    Timeout::Error is a StandardError, which a rule's `rescue
-    Timeout::Error` would catch for a timeout the rule set itself.
-    """
-}

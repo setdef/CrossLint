@@ -15,10 +15,6 @@ module CrossLint
       # How long a rule may run on one artifact, in seconds.
       TIME_LIMIT: Integer
 
-      # What ends a rule that runs past its time limit.
-      class Overran < Exception
-      end
-
       # What a rule raises that is a fault in its plugin, and stops it.
       FAULTS: Array[singleton(Exception)]
 
@@ -76,6 +72,14 @@ module CrossLint
       @name: String
 
       @rule: Rule
+
+      # What the rule reports on `artifact`, reading files with `read`,
+      # as it returns it. Raises Stopped when the rule raises a
+      # Timeout::Error of its own.
+      def check: (Artifact artifact, ^(String path) -> String read) -> untyped
+
+      # Raises Stopped, with the fault `error` is in the rule on `artifact`.
+      def stop: (Artifact artifact, Exception error) -> bot
     end
   end
 end
