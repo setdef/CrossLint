@@ -261,7 +261,7 @@ $ tar -xzf crosslint-*-macos-aarch64.tar.gz
 ```
 <!-- SPDX-SnippetEnd -->
 
-The archive unpacks to one folder, with `crosslint` at its top. Keep the folder whole, anywhere you like, since `crosslint` runs on the Ruby inside it, and put the folder on your `PATH`. The archive contains everything CrossLint needs, so you install no Ruby or other runtime. CrossLint sends no usage data anywhere. Check that your shell finds it, and that it prints the version you downloaded:
+The archive unpacks to one folder, with `crosslint` at its top. Keep the folder whole, anywhere you like, since `crosslint` runs on the Ruby inside it, and put the folder on your `PATH`. The archive contains everything CrossLint needs, so you install no Ruby or other runtime. CrossLint sends no usage data anywhere, and [the deployment reference](docs/reference/deployment.md) lists the files it reads and writes, the network it reaches, and the programs it runs. Check that your shell finds it, and that it prints the version you downloaded:
 
 <!--
 SPDX-SnippetBegin
