@@ -4,8 +4,8 @@ module CrossLint
     # before it stops, such as `crosslint init --from-ng-nudge`.
     #
     # ```ruby
-    # first = CrossLint::Core::Mistake.new("is wrong", file: "a.json")
-    # second = CrossLint::Core::Mistake.new("is wrong too", file: "b.json", line: 3)
+    # first = CrossLint::Core::Mistake.new("is wrong", place: CrossLint::Core::Place.new(file: "a.json"))
+    # second = CrossLint::Core::Mistake.new("is wrong too", place: CrossLint::Core::Place.new(file: "b.json", line: 3))
     # CrossLint::Core::Mistakes.of([first, second]).message # => "2 mistakes: a.json: is wrong; b.json:3: is wrong too"
     # ```
     class Mistakes < Mistake

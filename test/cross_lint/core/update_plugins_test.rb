@@ -262,7 +262,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_stops_before_reading_a_configuration_that_needs_a_newer_crosslint_and_makes_no_request
-    configuration = Memory::MemoryConfiguration.new({ APP => Core::Mistake.new("unknown node", file: FILE, line: 2) },
+    configuration = Memory::MemoryConfiguration.new({ APP => Core::Mistake.new("unknown node", place: Core::Place.new(file: FILE, line: 2)) },
       minimums: { APP => Core::MinimumVersion.parse("2", place: Core::Place.new(file: FILE, line: 1)) })
     _, shared = project([], ONE => %w[v1.1.0])
     mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
@@ -325,7 +325,7 @@ class UpdatePluginsTest < Minitest::Test
 
   def test_skips_a_tag_whose_crosslint_line_this_crosslint_cant_read
     configuration, shared = project([listing(ONE, "v1.0.0")], ONE => %w[v1.0.0 v1.1.0 v1.2.0])
-    broken = Core::Mistake.new("crosslint is set twice; the first is on line 1", file: "plugin.kdl", line: 3)
+    broken = Core::Mistake.new("crosslint is set twice; the first is on line 1", place: Core::Place.new(file: "plugin.kdl", line: 3))
     @manifests = BrokenManifests.new(File.expand_path("/cache/v1.2.0") => broken)
     result = update_plugins(configuration, shared).call(APP)
 
@@ -401,7 +401,7 @@ class UpdatePluginsTest < Minitest::Test
 
   def test_says_under_debug_that_it_skipped_a_tag_whose_crosslint_line_it_cant_read
     configuration, shared = project([listing(ONE, "v1.0.0")], ONE => %w[v1.0.0 v1.1.0 v1.2.0])
-    broken = Core::Mistake.new("crosslint is set twice; the first is on line 1", file: "plugin.kdl", line: 3)
+    broken = Core::Mistake.new("crosslint is set twice; the first is on line 1", place: Core::Place.new(file: "plugin.kdl", line: 3))
     @manifests = BrokenManifests.new(File.expand_path("/cache/v1.2.0") => broken)
     update_plugins(configuration, shared, debug: debug = Memory::MemoryDebugOutput.new).call(APP)
 

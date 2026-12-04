@@ -43,7 +43,7 @@ module CrossLint
         FileUtils.mkdir_p(File.dirname(path))
         ReplaceFile.call(path, render(configuration))
       rescue Errno::EACCES
-        raise Core::Mistake.new("couldn't be written, since permission was denied; close any program that has it open, and run again", file: FILE)
+        raise Core::Mistake.new("couldn't be written, since permission was denied; close any program that has it open, and run again", place: Core::Place.new(file: FILE))
       end
 
       def find_root(start)
@@ -85,7 +85,7 @@ module CrossLint
         end
         ReplaceFile.call(path, source) unless plugins.empty?
       rescue Errno::EACCES
-        raise Core::Mistake.new("couldn't be replaced, since permission was denied; close any program that has it open, and run again", file: FILE)
+        raise Core::Mistake.new("couldn't be replaced, since permission was denied; close any program that has it open, and run again", place: Core::Place.new(file: FILE))
       end
 
       private
@@ -93,7 +93,7 @@ module CrossLint
       # The path of the configuration of `root`, which has one.
       def existing(root)
         path = File.join(root, FILE)
-        raise Core::Mistake.new("doesn't exist", file: FILE) unless File.file?(path)
+        raise Core::Mistake.new("doesn't exist", place: Core::Place.new(file: FILE)) unless File.file?(path)
 
         path
       end

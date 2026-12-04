@@ -74,7 +74,7 @@ module CrossLint
           data = parse
           case data
           when Hash then convert(data)
-          else raise Mistake.new("holds #{JSON.generate(data)}, and it takes one object in braces", file: @file)
+          else raise Mistake.new("holds #{JSON.generate(data)}, and it takes one object in braces", place: Place.new(file: @file))
           end
         end
 
@@ -95,7 +95,7 @@ module CrossLint
             changes: @changes, matching: report&.matching, src_dir:, roles: found_roles)
         end
 
-        def mistake(key, message) = Mistake.new("#{key}: #{message}", file: @file)
+        def mistake(key, message) = Mistake.new("#{key}: #{message}", place: Place.new(file: @file))
 
         def refuse(key, message) = raise(mistake(key, message))
 
@@ -115,7 +115,7 @@ module CrossLint
         def parse
           JSON.parse(@text)
         rescue JSON::ParserError => error
-          raise Mistake.new("isn't valid JSON; fix it, as ng-nudge's schema says: #{error.message}", file: @file)
+          raise Mistake.new("isn't valid JSON; fix it, as ng-nudge's schema says: #{error.message}", place: Place.new(file: @file))
         end
 
         # Keeps a mistake for each key of `given` that isn't one of

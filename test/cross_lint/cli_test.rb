@@ -323,7 +323,7 @@ class CLITest < Minitest::Test
   def test_a_flag_of_a_plugin_that_isnt_listed_stops_as_one_of_no_command_does_and_one_of_a_project_that_cant_be_read_with_its_mistake
     assert_equal ["", "crosslint: crosslint debt update has no flag --dry-run; crosslint debt update --help lists them\n", 2],
       check("debt", "update", "--dry-run", app:)
-    broken = app(broken: CrossLint::Core::Mistake.new("lists nothing", file: ".config/crosslint/config.kdl"))
+    broken = app(broken: CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl")))
 
     assert_equal ["", "crosslint: .config/crosslint/config.kdl: lists nothing\n", 2], check("debt", "update", "--dry-run", app: broken)
   end
@@ -360,7 +360,7 @@ class CLITest < Minitest::Test
   end
 
   def test_a_word_when_the_project_cant_be_read_stops_with_the_mistake_unless_it_is_a_typo_or_a_flags_name_or_help_is_asked
-    mistake = CrossLint::Core::Mistake.new("lists nothing", file: ".config/crosslint/config.kdl")
+    mistake = CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl"))
     broken = app(broken: mistake)
 
     assert_equal ["", "crosslint: .config/crosslint/config.kdl: lists nothing\n", 2], check("bogus", app: broken)
@@ -393,7 +393,7 @@ class CLITest < Minitest::Test
   end
 
   def test_a_plugins_command_stops_with_2_at_a_mistake_in_the_project_and_names_a_typo_of_a_command_of_crosslint
-    mistake = CrossLint::Core::Mistake.new("lists nothing", file: ".config/crosslint/config.kdl")
+    mistake = CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl"))
 
     assert_equal ["", "crosslint: .config/crosslint/config.kdl: lists nothing\n", 2], check("debt", "update", app: app(broken: mistake))
     assert_equal ["", "crosslint: crosslint has no command chekc; did you mean check?\n", 2], check("chekc", "now", app: app(broken: mistake))
@@ -409,13 +409,13 @@ class CLITest < Minitest::Test
   end
 
   def test_help_of_a_command_of_crosslint_reads_no_project
-    broken = app(broken: CrossLint::Core::Mistake.new("lists nothing", file: "x"))
+    broken = app(broken: CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: "x")))
 
     assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.commands.first), "", 0], helping("check", "--help", app: broken)
   end
 
   def test_the_program_help_says_why_it_shows_no_plugin_commands_and_exits_with_0
-    mistake = CrossLint::Core::Mistake.new("lists nothing", file: ".config/crosslint/config.kdl", line: 2)
+    mistake = CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl", line: 2))
     out, err, status = helping("--help", app: app(broken: mistake))
     heading = "Plugin commands:\n  Not shown, because CrossLint couldn't read the project's plugins: .config/crosslint/config.kdl:2:\n  lists nothing\n\nFlags:\n"
 
@@ -471,7 +471,7 @@ class CLITest < Minitest::Test
   end
 
   def test_help_with_a_flag_before_it_in_a_project_that_cant_be_read_prints_the_programs_help_as_help_alone_does
-    mistake = CrossLint::Core::Mistake.new("lists nothing", file: ".config/crosslint/config.kdl")
+    mistake = CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl"))
     broken = app(broken: mistake)
     alone = helping("debt", "update", "--help", app: broken)
 
@@ -495,7 +495,7 @@ class CLITest < Minitest::Test
   end
 
   def test_help_for_a_plugin_that_cant_be_read_prints_the_programs_help_unless_the_word_is_a_typo_of_a_command
-    mistake = CrossLint::Core::Mistake.new("lists nothing", file: ".config/crosslint/config.kdl")
+    mistake = CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl"))
     out, err, status = helping("debt", "--help", app: app(broken: mistake))
 
     assert_equal [["", 0], true], [[err, status], out.start_with?("CrossLint ") && out.include?("Plugin commands:\n  Not shown, because")]
@@ -534,7 +534,7 @@ class CLITest < Minitest::Test
   end
 
   def test_help_treats_a_kind_of_mistake_as_one_when_the_plugins_cant_be_read
-    broken = app(broken: RareMistake.new("lists nothing", file: ".config/crosslint/config.kdl"))
+    broken = app(broken: RareMistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl")))
 
     assert_includes helping("--help", app: broken)[0], "Plugin commands:\n  Not shown, because"
     assert_includes helping("debt", "--help", app: broken)[0], "Plugin commands:\n  Not shown, because"
@@ -682,12 +682,12 @@ class CLITest < Minitest::Test
   end
 
   def test_check_names_the_file_and_line_of_a_mistake
-    mistake = CrossLint::Core::Mistake.new(%(unknown node "file", did you mean "files"?), file: ".config/tests/plugin.kdl", line: 2)
+    mistake = CrossLint::Core::Mistake.new(%(unknown node "file", did you mean "files"?), place: CrossLint::Core::Place.new(file: ".config/tests/plugin.kdl", line: 2))
 
     assert_equal ["", %(crosslint: .config/tests/plugin.kdl:2: unknown node "file", did you mean "files"?\n), 2],
       check("check", app: app(broken: mistake))
     assert_equal "crosslint: .config/crosslint/config.kdl: lists nothing\n",
-      check("check", app: app(broken: CrossLint::Core::Mistake.new("lists nothing", file: ".config/crosslint/config.kdl")))[1]
+      check("check", app: app(broken: CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl"))))[1]
   end
 
   def test_update_moves_each_shared_plugin_and_says_so_on_standard_error

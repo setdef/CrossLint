@@ -230,7 +230,7 @@ module CrossLint
           owners = project.plugins.select { |plugin| plugin.manifest.policies.any? { |each| each.name == rule } }
           if owners.size > 1
             raise Mistake.new("has an entry for #{rule.dump}, a policy of #{Spelling.list(owners.map(&:name), 'and')}; " \
-              "write it as PLUGIN/POLICY", file: debt.file, line: entry.line)
+              "write it as PLUGIN/POLICY", place: Place.new(file: debt.file, line: entry.line))
           end
           owner = owners.first
           return unless owner

@@ -23,7 +23,7 @@ module CrossLint
         file = @configuration.file
         replaced = @configuration.exist?(root)
         @debug&.write("read") { "#{file}: #{replaced ? 'is there' : "isn't there"}" }
-        raise Mistake.new("already exists, and crosslint init changes nothing in it; crosslint init --force replaces it", file:) if replaced && !force
+        raise Mistake.new("already exists, and crosslint init changes nothing in it; crosslint init --force replaces it", place: Place.new(file:)) if replaced && !force
 
         plugins = RECOMMENDED.map { |name| ListedPlugin.new(name:, ref: nil, settings: [], place: Place.new(file:, line: 1)) }
         @configuration.write(root, Configuration.new(file:, plugins:, policies: [], warnings: nil, verbosity: nil)) unless dry_run

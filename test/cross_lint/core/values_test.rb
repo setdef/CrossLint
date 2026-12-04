@@ -87,14 +87,14 @@ class CoreValuesTest < Minitest::Test
   end
 
   def test_a_mistake_names_where_it_is
-    assert_equal ["plugin.kdl:2", "unknown"], [Mistake.new("unknown", file: "plugin.kdl", line: 2).location, Mistake.new("unknown").message]
-    assert_equal "plugin.kdl", Mistake.new("x", file: "plugin.kdl").location
+    assert_equal ["plugin.kdl:2", "unknown"], [Mistake.new("unknown", place: Place.new(file: "plugin.kdl", line: 2)).location, Mistake.new("unknown").message]
+    assert_equal "plugin.kdl", Mistake.new("x", place: Place.new(file: "plugin.kdl")).location
     assert_equal "", Mistake.new("x").location
   end
 
   def test_one_mistake_stands_alone_and_several_are_listed_together
-    first = Mistake.new("is wrong", file: "a.json")
-    second = Mistake.new("is wrong too", file: "b.json", line: 3)
+    first = Mistake.new("is wrong", place: Place.new(file: "a.json"))
+    second = Mistake.new("is wrong too", place: Place.new(file: "b.json", line: 3))
 
     assert_same first, Mistakes.of([first])
     many = Mistakes.of([first, second])

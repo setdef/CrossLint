@@ -27,7 +27,7 @@ module CrossLint
         return empty(path) unless File.file?(full)
 
         data = File.binread(full)
-        raise Core::Mistake.new("isn't valid UTF-8", file: path) unless data.dup.force_encoding(Encoding::UTF_8).valid_encoding?
+        raise Core::Mistake.new("isn't valid UTF-8", place: Core::Place.new(file: path)) unless data.dup.force_encoding(Encoding::UTF_8).valid_encoding?
 
         records = records(data, path)
         # An empty file, and the single newline ng-nudge writes for one,
@@ -52,14 +52,14 @@ module CrossLint
 
       def move(root, from, to)
         source = File.join(root, from)
-        raise Core::Mistake.new("doesn't exist", file: from) unless File.file?(source)
+        raise Core::Mistake.new("doesn't exist", place: Core::Place.new(file: from)) unless File.file?(source)
 
         target = File.join(root, to)
         FileUtils.mkdir_p(File.dirname(target))
         replace(target, to, File.binread(source))
         File.delete(source)
       rescue SystemCallError => error
-        raise Core::Mistake.new("couldn't be removed once it was written to #{to}: " + error.message, file: from)
+        raise Core::Mistake.new("couldn't be removed once it was written to #{to}: " + error.message, place: Core::Place.new(file: from))
       end
 
       private
@@ -94,7 +94,7 @@ module CrossLint
         ReplaceFile.call(full, contents)
       rescue Errno::EACCES
         raise Core::Mistake.new("couldn't be replaced, since permission was denied; close any program that has it open, and run again",
-          file: path)
+          place: Core::Place.new(file: path))
       end
 
       def header_columns(record, path)
@@ -102,19 +102,19 @@ module CrossLint
         return columns if [COLUMNS, [*COLUMNS, DETAIL]].include?(columns)
 
         raise Core::Mistake.new("has the columns #{columns.map(&:dump).join(', ')} in its header, " \
-          "where CrossLint reads \"Rule\", \"Artifact\", \"Comment\", and an optional \"Detail\"", file: path, line: 1)
+          "where CrossLint reads \"Rule\", \"Artifact\", \"Comment\", and an optional \"Detail\"", place: Core::Place.new(file: path, line: 1))
       end
 
       def entry(fields, columns, line, source, path)
         if fields.size > columns.size
-          raise Core::Mistake.new("has #{fields.size} fields, where the header has #{columns.size} columns", file: path, line:)
+          raise Core::Mistake.new("has #{fields.size} fields, where the header has #{columns.size} columns", place: Core::Place.new(file: path, line:))
         end
 
         rule = fields.fetch(0)
         artifact = fields.fetch(1, "")
         detail = fields.fetch(3, "")
-        raise Core::Mistake.new("has an entry with no rule", file: path, line:) if rule.empty?
-        raise Core::Mistake.new("has an entry with no artifact", file: path, line:) if artifact.empty?
+        raise Core::Mistake.new("has an entry with no rule", place: Core::Place.new(file: path, line:)) if rule.empty?
+        raise Core::Mistake.new("has an entry with no artifact", place: Core::Place.new(file: path, line:)) if artifact.empty?
 
         Core::DebtEntry.new(rule:, artifact:, comment: fields.fetch(2, ""), detail: (detail unless detail.empty?), line:, source:)
       end
@@ -174,13 +174,13 @@ module CrossLint
       def quoted(data, at, stop, path, line)
         close = at
         loop do
-          close = data.index('"', close + 1) || raise(Core::Mistake.new("has a quote that doesn't end", file: path, line:))
+          close = data.index('"', close + 1) || raise(Core::Mistake.new("has a quote that doesn't end", place: Core::Place.new(file: path, line:)))
           break unless data.getbyte(close + 1) == QUOTE
 
           close += 1
         end
         unless close + 1 == stop || [TAB, NEWLINE, RETURN].include?(data.getbyte(close + 1))
-          raise Core::Mistake.new("has text after a closing quote", file: path, line:)
+          raise Core::Mistake.new("has text after a closing quote", place: Core::Place.new(file: path, line:))
         end
 
         [slice(data, at + 1, close).gsub('""', '"'), close + 1]

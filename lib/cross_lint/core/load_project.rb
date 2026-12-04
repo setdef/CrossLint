@@ -70,7 +70,7 @@ module CrossLint
         raise Mistake.no_configuration(@configuration.file, start) unless root
 
         configuration = read_configuration(root)
-        raise Mistake.new("lists no plugin, so no check would run; list one with plugin NAME", file: configuration.file) if configuration.plugins.empty?
+        raise Mistake.new("lists no plugin, so no check would run; list one with plugin NAME", place: Place.new(file: configuration.file)) if configuration.plugins.empty?
 
         @debug&.write("project") { "#{root}, with #{configuration.file}" }
         SharedPlugin.refuse_secrets(configuration)

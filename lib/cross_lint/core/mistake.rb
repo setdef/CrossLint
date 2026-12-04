@@ -7,9 +7,9 @@ module CrossLint
     class Mistake < StandardError
       attr_reader :place
 
-      def initialize(message, place: nil, file: nil, line: nil)
+      def initialize(message, place: nil)
         super(message)
-        @place = place || (Place.new(file:, line:) if file)
+        @place = place
       end
 
       def file = place&.file

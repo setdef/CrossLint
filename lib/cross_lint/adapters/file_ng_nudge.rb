@@ -15,7 +15,7 @@ module CrossLint
         return unless File.file?(path)
 
         text = File.binread(path).force_encoding(Encoding::UTF_8)
-        raise Core::Mistake.new("isn't valid UTF-8", file: Core::NgNudge::SETTINGS_FILE) unless text.valid_encoding?
+        raise Core::Mistake.new("isn't valid UTF-8", place: Core::Place.new(file: Core::NgNudge::SETTINGS_FILE)) unless text.valid_encoding?
 
         text
       end

@@ -127,7 +127,7 @@ module CrossLint
         end
 
         def refuse_existing(file, what)
-          raise Mistake.new("already exists, and crosslint init --from-ng-nudge changes nothing in #{what}; crosslint init --from-ng-nudge --force replaces it", file:)
+          raise Mistake.new("already exists, and crosslint init --from-ng-nudge changes nothing in #{what}; crosslint init --from-ng-nudge --force replaces it", place: Place.new(file:))
         end
 
         # What the block gives, or nil after adding the Mistake or Mistakes
@@ -149,7 +149,7 @@ module CrossLint
         def code_files(paths)
           paths.reject { |each| each.include?("/rules/") }.map do |path|
             Mistake.new("is a file ng-nudge loads to change what it checks, which CrossLint can't run; declare the same check in a local plugin " \
-              "(docs/reference/plugin.md), then move the file out of .config/ng-nudge", file: path)
+              "(docs/reference/plugin.md), then move the file out of .config/ng-nudge", place: Place.new(file: path))
           end
         end
 
@@ -200,12 +200,12 @@ module CrossLint
 
           raise Mistake.new("#{matching.key}: JavaScript #{javascript ? 'matches' : "doesn't match"} the comment #{entry.comment.dump} " \
             "of line #{entry.line} of the debt file, and its translation, #{matching.translated.dump}, #{javascript ? "doesn't" : 'does'}; " \
-            "write the expression another way, or remove it", file: SETTINGS_FILE)
+            "write the expression another way, or remove it", place: Place.new(file: SETTINGS_FILE))
         rescue InvalidExpression => error
-          raise Mistake.new("#{matching.key}: is #{matching.source.dump}, which JavaScript refuses: #{error.message}; write it another way, or remove it", file: SETTINGS_FILE)
+          raise Mistake.new("#{matching.key}: is #{matching.source.dump}, which JavaScript refuses: #{error.message}; write it another way, or remove it", place: Place.new(file: SETTINGS_FILE))
         rescue JavaScriptError => error
           raise Mistake.new("#{matching.key}: CrossLint tests the expression, #{matching.source.dump}, with JavaScript on each comment of the debt file, " \
-            "and " + error.message, file: SETTINGS_FILE)
+            "and " + error.message, place: Place.new(file: SETTINGS_FILE))
         end
       end
     end

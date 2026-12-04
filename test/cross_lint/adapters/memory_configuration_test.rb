@@ -14,7 +14,7 @@ class MemoryConfigurationTest < Minitest::Test
       listed = plugins.each_with_index.map { |name, index| CrossLint::Core::ListedPlugin.new(name:, ref: nil, settings: [], place: CrossLint::Core::Place.new(file: FILE, line: index + 1)) }
       [folder(project), CrossLint::Core::Configuration.new(file: FILE, plugins: listed, policies: [], warnings: nil, verbosity: nil)]
     end
-    held[folder(broken)] = CrossLint::Core::Mistake.new("unknown node", file: FILE, line: 2) if broken
+    held[folder(broken)] = CrossLint::Core::Mistake.new("unknown node", place: CrossLint::Core::Place.new(file: FILE, line: 2)) if broken
     minimums = minimum.to_h { |project, text| [folder(project), CrossLint::Core::MinimumVersion.parse(text, place: CrossLint::Core::Place.new(file: FILE, line: 0))] }
     CrossLint::Adapters::MemoryConfiguration.new(held, minimums:)
   end

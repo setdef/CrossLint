@@ -206,21 +206,21 @@ class NgNudgeMoveTest < Minitest::Test
   def test_lists_a_matching_that_javascript_rejects_even_when_the_debt_file_cannot_be_read
     json = { "rules" => { "has-debt" => { "withComment" => { "maxSeverity" => "warning", "matching" => "^*" } } } }
     expressions = { "^*" => Core::InvalidExpression.new("Invalid regular expression: /^*/: Nothing to repeat") }
-    broken = Core::Mistake.new("has an entry with no rule", file: NG_DEBT, line: 3)
+    broken = Core::Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
     mistakes = assert_raises(Core::Mistakes) { world(json, expressions:, debt_file: broken).move }
 
     assert_equal [[NG_DEBT, 3], [RC, nil]], mistakes.all.map { |mistake| [mistake.file, mistake.line] }
   end
 
   def test_lists_a_debt_file_it_cannot_read_with_the_other_problems
-    broken = Core::Mistake.new("has an entry with no rule", file: NG_DEBT, line: 3)
+    broken = Core::Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
     mistakes = assert_raises(Core::Mistakes) { world({ "srcDir" => "../x" }, debt_file: broken).move }
 
     assert_equal [[RC, nil], [NG_DEBT, 3]], mistakes.all.map { |mistake| [mistake.file, mistake.line] }
   end
 
   def test_says_under_debug_that_a_debt_file_it_cannot_read_is_there_without_how_many_entries_it_has
-    broken = Core::Mistake.new("has an entry with no rule", file: NG_DEBT, line: 3)
+    broken = Core::Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
     debug = Memory::MemoryDebugOutput.new
     assert_raises(Core::Mistake) { world({}, debt_file: broken).move(debug:) }
 
@@ -302,7 +302,7 @@ class NgNudgeMoveTest < Minitest::Test
   end
 
   def test_refuses_a_debt_file_with_a_mistake_in_it_before_it_changes_anything
-    broken = Core::Mistake.new("has an entry with no rule", file: NG_DEBT, line: 3)
+    broken = Core::Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
     world = world({}, debt_file: broken)
     mistake = assert_raises(Core::Mistake) { world.move }
 

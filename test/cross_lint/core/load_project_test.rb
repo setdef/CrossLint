@@ -36,7 +36,7 @@ class LoadProjectTest < Minitest::Test
   end
 
   def test_stops_before_reading_a_configuration_that_needs_a_newer_crosslint
-    configuration = MemoryConfiguration.new({ APP => Mistake.new("unknown node", file: CONFIG, line: 2) },
+    configuration = MemoryConfiguration.new({ APP => Mistake.new("unknown node", place: Place.new(file: CONFIG, line: 2)) },
       minimums: { APP => MinimumVersion.parse("1.5", place: Place.new(file: CONFIG, line: 1)) })
 
     [false, true].each do |listed|
@@ -58,7 +58,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_stops_before_reading_a_manifest_that_needs_a_newer_crosslint_naming_the_plugin
-    broken = { "#{APP}/rules/tests" => Mistake.new("unknown node", file: "rules/tests/plugin.kdl", line: 2) }
+    broken = { "#{APP}/rules/tests" => Mistake.new("unknown node", place: Place.new(file: "rules/tests/plugin.kdl", line: 2)) }
     newer = { "#{APP}/rules/tests" => MinimumVersion.parse("1.5", place: Place.new(file: "rules/tests/plugin.kdl", line: 1)) }
 
     [false, true].each do |listed|
@@ -312,7 +312,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_stops_at_a_mistake_a_step_finds_in_its_settings
-    step = RecordingStep.new(Mistake.new("file takes one path", file: CONFIG, line: 2))
+    step = RecordingStep.new(Mistake.new("file takes one path", place: Place.new(file: CONFIG, line: 2)))
 
     assert_mistake CONFIG, 2, "file takes one path", plugins: [listing("debt", settings: [setting("file", line: 2)])],
       built_in: { "debt" => "#{TOP}c/plugins/debt" }, manifests: { "#{TOP}c/plugins/debt" => debt_manifest }, steps: { "track-debt" => step }
@@ -1065,7 +1065,7 @@ policy(condition: Condition::Any.new(conditions: [
   end
 
   def test_raises_the_mistakes_the_ports_raise
-    configuration = MemoryConfiguration.new({ APP => Mistake.new("broken", file: CONFIG, line: 2) })
+    configuration = MemoryConfiguration.new({ APP => Mistake.new("broken", place: Place.new(file: CONFIG, line: 2)) })
     mistake = assert_raises(Mistake) do
       LoadProject.new(configuration:, crosslint: CROSSLINT, manifests: MemoryPluginManifests.new, crosslint_ruby: MemoryCrossLintRuby.new, shared_plugins: shared_plugins({}), helpers: MemoryHelpers.new).call(APP)
     end

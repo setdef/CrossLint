@@ -12,7 +12,7 @@ class MemoryPluginManifestsTest < Minitest::Test
 
   def manifests_port(example: [], broken: [], minimum: {})
     held = example.to_h { |folder| [File.expand_path(folder, base), example_manifest(folder)] }
-    broken.each { |folder| held[File.expand_path(folder, base)] = Mistake.new("unknown node", file: "#{folder}/plugin.kdl", line: 2) }
+    broken.each { |folder| held[File.expand_path(folder, base)] = Mistake.new("unknown node", place: Place.new(file: "#{folder}/plugin.kdl", line: 2)) }
     minimums = minimum.to_h do |folder, text|
       [File.expand_path(folder, base), CrossLint::Core::MinimumVersion.parse(text, place: CrossLint::Core::Place.new(file: "#{folder}/plugin.kdl", line: 0))]
     end

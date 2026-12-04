@@ -13,8 +13,8 @@ module CrossLint
       # Where the mistake is, or nil.
       attr_reader place: Place?
 
-      # A mistake with `message`, at `place`, or in `file` on `line`.
-      def initialize: (String message, ?place: Place?, ?file: String?, ?line: Integer?) -> void
+      # A mistake with `message`, at `place` when it has one.
+      def initialize: (String message, ?place: Place?) -> void
 
       # The file the mistake is in, relative to its project's root, or nil.
       def file: () -> String?

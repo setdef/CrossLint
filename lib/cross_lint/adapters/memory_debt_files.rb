@@ -21,7 +21,7 @@ module CrossLint
       def exist?(root, path) = @files.key?(File.join(root, path))
 
       def move(root, from, to)
-        held = @files.delete(File.join(root, from)) || raise(Core::Mistake.new("doesn't exist", file: from))
+        held = @files.delete(File.join(root, from)) || raise(Core::Mistake.new("doesn't exist", place: Core::Place.new(file: from)))
         # A file that can't be read moves as it is, as bytes do.
         @files[File.join(root, to)] = held.instance_of?(Core::Mistake) ? held : held.with(file: to)
       end

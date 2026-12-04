@@ -12,7 +12,7 @@ class MemoryDebtFilesTest < Minitest::Test
 
   def debt_files_port(broken: nil)
     held = {} #: Hash[String, CrossLint::Core::DebtFile | CrossLint::Core::Mistake]
-    held[File.join(debt_root, broken)] = CrossLint::Core::Mistake.new("has an entry with no rule", file: broken, line: 3) if broken
+    held[File.join(debt_root, broken)] = CrossLint::Core::Mistake.new("has an entry with no rule", place: CrossLint::Core::Place.new(file: broken, line: 3)) if broken
     CrossLint::Adapters::MemoryDebtFiles.new(held)
   end
 
