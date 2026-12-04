@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Angular plugin supports each Node.js release line that [Node.js maintains](https://nodejs.org/en/about/previous-releases), the oldest of them Node 22, and its package declares `node >=22`. Before, the documentation said only that the plugin needs Node on the `PATH`.
+
+### Fixed
+
+- Ctrl-C or SIGTERM during `crosslint init --from-ng-nudge`, or a debt file that can't be moved, such as one another program has open on Windows, leaves the project as it was, or moved whole when the debt file had already moved. Before, CrossLint could stop with its configuration written and ng-nudge's debt file where it was, or, on Windows, with the debt file in both places.
+
+## [0.4.2] - 2026-12-04
+
 ### Added
 
 - On Ctrl-C or SIGTERM, CrossLint says at once on standard error that it is stopping, as `crosslint: stopping on SIGINT` or `crosslint: stopping on SIGTERM`, with `--quiet` and `--silent` too, before it ends its helpers.
@@ -15,11 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On macOS and Linux, Ctrl-C ends CrossLint by SIGINT once it has ended its helpers, so a shell script that runs it stops too. Before, CrossLint exited with status 130, which a shell shows the same, but which told the script that CrossLint had handled the interrupt itself, so the script went on to its next command. On Windows, CrossLint exits with 130 on Ctrl-C, as before.
 - `crosslint --version` prints three lines, for a bug report: the version, with the commit the archive was built from as Semantic Versioning build metadata, as in `crosslint 0.5.0+e83c516`; the platform the archive was built for, as in `built for linux-x86_64`; and the Ruby the archive carries, as `ruby --version` prints it. A script that reads the version reads the first line. Before, it printed only `crosslint` and the version. Run from a clone of the repository, the first line has no commit, and the second says that no build stamped the copy.
-- The Angular plugin supports each Node.js release line that [Node.js maintains](https://nodejs.org/en/about/previous-releases), the oldest of them Node 22, and its package declares `node >=22`. Before, the documentation said only that the plugin needs Node on the `PATH`.
 
 ### Fixed
 
-- Ctrl-C or SIGTERM during `crosslint init --from-ng-nudge`, or a debt file that can't be moved, such as one another program has open on Windows, leaves the project as it was, or moved whole when the debt file had already moved. Before, CrossLint could stop with its configuration written and ng-nudge's debt file where it was, or, on Windows, with the debt file in both places.
 - On SIGTERM, CrossLint ends every helper and everything it started at once, as it does on Ctrl-C. Before, it gave each helper up to 2 seconds to exit. Ctrl-C or SIGTERM while a plugin's helper declares the plugin's artifacts ends that helper at once too; before, CrossLint gave it up to 2 seconds to exit.
 
 ## [0.4.1] - 2026-12-04
@@ -108,7 +116,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/setdef/CrossLint/releases/tag/v0.4.2
 [0.4.1]: https://github.com/setdef/CrossLint/releases/tag/v0.4.1
 [0.4.0]: https://github.com/setdef/CrossLint/releases/tag/v0.4.0
 [0.3.0]: https://github.com/setdef/CrossLint/releases/tag/v0.3.0
