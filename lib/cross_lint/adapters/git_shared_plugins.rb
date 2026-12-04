@@ -4,6 +4,7 @@ require "digest"
 require "fileutils"
 require "securerandom"
 require_relative "../core"
+require_relative "cache_folder"
 require_relative "git_command"
 require_relative "git_environment"
 require_relative "helper_environment"
@@ -31,18 +32,6 @@ module CrossLint
 
       attr_reader :time_limit
 
-      # An XDG_CACHE_HOME that isn't an absolute path is unset, as the
-      # XDG specification says.
-      def self.cache_folder(env, windows:, home:)
-        if windows
-          local = env.fetch("LOCALAPPDATA", "")
-          File.join(local.empty? ? File.join(home.call, "AppData", "Local") : local, "crosslint", "cache")
-        else
-          xdg = env.fetch("XDG_CACHE_HOME", "")
-          File.join(File.absolute_path?(xdg) ? xdg : File.join(home.call, ".cache"), "crosslint")
-        end
-      end
-
       def initialize(err:, cache: nil, schemes: SCHEMES, time_limit: TIME_LIMIT, git: "git", env: ENV, windows: ProcessHelpers::WINDOWS,
         home: -> { Dir.home }, tree: ProcessHelpers::TREE, clock: Time
       )
@@ -50,9 +39,7 @@ module CrossLint
         @cache = cache
         @schemes = schemes
         @time_limit = time_limit
-        @env = env
-        @windows = windows
-        @home = home
+        @cache_folder = CacheFolder.for(env, windows:, home:)
         @clock = clock
         # Proxies are left to Git, which reads HTTPS_PROXY, HTTP_PROXY, and
         # NO_PROXY itself. Git must never wait for a person to type a
@@ -109,7 +96,7 @@ module CrossLint
       # Where fetched plugins are kept, a folder for each URL and ref
       # holding the plugin's folder, which has the plugin's name.
       private def plugins
-        File.join(@cache || self.class.cache_folder(@env, windows: @windows, home: @home), "plugins")
+        File.join(@cache || @cache_folder.path, "plugins")
       rescue ArgumentError => error
         raise Core::FetchError, "CrossLint keeps what it fetches in a cache folder, and found no home folder for it (#{error.message}); " \
           "set XDG_CACHE_HOME"

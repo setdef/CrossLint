@@ -44,11 +44,6 @@ module CrossLint
       # How long a fetch, or a listing of tags, may take, in seconds.
       attr_reader time_limit: Numeric
 
-      # The folder of CrossLint's cache for a user, given the environment
-      # `env`, whether the system is Windows, and `home`, which gives the
-      # user's home folder, and is called only when that is needed.
-      def self.cache_folder: (environment env, windows: bool, home: ^() -> String) -> String
-
       # What tells the time: Time, or an object with `now`.
       interface _Clock
         # The time now.
@@ -60,7 +55,7 @@ module CrossLint
 
       # A port that writes the lines it says before a request to `err`,
       # keeps what it fetches in `cache`, a folder, or in the user's cache
-      # (cache_folder) with none, accepts URLs that start with one of
+      # (CacheFolder) with none, accepts URLs that start with one of
       # `schemes`, and ends git after `time_limit` seconds. It runs
       # `git`, a program or a program and arguments, in `tree`, with the
       # environment `env`; `windows` and `home` say how the cache is found;

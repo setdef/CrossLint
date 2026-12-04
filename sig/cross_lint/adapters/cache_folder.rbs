@@ -1,0 +1,59 @@
+module CrossLint
+  module Adapters
+    # Where CrossLint keeps what it fetches for a user, and the environment
+    # variable that sets it, by the rule of the user's system.
+    module CacheFolder
+      # What a system's rule reads of the environment, as ENV or a hash has it.
+      type environment = ProcessHelpers::_Environment
+
+      # What a rule of a system gives.
+      interface _Rule
+        # The cache's folder, which the home folder gives when the
+        # environment names none that can be used. `home` is called only
+        # then.
+        def path: () -> String
+
+        # The environment variable that sets the cache's folder on this
+        # system.
+        def variable: () -> String
+      end
+
+      # The rule for Windows when `windows` is true, and for the other
+      # systems when it is false, in the environment `env`. `home` gives the
+      # user's home folder.
+      def self.for: (environment env, windows: bool, home: ^() -> String) -> _Rule
+
+      # Windows keeps the cache in `%LOCALAPPDATA%\crosslint\cache`, or in
+      # `AppData\Local` of the home folder when that variable is unset or
+      # empty.
+      class Windows < Data
+        include _Rule
+
+        # What the rule reads of the environment.
+        attr_reader env: environment
+
+        # Gives the user's home folder.
+        attr_reader home: ^() -> String
+
+        # A rule that reads `env` and asks `home` for the home folder.
+        def self.new: (env: environment, home: ^() -> String) -> instance
+      end
+
+      # Linux and macOS keep the cache in `$XDG_CACHE_HOME/crosslint` when
+      # that is an absolute path, and in `.cache` of the home folder when it
+      # is unset, empty, or relative.
+      class Unix < Data
+        include _Rule
+
+        # What the rule reads of the environment.
+        attr_reader env: environment
+
+        # Gives the user's home folder.
+        attr_reader home: ^() -> String
+
+        # A rule that reads `env` and asks `home` for the home folder.
+        def self.new: (env: environment, home: ^() -> String) -> instance
+      end
+    end
+  end
+end

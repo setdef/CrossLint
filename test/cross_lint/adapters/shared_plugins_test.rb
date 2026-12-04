@@ -666,31 +666,6 @@ class GitSharedPluginsTest < Minitest::Test
     assert_equal 0.2, command.pipe_limit
   end
 
-  def test_keeps_its_cache_in_xdg_cache_home_or_dot_cache_in_the_home_folder
-    xdg = File.expand_path("/xdg/cache")
-    home = -> { File.expand_path("/home/me") }
-    cache = -> (env, where = home) { Adapters::GitSharedPlugins.cache_folder(env, windows: false, home: where) }
-    dot_cache = File.join(home.call, ".cache", "crosslint")
-
-    assert_equal [File.join(xdg, "crosslint"), dot_cache, dot_cache, dot_cache],
-      [
-        cache.call({ "XDG_CACHE_HOME" => xdg }, -> { raise "no home needed" }),
-        cache.call({}),
-        cache.call({ "XDG_CACHE_HOME" => "" }),
-        cache.call({ "XDG_CACHE_HOME" => "relative/cache" }),
-]
-  end
-
-  def test_keeps_its_cache_in_local_app_data_on_windows
-    local = File.expand_path("/local")
-    home = -> { File.expand_path("/home/me") }
-    cache = -> (env, where = home) { Adapters::GitSharedPlugins.cache_folder(env, windows: true, home: where) }
-    fallback = File.join(home.call, "AppData", "Local", "crosslint", "cache")
-
-    assert_equal [File.join(local, "crosslint", "cache"), fallback, fallback],
-      [cache.call({ "LOCALAPPDATA" => local }, -> { raise "no home needed" }), cache.call({}), cache.call({ "LOCALAPPDATA" => "" })]
-  end
-
   def test_keeps_what_it_fetches_in_plugins_in_the_cache_of_the_user_unless_it_is_given_a_folder
     base = File.expand_path("/xdg/cache")
     unix = Adapters::GitSharedPlugins.new(err: @err, env: { "XDG_CACHE_HOME" => base }, windows: false)
