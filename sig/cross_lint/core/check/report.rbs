@@ -1,0 +1,64 @@
+module CrossLint
+  module Core
+    class Check
+      # What a check reports of what it found, as its output shows it: the
+      # violations the steps didn't excuse and those they add, paid-off
+      # entries, notices, and passing artifacts, with the summary, the
+      # faults, and what the steps wrote.
+      class Report
+        # A report of `project`'s check, which found `found`, whose rules
+        # reported `violations` and stopped at `faults`, and whose steps
+        # gave `steps`, shown as `output` shows it. `command` is the
+        # plugin's command the check ran for, if any.
+        def initialize: (project: Project, found: FoundArtifacts, violations: Array[Violation], faults: Array[Fault], steps: StepResults,
+                         output: Output, command: [String, String]?) -> void
+
+        # The check's result. It fails for a violation that fails under
+        # `output`, a paid-off entry, or a notice under --warnings=error,
+        # and never for a plugin's command.
+        def result: () -> CheckResult
+
+        private
+
+        @found: FoundArtifacts
+
+        @violations: Array[Violation]
+
+        @faults: Array[Fault]
+
+        @steps: StepResults
+
+        @output: Output
+
+        @command: [String, String]?
+
+        @left: Array[Violation]
+
+        @excused: Integer
+
+        @shown: Array[Violation]
+
+        @notices: Array[Notice]
+
+        # Whether the check fails.
+        def failed?: () -> bool
+
+        # The violations shown, passing artifacts when the output lists
+        # them, and paid-off entries.
+        def findings: () -> Array[Violation | PaidOffEntry | Artifact]
+
+        # The notices the output shows: one for each Ruby rule no policy
+        # runs and each artifact declaration whose primary pattern matches
+        # no file, and those the steps give.
+        def notices: () -> Array[Notice]
+
+        # The summary of the violations shown, with `warnings_shown` false
+        # when --warnings=none hides warnings.
+        def summary: () -> Summary
+
+        # `findings` in the order the report gives them.
+        def sort: (Array[Violation | PaidOffEntry | Artifact] findings) -> Array[Violation | PaidOffEntry | Artifact]
+      end
+    end
+  end
+end

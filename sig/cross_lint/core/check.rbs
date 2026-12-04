@@ -145,23 +145,6 @@ module CrossLint
       # every violation.
       def run_steps: (Project project, Array[Violation] violations, Array[Fault] faults, [String, String]? command,
                        Hash[String, String | true] flags) -> StepResults
-
-      # The result: violations the steps didn't excuse and those they add,
-      # paid-off entries, notices, and passing artifacts, as `output`
-      # reports them, the summary, `faults`, and what the steps wrote.
-      def report: (Project project, FoundArtifacts found, Array[Violation] violations, Array[Fault] faults, StepResults steps, Output output,
-                   [String, String]? command) -> CheckResult
-
-      # A notice for each Ruby rule no policy runs and each artifact
-      # declaration whose primary pattern matches no file.
-      def notices: (Project project, FoundArtifacts found) -> Array[Notice]
-
-      # The summary of the violations shown, with `warnings_shown` false
-      # when --warnings=none hides warnings.
-      def summary: (FoundArtifacts found, Array[Violation] shown, bool warnings_shown, Integer faults) -> Summary
-
-      # `findings` in the order the report gives them.
-      def sort: (Array[Violation | PaidOffEntry | Artifact] findings) -> Array[Violation | PaidOffEntry | Artifact]
     end
   end
 end

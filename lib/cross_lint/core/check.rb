@@ -4,6 +4,7 @@ require_relative "artifact"
 require_relative "helper_exchange"
 require_relative "artifact_finder"
 require_relative "check_result"
+require_relative "check/report"
 require_relative "found_artifacts"
 require_relative "ruby_rule"
 require_relative "helper_rule"
@@ -75,7 +76,7 @@ module CrossLint
           helpers.stop
         end
         steps = run_steps(project, violations, faults, command, flags)
-        report(project, found, violations, faults, steps, output, command)
+        Report.new(project:, found:, violations:, faults:, steps:, output:, command:).result
       end
 
       private def enabled_policies(project)
@@ -195,43 +196,6 @@ module CrossLint
           end
         end
         StepResults.new(results:)
-      end
-
-      private def report(project, found, violations, faults, steps, output, command)
-        excused = steps.excused
-        left, accepted = violations.partition { |violation| !excused.include?(violation) }
-        shown = (left + steps.added(project.configuration)).select { |violation| output.shows?(violation) }
-        paid_off = steps.paid_off
-        notices = notices(project, found)
-        # A command is not a judgment of the check: it did what it was asked.
-        failed = command.nil? && (shown.any? { |violation| output.fails?(violation) } || !paid_off.empty? || (output.warnings_fail? && !notices.empty?))
-        findings = output.findings(shown)
-        findings += found.passed(left) if output.lists_passed?
-        notices = notices.select { output.shows_notices? } + steps.notices.select { output.shows_step_notices? }
-        summary = summary(found, shown, output.warnings_shown?, faults.size).with(paid_off: paid_off.size, excused: accepted.size, steps: steps.summary(violations))
-        CheckResult.new(notices:, findings: sort((findings + paid_off).reject { output.silent? }), summary:, verbosity: output.verbosity, failed:,
-          faults:, wrote: steps.wrote.reject { output.silent? })
-      end
-
-      private def notices(project, found)
-        project.unused_rules.map do |plugin, rule|
-          Notice.new(place: rule.place, message: "no policy runs rule #{rule.name.dump}, so CrossLint doesn't load it")
-        end + project.plugins.sum([]) { |plugin| found.unmatched(plugin) }
-      end
-
-      private def summary(found, shown, warnings_shown, faults)
-        Summary.new(kinds: found.counts, faults:, errors: shown.count { |violation| violation.severity == :error },
-          warnings: shown.count { |violation| violation.severity == :warning }, warnings_shown:)
-      end
-
-      private def sort(findings)
-        findings.sort_by do |finding|
-          case finding
-          when Violation then [finding.path, finding.line || 0, finding.artifact, finding.plugin, finding.policy, finding.message, finding.severity]
-          when PaidOffEntry then [finding.artifact, 0, finding.artifact, finding.plugin, finding.policy, finding.message]
-          else [finding.path, finding.line || 0, finding.name, finding.plugin, "", finding.role]
-          end
-        end
       end
     end
   end
