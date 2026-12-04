@@ -31,18 +31,22 @@
 # don't wait for their runners, and runs the same jobs whoever started it:
 # a push, a person by hand, the build cop after a revert, or Cutter after
 # its record commit. A run on a bisect/ branch, which the build cop starts
-# to try one commit of a red batch, skips them too. So the build cop
-# (build-cop.yml) judges every run on trunk by the jobs a push's run has,
-# and a job that a push's run lacks can't make it revert a commit. To
-# build the archives of a commit on trunk by hand, start the run on a tag
-# or on another branch at that commit.
+# to try one commit of a red batch, skips them too, and runs the Release
+# job as a trunk run does, where Cutter passes it with a notice. So the
+# build cop (build-cop.yml) judges every run on trunk, and every trial, by
+# the jobs a push's run has, and a job that a push's run lacks can't make
+# it revert a commit. To build the archives of a commit on trunk by hand,
+# start the run on a tag or on another branch at that commit.
 #
 # On trunk one push's run goes and one waits, and a newer push replaces the
 # run that waits and never the one that goes, so every run that starts
 # finishes, and it proves the commit at its head. A run started by hand
 # goes beside them, and no push replaces or cancels it. When a run on trunk
 # fails, the build cop runs its failed jobs again, and when they fail
-# again, it reverts the commit that broke trunk.
+# again, it reverts the commit that broke trunk. The risk left: when
+# GitHub's API fails the Release job on trunk and fails it again on the
+# build cop's rerun, the build cop counts the job as failed and can revert
+# a commit that every check passed.
 #
 # How a release is cut. The last job calls Cutter's release workflow
 # (setdef/Cutter, docs/reference/release.md at the tag the job pins), with
@@ -480,18 +484,21 @@ jobs:
   # it: on a tag's push Cutter then stops the release, files the release's
   # issue, and passes, where GitHub would skip the job and file nothing.
   # A trunk run releases nothing, so Cutter checks its jobs for nothing,
-  # and the build jobs GitHub skips there don't matter. It runs only for
-  # trunk and for a tag's push, since Cutter stops a pull request's run
-  # and a tag's run started by hand, and previews nothing on another
-  # branch. Cutter's job asks for issues: write, to file the issues it
-  # leaves for a person, and GitHub starts it only when this job grants
-  # that. Its record step runs set-version.sh on trunk with the version it
-  # released.
+  # and the build jobs GitHub skips there don't matter. It runs for trunk,
+  # for a bisect/ branch, where Cutter previews nothing and passes with a
+  # notice, so that a trial has the jobs of a trunk run, and for a tag's
+  # push. It doesn't run for a pull request or for a tag's run started by
+  # hand, since Cutter stops either with an error, nor on another branch,
+  # where it would only pass with a notice. Cutter's job asks for
+  # issues: write, to file the issues it leaves for a person, and GitHub
+  # starts it only when this job grants that. Its record step runs
+  # set-version.sh on trunk with the version it released.
   release:
     name: Release
     needs: [check, test-macos, test-windows, build, smoke, archives, tag]
     if: >-
       ${{ !cancelled() && (github.ref == 'refs/heads/trunk' ||
+      startsWith(github.ref, 'refs/heads/bisect/') ||
       (github.ref_type == 'tag' && github.event_name == 'push')) }}
     uses: setdef/Cutter/.github/workflows/release.yml@219c6b64e05f1504935ebea1940fed4e1c49606b # v0.8.3
     permissions:
