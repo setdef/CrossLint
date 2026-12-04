@@ -33,7 +33,6 @@ class ProcessHelpersTest < Minitest::Test
     # when a test gives up waiting for it is one nobody ended.
     "hangs.sh" => "sleep 60 &\necho $! > hangs.pid\nwait\n",
     "garbage.sh" => "while read -r line; do echo 'not json, and a line longer than the eighty characters a message shows of it, cut off here'; done\n",
-    "signals.sh" => "kill -9 $$\n",
     "slow_exit.sh" => "echo nope >&2\nexec >&-\nsleep 0.5\nexit 3\n",
     "short.sh" => "read -r line\necho nope\n",
     "once.sh" => "read -r line\necho '{}'\n",
@@ -89,12 +88,12 @@ class ProcessHelpersTest < Minitest::Test
     quietly { Encoding.default_external = external }
   end
 
+  # Only macOS and Linux end a process with a signal, so the helper ends as
+  # one that KILL ended does there, whatever system runs the test.
   def test_says_which_signal_ended_a_helper
-    skip "Windows ends a process with a status, not a signal" if CrossLint::Adapters::ProcessHelpers::WINDOWS
+    error = assert_raises(CrossLint::Core::PluginError) { start("quits", tree: signaled_tree(9)).call(plugin_of("quits"), "quits", {}) }
 
-    error = assert_raises(CrossLint::Core::PluginError) { start("signals").call(plugin_of("signals"), "signals", {}) }
-
-    assert_equal "called helper signals, which exited with signal 9 before it answered", error.message
+    assert_equal "called helper quits, which exited with signal 9 before it answered", error.message
   end
 
   # The helper starts the process it hangs on before it reads anything, so
@@ -534,6 +533,22 @@ class ProcessHelpersTest < Minitest::Test
       define_method(:kill) do
         super()
         kills << true
+      end
+    end
+  end
+
+  # A tree class whose helpers, once they have exited, end as a process
+  # that `signal` ended does.
+  def signaled_tree(signal)
+    ending = Data.define(:exitstatus, :termsig).new(exitstatus: nil, termsig: signal)
+    Class.new(CrossLint::Adapters::ProcessHelpers::TREE) do
+      define_singleton_method(:popen3) do |*arguments|
+        *pipes, wait = super(*arguments, &nil)
+        wait.define_singleton_method(:value) do
+          join
+          ending
+        end
+        [*pipes, wait]
       end
     end
   end

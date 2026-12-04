@@ -196,7 +196,16 @@ module CrossLint
 
         # Ends the helper's tree, and returns how the helper ended and what
         # it wrote to standard error.
-        def finish: () -> [Process::Status, String]
+        def finish: () -> [_Ending, String]
+
+        # How a helper ended, as a Process::Status says it.
+        interface _Ending
+          # The status it exited with, or nil when a signal ended it.
+          def exitstatus: () -> Integer?
+
+          # The signal that ended it, or nil when it exited.
+          def termsig: () -> Integer?
+        end
 
         # Gives a helper whose output has closed up to the stop limit to
         # exit, so that the error says the status it exits with, and then
