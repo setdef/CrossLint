@@ -101,7 +101,7 @@ module CrossLint
       # The violations of every plugin that didn't stop, and each fault
       # that stopped one, with Ruby rules calling `helpers` and seeing
       # `files`, frozen, as the project's files.
-      def run_plugins: (Project project, Array[[Plugin, Policy]] policies, Hash[String, Hash[String, Array[Artifact]]] kinds,
+      def run_plugins: (Project project, Array[[Plugin, Policy]] policies, FoundArtifacts found,
                         _RunningHelpers helpers, Array[String] files) -> [Array[Violation], Array[Fault]]
 
       # Each policy the configuration doesn't disable, with its plugin.
@@ -128,7 +128,7 @@ module CrossLint
       # Ruby rule's fault. On the debug output, says under "policy" what
       # the policy applies to and whether it runs on each artifact, and
       # under "rule" what each rule found on each.
-      def run: (Project project, Plugin plugin, Policy policy, Hash[String, Hash[String, Array[Artifact]]] kinds,
+      def run: (Project project, Plugin plugin, Policy policy, FoundArtifacts found,
                 Hash[[String, String], RubyRule | HelperRule] rules, ^(String path) -> String read) -> Array[Violation]
 
       # Whether the policy `name`, PLUGIN/POLICY, runs on `artifact`: it
@@ -144,41 +144,21 @@ module CrossLint
       # What each step of each plugin that didn't stop at a fault does with
       # every violation.
       def run_steps: (Project project, Array[Violation] violations, Array[Fault] faults, [String, String]? command,
-                       Hash[String, String | true] flags) -> Array[StepResult]
+                       Hash[String, String | true] flags) -> StepResults
 
       # The result: violations the steps didn't excuse and those they add,
       # paid-off entries, notices, and passing artifacts, as `output`
       # reports them, the summary, `faults`, and what the steps wrote.
-      def report: (Project project, Hash[String, Hash[String, Array[Artifact]]] kinds, Array[[String, String]] checked,
-                   Array[Violation] violations, Array[Fault] faults, Array[StepResult] steps, Output output,
+      def report: (Project project, FoundArtifacts found, Array[Violation] violations, Array[Fault] faults, StepResults steps, Output output,
                    [String, String]? command) -> CheckResult
 
       # A notice for each Ruby rule no policy runs and each artifact
       # declaration whose primary pattern matches no file.
-      def notices: (Project project, Hash[String, Hash[String, Array[Artifact]]] kinds) -> Array[Notice]
-
-      # What the summary says of the violations among `violations` that
-      # `step` excused, such as "2 accepted as debt", or nil for none.
-      def excused_by: (StepResult step, Array[Violation] violations) -> String?
-
-      # A notice for each of `plugin`'s artifact declarations that matches
-      # no file in `found`, its artifacts by declaration, leaving out the
-      # optional ones; or, when none matches a file and one is optional,
-      # one notice for the plugin.
-      def unmatched: (Plugin plugin, Hash[String, Array[Artifact]] found) -> Array[Notice]
-
-      # The artifacts of the checked kinds that have no violation.
-      def passed: (Hash[String, Hash[String, Array[Artifact]]] kinds, Array[[String, String]] checked,
-                   Array[Violation] violations) -> Array[Artifact]
-
-      # How many artifacts of each kind in `checked` `kinds` has, named
-      # PLUGIN/ARTIFACT where two plugins' kinds share a name.
-      def counts: (Hash[String, Hash[String, Array[Artifact]]] kinds, Array[[String, String]] checked) -> Array[[String, Integer]]
+      def notices: (Project project, FoundArtifacts found) -> Array[Notice]
 
       # The summary of the violations shown, with `warnings_shown` false
       # when --warnings=none hides warnings.
-      def summary: (Hash[String, Hash[String, Array[Artifact]]] kinds, Array[[String, String]] checked,
-                    Array[Violation] shown, bool warnings_shown, Integer faults) -> Summary
+      def summary: (FoundArtifacts found, Array[Violation] shown, bool warnings_shown, Integer faults) -> Summary
 
       # `findings` in the order the report gives them.
       def sort: (Array[Violation | PaidOffEntry | Artifact] findings) -> Array[Violation | PaidOffEntry | Artifact]

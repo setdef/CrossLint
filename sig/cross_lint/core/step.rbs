@@ -113,6 +113,43 @@ module CrossLint
       # A step's result with these fields.
       def initialize: (excused: Array[Violation], violations: Array[Violation], paid_off: Array[PaidOffEntry], notices: Array[Notice],
                        wrote: Array[String], excused_as: String) -> void
+
+      # What the summary says of the violations among `checked`, the
+      # check's, that the step excused, such as "2 accepted as debt", or
+      # nil for none.
+      def summary: (Array[Violation] checked) -> String?
+    end
+
+    # What every step of a check did.
+    class StepResults < Data
+      # Each step's result, in the order the steps ran.
+      attr_reader results: Array[StepResult]
+
+      # Results with these fields.
+      def self.new: (results: Array[StepResult]) -> instance
+
+      # Results with these fields.
+      def initialize: (results: Array[StepResult]) -> void
+
+      # The violations any step excuses.
+      def excused: () -> Array[Violation]
+
+      # The violations the steps add, but for those of a policy
+      # `configuration` disables.
+      def added: (Configuration configuration) -> Array[Violation]
+
+      # The paid-off entries the steps report.
+      def paid_off: () -> Array[PaidOffEntry]
+
+      # The steps' warnings.
+      def notices: () -> Array[Notice]
+
+      # A line for each file the steps wrote.
+      def wrote: () -> Array[String]
+
+      # What the summary says of each step that excused some of `checked`,
+      # the check's violations.
+      def summary: (Array[Violation] checked) -> Array[String]
     end
   end
 end

@@ -1,0 +1,36 @@
+module CrossLint
+  module Core
+    # The artifacts a check found, by plugin and role, and the roles its
+    # enabled policies apply to, which it checks.
+    class FoundArtifacts < Data
+      # Each plugin's artifacts, by its name and the role's.
+      attr_reader kinds: Hash[String, Hash[String, Array[Artifact]]]
+
+      # The roles checked, as plugin and role names, in the order the
+      # plugins declare them.
+      attr_reader checked: Array[[String, String]]
+
+      # Found artifacts with these fields.
+      def self.new: (kinds: Hash[String, Hash[String, Array[Artifact]]], checked: Array[[String, String]]) -> instance
+
+      # Found artifacts with these fields.
+      def initialize: (kinds: Hash[String, Hash[String, Array[Artifact]]], checked: Array[[String, String]]) -> void
+
+      # The artifacts of `plugin`'s role `role`.
+      def artifacts: (String plugin, String role) -> Array[Artifact]
+
+      # How many artifacts of each role checked were found, named
+      # PLUGIN/ROLE where two plugins' roles share a name.
+      def counts: () -> Array[[String, Integer]]
+
+      # The artifacts of the roles checked that have none of `violations`.
+      def passed: (Array[Violation] violations) -> Array[Artifact]
+
+      # A notice for each of `plugin`'s artifact declarations whose
+      # primary pattern found nothing, leaving out the optional ones; or,
+      # when none found anything and one is optional, one notice for the
+      # plugin.
+      def unmatched: (Plugin plugin) -> Array[Notice]
+    end
+  end
+end

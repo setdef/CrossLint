@@ -4,6 +4,7 @@ require_relative "artifact"
 require_relative "helper_exchange"
 require_relative "artifact_finder"
 require_relative "check_result"
+require_relative "found_artifacts"
 require_relative "ruby_rule"
 require_relative "helper_rule"
 require_relative "step"
@@ -57,13 +58,14 @@ module CrossLint
           stopped << error.fault
           [plugin.name, plugin.manifest.artifacts.to_h { |declaration| [declaration.name, []] }]
         end
+        found = FoundArtifacts.new(kinds:, checked: checked_kinds(project, policies))
         # Before any rule runs, since a rule that asks a helper to read a
         # language's files can keep a large project silent for a while.
-        started&.call(counts(kinds, checked_kinds(project, policies))) if output.normal?
+        started&.call(found.counts) if output.normal?
         helpers = @helpers.start(project.root, project.plugins)
         begin
           running = policies.reject { |plugin, _| stopped.any? { |fault| fault.plugin == plugin.name } }
-          violations, faults = run_plugins(project, running, kinds, helpers, files.map(&:-@).freeze)
+          violations, faults = run_plugins(project, running, found, helpers, files.map(&:-@).freeze)
           faults = stopped + faults
         rescue Interrupt
           # Before stop, which waits for each helper to finish.
@@ -73,7 +75,7 @@ module CrossLint
           helpers.stop
         end
         steps = run_steps(project, violations, faults, command, flags)
-        report(project, kinds, checked_kinds(project, policies), violations, faults, steps, output, command)
+        report(project, found, violations, faults, steps, output, command)
       end
 
       private
@@ -90,12 +92,12 @@ module CrossLint
         end
       end
 
-      def run_plugins(project, policies, kinds, helpers, files)
+      def run_plugins(project, policies, found, helpers, files)
         read = -> (path) { @project_files.read(project.root, path) }
         rules, faults = load_rules(policies, helpers, files, read)
         stopped = faults.map(&:plugin)
         violations = project.plugins.reject { |plugin| stopped.include?(plugin.name) }.flat_map do |plugin|
-          policies.select { |owner, _| owner == plugin }.flat_map { |_, policy| run(project, plugin, policy, kinds, rules, read) }
+          policies.select { |owner, _| owner == plugin }.flat_map { |_, policy| run(project, plugin, policy, found, rules, read) }
         rescue RubyRule::Stopped => error
           faults << error.fault
           []
@@ -145,11 +147,11 @@ module CrossLint
         kinds.select { |kind| targets.include?(kind) }
       end
 
-      def run(project, plugin, policy, kinds, rules, read)
+      def run(project, plugin, policy, found, rules, read)
         override = project.configuration.policy_setting(plugin.name, policy.name)&.severity
         name = "#{plugin.name}/#{policy.name}"
         targets = plugin.targets(policy)
-        artifacts = targets.flat_map { |owner, role| kinds.fetch(owner).fetch(role) }
+        artifacts = targets.flat_map { |owner, role| found.artifacts(owner, role) }
         @debug&.write("policy") { "#{name} applies to #{Spelling.list(targets.map { |kind| kind.join('/') }, 'and')}: #{Spelling.count(artifacts.size, 'artifact')}" }
         artifacts.flat_map do |artifact|
           next [] unless applies?(name, policy.condition, artifact)
@@ -188,77 +190,39 @@ module CrossLint
       def run_steps(project, violations, faults, command, flags)
         faulted = faults.map(&:plugin)
         owner, name = command
-        project.plugins.reject { |plugin| faulted.include?(plugin.name) }.flat_map do |plugin|
+        results = project.plugins.reject { |plugin| faulted.include?(plugin.name) }.flat_map do |plugin|
           given = (name if owner == plugin.name)
           plugin.manifest.steps.map do |declaration|
             @steps.fetch(declaration.name).call(StepInput.new(project:, plugin:, violations:, faulted:, command: given, flags: (given ? flags : {})))
           end
         end
+        StepResults.new(results:)
       end
 
-      def report(project, kinds, checked, violations, faults, steps, output, command)
-        excused = steps.flat_map(&:excused)
+      def report(project, found, violations, faults, steps, output, command)
+        excused = steps.excused
         left, accepted = violations.partition { |violation| !excused.include?(violation) }
-        added = steps.flat_map(&:violations).reject { |violation| project.configuration.off?(violation.plugin, violation.policy) }
-        shown = (left + added).select { |violation| output.shows?(violation) }
-        paid_off = steps.flat_map(&:paid_off)
-        notices = notices(project, kinds)
+        shown = (left + steps.added(project.configuration)).select { |violation| output.shows?(violation) }
+        paid_off = steps.paid_off
+        notices = notices(project, found)
         # A command is not a judgment of the check: it did what it was asked.
         failed = command.nil? && (shown.any? { |violation| output.fails?(violation) } || !paid_off.empty? || (output.warnings_fail? && !notices.empty?))
         findings = output.findings(shown)
-        findings += passed(kinds, checked, left) if output.lists_passed?
-        notices = notices.select { output.shows_notices? } + steps.flat_map(&:notices).select { output.shows_step_notices? }
-        summary = summary(kinds, checked, shown, output.warnings_shown?, faults.size)
-          .with(paid_off: paid_off.size, excused: accepted.size, steps: steps.filter_map { |step| excused_by(step, violations) })
+        findings += found.passed(left) if output.lists_passed?
+        notices = notices.select { output.shows_notices? } + steps.notices.select { output.shows_step_notices? }
+        summary = summary(found, shown, output.warnings_shown?, faults.size).with(paid_off: paid_off.size, excused: accepted.size, steps: steps.summary(violations))
         CheckResult.new(notices:, findings: sort((findings + paid_off).reject { output.silent? }), summary:, verbosity: output.verbosity, failed:,
-          faults:, wrote: steps.flat_map(&:wrote).reject { output.silent? })
+          faults:, wrote: steps.wrote.reject { output.silent? })
       end
 
-      def excused_by(step, violations)
-        count = violations.count { |violation| step.excused.include?(violation) }
-        "#{count} #{step.excused_as}" unless count.zero?
-      end
-
-      def notices(project, kinds)
+      def notices(project, found)
         project.unused_rules.map do |plugin, rule|
           Notice.new(place: rule.place, message: "no policy runs rule #{rule.name.dump}, so CrossLint doesn't load it")
-        end + project.plugins.sum([]) { |plugin| unmatched(plugin, kinds.fetch(plugin.name)) }
+        end + project.plugins.sum([]) { |plugin| found.unmatched(plugin) }
       end
 
-      # An optional artifact is one a project may well not have, so its
-      # pattern is reported only when no artifact of its plugin matches a
-      # file, as when a setting names the wrong folder.
-      def unmatched(plugin, found)
-        declarations = plugin.manifest.artifacts
-        empty = declarations.select { |declaration| found.fetch(declaration.name).empty? }
-        optional = empty.find(&:optional)
-        if optional && empty.size == declarations.size
-          return [
-Notice.new(place: optional.place,
-  message: "no file matches the primary pattern of any role of plugin #{plugin.name}, such as #{optional.primary.source.dump}"),
-]
-        end
-
-        empty.reject(&:optional).map do |declaration|
-          found = declaration.regex ? "no file that #{declaration.primary.source.dump} matches has a match of its regex" : "no file matches #{declaration.primary.source.dump}"
-          Notice.new(place: declaration.place, message: "#{found}, the primary pattern of role #{declaration.name.dump}")
-        end
-      end
-
-      def passed(kinds, checked, violations)
-        failed = violations.map { |violation| [violation.artifact, violation.role] }
-        checked.flat_map { |owner, name| kinds.fetch(owner).fetch(name) }.reject { |artifact| failed.include?([artifact.name, artifact.role]) }
-      end
-
-      def counts(kinds, checked)
-        names = checked.map(&:last)
-        checked.map do |owner, name|
-          [(names.count(name) > 1) ? "#{owner}/#{name}" : name, kinds.fetch(owner).fetch(name).size] #: [String, Integer]
-        end
-      end
-
-      def summary(kinds, checked, shown, warnings_shown, faults)
-        Summary.new(kinds: counts(kinds, checked), faults:, errors: shown.count { |violation| violation.severity == :error },
+      def summary(found, shown, warnings_shown, faults)
+        Summary.new(kinds: found.counts, faults:, errors: shown.count { |violation| violation.severity == :error },
           warnings: shown.count { |violation| violation.severity == :warning }, warnings_shown:)
       end
 
