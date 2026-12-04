@@ -2,10 +2,10 @@
 # v0.*.* tag, for every pull request, and for a run started by hand
 # (workflow_dispatch).
 #
-# On each system, bin/setup installs the tools, the bundle, and the
+# On each system, tasks/setup.rb installs the tools, the bundle, and the
 # packages the test fixtures lock (rake fixtures), a setup step that no
 # test task runs. The macOS and Windows jobs name the tools they use in
-# MISE_ENABLE_TOOLS, which mise-action and bin/setup both obey, and the
+# MISE_ENABLE_TOOLS, which mise-action and tasks/setup.rb both obey, and the
 # Linux job installs all of mise.toml's. Then on Linux, the whole of rake
 # check (RuboCop, rbs validate, the comment on every public part of sig/,
 # Steep, the tests with their coverage, the tests under RBS's runtime type
@@ -112,7 +112,7 @@ jobs:
           key: gems-${{ runner.os }}-${{ runner.arch }}-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
 
       - name: Set up
-        run: bin/setup
+        run: mise x -- ruby tasks/setup.rb
 
       - name: Run every check
         run: bundle exec rake check
@@ -146,7 +146,7 @@ jobs:
           key: gems-${{ runner.os }}-${{ runner.arch }}-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
 
       - name: Set up
-        run: bin/setup
+        run: mise x -- ruby tasks/setup.rb
 
       - name: Run the tests
         run: bundle exec rake test
@@ -190,7 +190,7 @@ jobs:
           key: gems-${{ runner.os }}-${{ runner.arch }}-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock', 'mise.toml') }}
 
       - name: Set up
-        run: bin/setup
+        run: mise x -- ruby tasks/setup.rb
 
       - name: Run the tests
         run: bundle exec rake test

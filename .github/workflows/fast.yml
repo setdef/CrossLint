@@ -1,5 +1,5 @@
 # The fast tier: on every push to trunk and every pull request, on Linux,
-# after bin/setup installs the tools, the bundle, and the packages the test
+# after tasks/setup.rb installs the tools, the bundle, and the packages the test
 # fixtures lock (rake fixtures), the whole of rake check (RuboCop, rbs
 # validate, the comment on every public part of sig/, Steep, the tests
 # with their coverage, the tests under RBS's runtime type checker, every
@@ -75,7 +75,7 @@ jobs:
           key: gems-${{ runner.os }}-${{ runner.arch }}-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
 
       - name: Set up
-        run: bin/setup
+        run: mise x -- ruby tasks/setup.rb
 
       - name: Run every check
         run: bundle exec rake check
