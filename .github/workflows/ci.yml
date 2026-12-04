@@ -344,6 +344,9 @@ jobs:
           name: archive-${{ matrix.platform }}
           path: archives/
           if-no-files-found: error
+          # A rerun of this job replaces the archive an earlier attempt of
+          # the run uploaded, as in the archives job.
+          overwrite: true
           # The archives are compressed already.
           compression-level: 0
 
@@ -397,6 +400,12 @@ jobs:
   # Cutter writes the SHA256SUMS it publishes, one line for each file,
   # sorted by name, as `sha256sum` writes it; the one this job writes has
   # the same bytes, so its attestation is the published file's.
+  #
+  # A rerun of this job has to replace the release artifact an earlier
+  # attempt uploaded: a rerun keeps the run's ID, and artifacts belong to
+  # the run. upload-artifact fails on a name the run has already, unless
+  # its overwrite input is true, and upload-artifact/merge has no such
+  # input, so this job downloads the archives and uploads them itself.
   archives:
     name: Archives
     needs: smoke
@@ -407,21 +416,33 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release
-          pattern: archive-*
-          compression-level: 0
-
+      # merge-multiple puts the three archives side by side in archives/,
+      # as the release artifact holds them, not in a folder for each.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release
+          pattern: archive-*
+          merge-multiple: true
           path: archives
+
+      - name: Check that there are three archives
+        working-directory: archives
+        run: '[ "$(ls | wc -l)" -eq 3 ] || { echo "expected three archives:"; ls; exit 1; }'
+
+      # Before SHA256SUMS is written there: Cutter stops a release whose
+      # artifact holds a file of that name, since it writes its own.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: archives/
+          if-no-files-found: error
+          # Replaces the release artifact of an earlier attempt of this job.
+          overwrite: true
+          # The archives are compressed already.
+          compression-level: 0
 
       - name: Write SHA256SUMS
         working-directory: archives
         run: |
-          [ "$(ls | wc -l)" -eq 3 ] || { echo "expected three archives:"; ls; exit 1; }
           LC_ALL=C sha256sum crosslint-* > SHA256SUMS
           sha256sum --check SHA256SUMS
 
