@@ -1,9 +1,44 @@
 module CrossLint
   module Adapters
-    # The process-group calls of macOS and Linux, which Windows lacks: the
-    # whole of CrossLint's binding to them.
+    # The process-group calls of macOS and Linux: the whole of CrossLint's
+    # binding to them, made through Ruby's Process and Open3, or what it
+    # is given in their place. Windows has none of them: Ruby there raises
+    # ArgumentError for `pgroup:`, NotImplementedError for getpgid, and
+    # Errno::EINVAL for a negative pid.
     class Posix
       include ProcessGroup::_Posix
+
+      # The calls, made through `process`, and `starter`, which starts a
+      # process with pipes to it.
+      def initialize: (?process: _Process, ?starter: _Starter) -> void
+
+      # The methods of Ruby's Process that a process group needs.
+      interface _Process
+        # The group of the process `pid`. Raises Errno::ESRCH when no process
+        # has that pid.
+        def getpgid: (Integer pid) -> Integer
+
+        # Sends `signal` to the process `pid`, or, when `pid` is negative,
+        # to every process in the group -`pid`.
+        def kill: (String signal, Integer pid) -> Integer
+      end
+
+      # The method of Ruby's Open3 that starts a process group's first
+      # process. Ruby's signature for it takes no environment, which
+      # comes first, so this one takes the command untyped.
+      interface _Starter
+        # Starts `command`, a program and its arguments after the changes
+        # to its environment, in `chdir`, with pipes to its standard
+        # input, output, and error, as the leader of a process group of its
+        # own when `pgroup` is true.
+        def popen3: (*untyped command, chdir: String, pgroup: true) -> [IO, IO, IO, Process::Waiter]
+      end
+
+      private
+
+      @process: _Process
+
+      @starter: _Starter
     end
   end
 end

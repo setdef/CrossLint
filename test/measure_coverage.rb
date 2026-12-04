@@ -16,9 +16,11 @@ SimpleCov.start do
   # A plugin's tests are counted no more than test/ is.
   add_filter %r{\A/(test|tasks|vendor)/}
   add_filter %r{\A/plugins/[^/]+/test/}
-  # posix.rb binds the process-group calls of POSIX, which only macOS and
-  # Linux have, so Windows leaves it out.
-  add_filter "lib/cross_lint/adapters/posix.rb" if RbConfig::CONFIG.fetch("host_os").match?(/mswin|mingw/)
+  # Nothing of lib/ is left out on any system, the bindings to one
+  # system's calls included: SharedLibrary and Posix take the library they
+  # call as a value, so each system's tests run their every line, against
+  # a library that system has or one kept in memory (CONTRIBUTING.md,
+  # "Quality gates").
   # One process runs every test, so there is nothing to merge. SimpleCov
   # would merge in the result of any run in the same folder within the
   # last ten minutes, such as one of a few tests, or of other code, and
