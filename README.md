@@ -300,7 +300,7 @@ To uninstall CrossLint, delete the unpacked folder. If you listed a shared plugi
 2. **Add the project's rules.** Write a local plugin, as in [A first example](#a-first-example), or list a shared or built-in one. CrossLint stops with exit status 2 at any line of a configuration or a `plugin.kdl` it doesn't understand, and names the file and the line, so a typo never leaves a check that doesn't run.
 3. **Run the checks** with `crosslint check` from anywhere in the project. It exits with 0 when every check passes, 1 when a check fails, and 2 when CrossLint can't run, such as for a mistake in the configuration. A warning fails the check only with `--warnings=error`.
 4. **Accept what you can't fix yet** with `crosslint debt update`, and add a comment to each new entry saying why it's there. `crosslint debt update --dry-run` lists what an update would change, and writes nothing.
-5. **Run it in CI** as you run the project's tests, so a pull request with a new violation fails.
+5. **Run it in CI** as you run the project's tests, so a pull request with a new violation fails. [Run CrossLint in CI](docs/how-to/run-in-ci.md) has a GitHub Actions job to copy.
 6. **Upgrade shared plugins** with `crosslint update`, which moves each one to the newest tag compatible with its `ref`, or with `crosslint update --latest`, which moves each one to its highest version tag.
 
 ## Moving from ng-nudge
@@ -337,6 +337,7 @@ CrossLint finds some violations ng-nudge misses, such as inputs ng-nudge doesn't
 - In the terminal: `crosslint --help` lists every command with examples, the commands of the project's plugins included, and `crosslint check --help` explains one.
 - [Getting started](docs/getting-started.md): a tutorial of about 15 minutes that adds CrossLint to a project, writes a rule for it, and keeps the check passing with debt.
 - [Cookbook](docs/cookbook/README.md): one recipe for each check, with a plugin to copy and what it reports, such as every Rails route having its action.
+- [How-to guides](docs/how-to/README.md): one task from start to finish each, such as running CrossLint in CI.
 - [Plugin reference](docs/reference/plugin.md): everything a `plugin.kdl` can declare, with regular expressions and helpers.
 - [Configuration reference](docs/reference/configuration.md): everything `.config/crosslint/config.kdl` can hold, including the settings of the Angular and debt plugins.
 - [Command reference](docs/reference/cli.md): every command, flag, and exit status.
