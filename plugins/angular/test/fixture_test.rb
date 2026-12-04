@@ -27,6 +27,11 @@ class AngularFixtureTest < Minitest::Test
       *%w[parenthesized asserted quoted-name fromConst fromTemplateConst fromTemplate].map { "input:#{it}" },
       *%w[renamedModelChange renamedOutput namespacedModelChange namespacedOutput].map { "output:#{it}" },
 ],
+    # Its own, and those of each base Angular's compiler reads: a class
+    # of the project's through a mixin, whose plain property keeps its
+    # base's input, and a directive from a declaration file. made's base,
+    # a class a function makes, has none it reads.
+    "derived" => %w[input:own input:label input:packagedAlias input:legacyAlias input:value output:picked output:valueChange],
   }.freeze
 
   # ng-nudge reports, on the same project, each line here marked "both".
@@ -80,8 +85,8 @@ class AngularFixtureTest < Minitest::Test
     members = MISSING.values.flatten.map { |member| member.tr(":", " ") }
     assert_equal (members * 2).sort, result.violations.select { |violation| violation.message.match?(/ missing (in|out)put: /) }.map(&:detail).sort
     assert_equal [
-      "checked 13 component, 1 directive, 1 pipe, 2 service, 1 guard, 1 resolver, 1 interceptor, and 1 store artifacts: " \
-        "57 errors, 1 warning, 3 accepted as debt",
+      "checked 15 component, 1 directive, 1 pipe, 2 service, 1 guard, 1 resolver, 1 interceptor, and 1 store artifacts: " \
+        "71 errors, 1 warning, 3 accepted as debt",
       true,
       [],
 ], [result.summary.line, result.failed, result.faults]

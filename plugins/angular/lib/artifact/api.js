@@ -71,8 +71,7 @@ export class ComponentApi {
   }
 
   // A subclass's input or output hides a base class's of the same
-  // property name. Angular's compiler names a member by its identifier
-  // or its quoted name, and skips a computed one.
+  // property name.
   /**
    * @param {ClassDeclaration} cls
    * @param {Set<string>} inputs
@@ -80,11 +79,14 @@ export class ComponentApi {
    * @param {Set<string>} taken
    */
   static #collectProperties(cls, inputs, outputs, taken) {
+    if (cls.getSourceFile().isDeclarationFile()) {
+      ComponentApi.#collectDeclared(cls, inputs, outputs, taken);
+      return;
+    }
+
     for (const member of [...cls.getProperties(), ...cls.getGetAccessors(), ...cls.getSetAccessors()]) {
-      const nameNode = member.getNameNode();
-      if (!Node.isIdentifier(nameNode) && !Node.isStringLiteral(nameNode)) continue;
-      const name = Node.isStringLiteral(nameNode) ? nameNode.getLiteralValue() : nameNode.getText();
-      if (member.isStatic() || taken.has(name)) continue;
+      const name = ComponentApi.#memberName(member.getNameNode());
+      if (name === null || member.isStatic() || taken.has(name)) continue;
 
       const signal = Node.isPropertyDeclaration(member) ? ComponentApi.#signal(member.getInitializer()) : null;
       const input = ComponentApi.#angularDecorator(member, 'Input');
@@ -111,6 +113,61 @@ export class ComponentApi {
         add(outputs, ComponentApi.#decoratorAlias(output) ?? name);
       }
     }
+  }
+
+  // A class from a declaration file, such as a package's, has no
+  // decorators or initializers. Angular's compiler wrote its inputs and
+  // outputs into the type of its definition, by property name, as
+  // `static ɵdir: ɵɵDirectiveDeclaration<Base, never, never, { "label":
+  // { "alias": "caption"; ... } }, { "closed": "closed" }, ...>`, and
+  // reads them from there.
+  /**
+   * @param {ClassDeclaration} cls
+   * @param {Set<string>} inputs
+   * @param {Set<string>} outputs
+   * @param {Set<string>} taken
+   */
+  static #collectDeclared(cls, inputs, outputs, taken) {
+    const definition = cls.getStaticProperty('ɵcmp') ?? cls.getStaticProperty('ɵdir');
+    const type = Node.isPropertyDeclaration(definition) ? definition.getTypeNode() : undefined;
+    const [, , , declaredInputs, declaredOutputs] = Node.isTypeReference(type) ? type.getTypeArguments() : [];
+    const found = [
+      ...ComponentApi.#declaredBindings(declaredInputs).map(([name, alias]) => ({ set: inputs, name, alias })),
+      ...ComponentApi.#declaredBindings(declaredOutputs).map(([name, alias]) => ({ set: outputs, name, alias })),
+    ].filter(({ name }) => !taken.has(name));
+
+    for (const { set, alias } of found) set.add(alias);
+    for (const { name } of found) taken.add(name);
+  }
+
+  // Each property name and public name in a definition's map of inputs
+  // or of outputs: { "label": { "alias": "caption"; ... } } for an input,
+  // and { "label": "caption" } for an output or an older Angular's input.
+  /**
+   * @param {Node | undefined} map
+   * @returns {[string, string][]}
+   */
+  static #declaredBindings(map) {
+    if (!Node.isTypeLiteral(map)) return [];
+    return map.getProperties().flatMap((property) => {
+      const value = property.getTypeNode();
+      const aliasType = Node.isTypeLiteral(value)
+        ? value.getProperties().find((each) => ComponentApi.#memberName(each.getNameNode()) === 'alias')?.getTypeNode()
+        : value;
+      const alias = Node.isLiteralTypeNode(aliasType) ? aliasType.getLiteral() : undefined;
+      const name = ComponentApi.#memberName(property.getNameNode());
+      return name !== null && Node.isStringLiteral(alias) ? [[name, alias.getLiteralValue()]] : [];
+    });
+  }
+
+  // A member's name as Angular's compiler takes it, from an identifier or
+  // a quoted name; null for any other, such as a computed name, which it
+  // skips.
+  /** @param {Node} nameNode */
+  static #memberName(nameNode) {
+    if (Node.isIdentifier(nameNode)) return nameNode.getText();
+    if (Node.isStringLiteral(nameNode)) return nameNode.getLiteralValue();
+    return null;
   }
 
   // What a property's initializer makes it, and the alias it gives, as
