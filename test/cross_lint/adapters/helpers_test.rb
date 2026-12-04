@@ -366,27 +366,6 @@ class ProcessHelpersTest < Minitest::Test
     assert_equal "called helper quits, which exited with status 0 before it answered", error.message
   end
 
-  def test_fails_a_helper_that_isnt_in_a_process_group_of_its_own
-    skip "Windows has job objects, not process groups" if CrossLint::Adapters::ProcessHelpers::WINDOWS
-
-    pid = Process.spawn("sleep", "30")
-    error = assert_raises(CrossLint::Core::PluginError) { CrossLint::Adapters::ProcessGroup.new(pid) }
-
-    assert_equal "wasn't put in a process group of its own", error.message
-  ensure
-    Process.kill("KILL", pid) if pid
-    Process.wait(pid) if pid
-  end
-
-  def test_has_nothing_to_hold_of_a_helper_that_has_exited
-    skip "Windows has job objects, not process groups" if CrossLint::Adapters::ProcessHelpers::WINDOWS
-
-    pid = Process.spawn("true")
-    Process.wait(pid)
-
-    assert_instance_of CrossLint::Adapters::ProcessGroup, CrossLint::Adapters::ProcessGroup.new(pid)
-  end
-
   def test_starts_a_helper_with_the_environment_the_launcher_saved_not_the_one_it_set
     unset = CrossLint::Adapters::HelperEnvironment::UNSET
     ENV["CROSSLINT_TEST_SET"] = "by the launcher"

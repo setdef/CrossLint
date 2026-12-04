@@ -6,8 +6,9 @@ require_relative "../core"
 
 module CrossLint
   module Adapters
-    # Windows alone runs this, so only Windows tests it: the coverage of
-    # macOS and Linux leaves this file out (test/test_helper.rb).
+    # Only Windows can run Kernel32, so the coverage of macOS and Linux
+    # leaves this file out (test/test_helper.rb); the tests run the rest
+    # on every system against kernel32 kept in memory.
     class JobObject
       # JOBOBJECT_EXTENDED_LIMIT_INFORMATION's size on x64, and where its
       # LimitFlags are.
