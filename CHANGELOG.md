@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-04
+
 ### Fixed
 
 - The Angular plugin finds a component's inputs and outputs in these forms as Angular's compiler does: `@Input()`, `@Output()`, `input()`, `model()`, and `output()` imported under another name or through a namespace, as `ng.input()`; a signal input in parentheses or with `as`; a property with a quoted name, by that name; an alias that `@Input()` or `@Output()` takes from a constant; and the inputs and outputs of a base class from a package, from its `.d.ts` file. It doesn't count a property with a computed name, or one that calls a function or decorator of the project named `input` or `Input`. Before, it went by the names in the source text alone, so it missed the first forms, reported the alias from a constant by the property's name, and counted the last two.
@@ -123,7 +125,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/setdef/CrossLint/releases/tag/v0.4.4
 [0.4.3]: https://github.com/setdef/CrossLint/releases/tag/v0.4.3
 [0.4.2]: https://github.com/setdef/CrossLint/releases/tag/v0.4.2
 [0.4.1]: https://github.com/setdef/CrossLint/releases/tag/v0.4.1
