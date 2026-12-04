@@ -1,0 +1,84 @@
+# Cutter's build cop (setdef/Cutter, docs/reference/build-cop.md at the
+# tag the job pins), which puts a red trunk right without waiting for a
+# person or an agent to see it. When a run of CI (ci.yml) or of Fast
+# (fast.yml) on trunk fails, the build cop runs its failed jobs again. When
+# they fail again, it finds the commit that broke trunk and pushes a revert
+# of it, `revert: SUBJECT`, whose body has the line `This reverts commit
+# SHA.`, the jobs that failed, and a link to the failed run. Then it starts
+# CI and Fast on trunk, to test the revert.
+#
+# Fast gives each push a run of its own, so a red Fast run names the
+# commit, once the run of its parent passed. A CI run tests every commit
+# pushed while the run before it went on, so for a red CI run the build
+# cop bisects the batch: it pushes a branch bisect/SHA at a commit of the
+# batch, starts CI there with workflow_dispatch, and halves the batch, one
+# CI run at a time, until one commit is left. It reverts no commit that
+# changes a file in .github/workflows/, since this workflow gives it no
+# GitHub App, and no revert, merge commit, or record commit of Cutter's
+# release workflow. When it leaves trunk red for a person, it files an
+# issue in this repository, labeled cutter, that says why and what to do.
+#
+# It reads the runs of CI and Fast on trunk alone, and judges each by its
+# conclusion and its failed jobs: rake test:quarantined puts a warning on a
+# run and fails no job. A tag's run is on no branch it guards, so a tag's
+# run, its Release job, and its archives are never the build cop's. A run
+# of CI on trunk runs the same jobs whoever started it, by a push, by hand,
+# or by Cutter, and so does a trial on a bisect/ branch (see ci.yml).
+# GitHub's API can fail the Release job on trunk while every check of the
+# commit passed; the build cop runs it again like any failed job.
+
+name: Build cop
+
+on:
+  # GitHub starts the build cop when a run of either workflow ends. The
+  # list holds the workflows' names, not their file names.
+  workflow_run:
+    workflows: [CI, Fast]
+    types: [completed]
+  # GitHub sends no workflow_run event when a run that a workflow's own
+  # token started ends: CI and Fast after a revert, CI on a bisect/ branch,
+  # and CI after Cutter's record commit. The watch job (below) starts the
+  # build cop after those, and GitHub starts it on this schedule too.
+  # GitHub may start a scheduled run late, or drop it when Actions is busy.
+  schedule:
+    - cron: "11,41 * * * *"
+  # The watch job starts this workflow again through this trigger once a
+  # run it waits for ends. Without it, GitHub refuses the watch's request.
+  workflow_dispatch:
+
+permissions: {}
+
+# No concurrency group here. Cutter's workflow runs one build cop run at a
+# time in the repository, and a newer run waits without canceling the one
+# that goes, and a newer run's watch job cancels the watch that waits for
+# a run to end. With a group here, GitHub would hold each newer run
+# behind a whole run, its watch's wait of up to 50 minutes included, and
+# would cancel a run held there when a newer one arrived.
+
+jobs:
+  build-cop:
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@b15cb9c1ce3747d59830733c77fad8ad13f3308a # v0.4.9
+    # contents: write, to push a revert and push and delete bisect/
+    # branches. actions: write, to run failed jobs again, to start CI and
+    # Fast, and for the watch, to start this workflow. issues: write, to
+    # file, update, and close the issues that say what a run left for a
+    # person. GitHub sets every permission this list leaves out to none.
+    permissions:
+      contents: write
+      actions: write
+      issues: write
+    with:
+      # The batched workflow, whose red runs the build cop bisects.
+      ci-workflow: ci.yml
+      # Each push to trunk gets a run of its own here, which the build cop
+      # judges first, so a commit that fails rake check is reverted with no
+      # bisection, minutes before CI's macOS and Windows jobs end.
+      per-push-workflow: fast.yml
+      # Release branches begin at 1.0.0, and CrossLint is at 0.x.
+      branches: trunk
+      revert: true
+      # A second job waits for each run the build cop started and then
+      # starts it again, so each step of a bisection follows within minutes
+      # of the CI run before it, not at the next scheduled run. It holds a
+      # GitHub-hosted runner while it waits, 50 minutes at most.
+      watch: true

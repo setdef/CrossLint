@@ -19,18 +19,28 @@
 # then runs rake test:quarantined, the tests with the flaky ones
 # test/quarantine.yml lists, which warns when it fails and fails no job.
 #
-# For a tag, and for a run started by hand, the run also builds the app
-# with Fledge on each platform in the README's Compatibility table, packs
-# it as crosslint-VERSION-PLATFORM.tar.gz (.zip on Windows), runs `rake
+# For a tag, and for a run started by hand on any branch but trunk and a
+# bisect/ branch, the run also builds the app with Fledge on each platform
+# in the README's Compatibility table, packs it as
+# crosslint-VERSION-PLATFORM.tar.gz (.zip on Windows), runs `rake
 # build:check` on the app it built, and unpacks each archive on a computer
 # of the same platform, with no Ruby on PATH, to run `crosslint --version`
-# and `crosslint --help`. A push to trunk skips those jobs, so its runs
-# don't wait for their runners.
+# and `crosslint --help`. A run on trunk skips those jobs, so its runs
+# don't wait for their runners, and runs the same jobs whoever started it:
+# a push, a person by hand, the build cop after a revert, or Cutter after
+# its record commit. A run on a bisect/ branch, which the build cop starts
+# to try one commit of a red batch, skips them too. So the build cop
+# (build-cop.yml) judges every run on trunk by the jobs a push's run has,
+# and a job that a push's run lacks can't make it revert a commit. To
+# build the archives of a commit on trunk by hand, start the run on a tag
+# or on another branch at that commit.
 #
 # On trunk one push's run goes and one waits, and a newer push replaces the
 # run that waits and never the one that goes, so every run that starts
 # finishes, and it proves the commit at its head. A run started by hand
-# goes beside them, and no push replaces or cancels it.
+# goes beside them, and no push replaces or cancels it. When a run on trunk
+# fails, the build cop runs its failed jobs again, and when they fail
+# again, it reverts the commit that broke trunk.
 #
 # How a release is cut. The last job calls Cutter's release workflow
 # (setdef/Cutter, docs/reference/release.md at the tag the job pins), with
@@ -134,8 +144,14 @@ jobs:
         run: bundle exec rake check
 
       # The tests test/quarantine.yml lists, with the rest. A failure puts a
-      # warning on the run, and the job passes.
+      # warning on the run, and the job passes. When a quarantined test
+      # hangs, GitHub ends the step at its timeout-minutes, about three
+      # times as long as the tests take on Windows, and with
+      # continue-on-error passes the job, before the job's own
+      # timeout-minutes could fail it.
       - name: Run every test, the quarantined ones too
+        timeout-minutes: 8
+        continue-on-error: true
         run: bundle exec rake test:quarantined || echo "::warning title=Quarantined tests::rake test:quarantined failed on $RUNNER_OS, so a quarantined test is still flaky or another test failed"
 
   test-macos:
@@ -173,8 +189,14 @@ jobs:
         run: bundle exec rake test
 
       # The tests test/quarantine.yml lists, with the rest. A failure puts a
-      # warning on the run, and the job passes.
+      # warning on the run, and the job passes. When a quarantined test
+      # hangs, GitHub ends the step at its timeout-minutes, about three
+      # times as long as the tests take on Windows, and with
+      # continue-on-error passes the job, before the job's own
+      # timeout-minutes could fail it.
       - name: Run every test, the quarantined ones too
+        timeout-minutes: 8
+        continue-on-error: true
         run: bundle exec rake test:quarantined || echo "::warning title=Quarantined tests::rake test:quarantined failed on $RUNNER_OS, so a quarantined test is still flaky or another test failed"
 
   # Windows' Ruby is RubyInstaller's, with the DLLs and the MSYS2 its gems
@@ -222,16 +244,28 @@ jobs:
         run: bundle exec rake test
 
       # The tests test/quarantine.yml lists, with the rest. A failure puts a
-      # warning on the run, and the job passes.
+      # warning on the run, and the job passes. When a quarantined test
+      # hangs, GitHub ends the step at its timeout-minutes, about three
+      # times as long as the tests take on Windows, and with
+      # continue-on-error passes the job, before the job's own
+      # timeout-minutes could fail it.
       - name: Run every test, the quarantined ones too
+        timeout-minutes: 8
+        continue-on-error: true
         run: bundle exec rake test:quarantined || echo "::warning title=Quarantined tests::rake test:quarantined failed on $RUNNER_OS, so a quarantined test is still flaky or another test failed"
 
   # The Linux archive is built on Ubuntu 24.04, not a newer one: two gems
   # with C extensions compile on the build computer, and a newer glibc there
   # would raise the glibc version the README gives.
+  #
+  # It runs for a tag, and for a run started by hand on any branch but
+  # trunk and a bisect/ branch, as the header says.
   build:
     name: Build (${{ matrix.platform }})
-    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    if: >-
+      ${{ github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch'
+      && github.ref != 'refs/heads/trunk'
+      && !startsWith(github.ref, 'refs/heads/bisect/')) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:

@@ -13,6 +13,10 @@
 # It is a workflow of its own because GitHub ends a run, and gh run list
 # reports its conclusion, only when the run's slowest job ends, and a
 # macOS or Windows runner can start long after a Linux one.
+#
+# build-cop.yml follows it as its per-push workflow: a red run of it shows
+# the commit that broke trunk. The build cop starts it with
+# workflow_dispatch on trunk after it pushes a revert.
 
 name: Fast
 
@@ -20,17 +24,26 @@ on:
   push:
     branches: [trunk]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 # On trunk every push has a group of its own, named for its commit, so no
 # push cancels or replaces another's run and each commit gets a verdict.
-# On a branch a push cancels the run before it.
+# On a branch a push cancels the run before it. A run started by hand or by
+# the build cop (workflow_dispatch) and a rerun of a run's failed jobs
+# (github.run_attempt above 1) each have a group of their own, named for
+# the run's ID and attempt, as in ci.yml. In the commit's group, either
+# would wait behind another run of the same commit, and a third run of it
+# would replace it while it waits: the replaced run ends cancelled, and a
+# replaced rerun leaves its run's conclusion without the failure it reran.
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ github.ref }}-${{
-    github.ref == 'refs/heads/trunk' && github.sha || 'branch' }}
+    github.ref == 'refs/heads/trunk' && github.sha || 'branch' }}${{
+    (github.event_name == 'workflow_dispatch' || github.run_attempt != '1')
+    && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
 
 defaults:
