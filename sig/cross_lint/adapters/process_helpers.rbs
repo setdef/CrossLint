@@ -17,8 +17,8 @@ module CrossLint
     # answer within the time limit is ended with every process in its
     # tree. When the check ends, each helper's input is closed, each has
     # a few seconds to exit, all at once, and whatever is still running,
-    # and whatever a helper left running, is ended. Ctrl-C ends every
-    # tree at once.
+    # and whatever a helper left running, is ended. A signal, such as
+    # Ctrl-C or SIGTERM, ends every tree at once.
     class ProcessHelpers
       include _Helpers
 

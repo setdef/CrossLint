@@ -424,18 +424,20 @@ Violation.new(plugin: "tests", policy: "names-match", artifact: "lib/b.rb", role
     assert_equal ".config/tests/plugin.kdl:9", mistake.location
   end
 
-  def test_ends_every_helper_at_once_on_ctrl_c_before_waiting_for_any_to_stop
-    port = CrossLint::Adapters::MemoryHelpers.new({ "tests/members" => -> (_) { raise Interrupt } }, commands: ["node"])
-    events = []
-    port.define_singleton_method(:start) do |root, plugins|
-      super(root, plugins).tap do |running|
-        running.define_singleton_method(:kill) { events << :kill and super() }
-        running.define_singleton_method(:stop) { events << :stop and super() }
+  def test_ends_every_helper_at_once_on_ctrl_c_or_sigterm_before_waiting_for_any_to_stop
+    [Interrupt, SignalException.new("TERM")].each do |signal|
+      port = CrossLint::Adapters::MemoryHelpers.new({ "tests/members" => -> (_) { raise signal } }, commands: ["node"])
+      events = []
+      port.define_singleton_method(:start) do |root, plugins|
+        super(root, plugins).tap do |running|
+          running.define_singleton_method(:kill) { events << :kill and super() }
+          running.define_singleton_method(:stop) { events << :stop and super() }
+        end
       end
-    end
 
-    assert_raises(Interrupt) { check(code: { "names_class.rb" => ASKS }, files: { "lib/x.rb" => "" }, helpers: { "members" => nil }, running: port) }
-    assert_equal [:kill, :stop], events
+      assert_raises(SignalException) { check(code: { "names_class.rb" => ASKS }, files: { "lib/x.rb" => "" }, helpers: { "members" => nil }, running: port) }
+      assert_equal [:kill, :stop], events, signal.inspect
+    end
   end
 
   def test_ends_no_helper_at_once_unless_ctrl_c_comes

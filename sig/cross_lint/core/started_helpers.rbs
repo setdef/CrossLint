@@ -1,0 +1,14 @@
+module CrossLint
+  module Core
+    # How a use case runs helpers, so that none outlives it.
+    module StartedHelpers
+      # What the block returns, given the helpers of `plugins` that
+      # `helpers` starts in `root`, the project's root. Once the block
+      # ends, closes each helper's input and waits for it to exit, up to a
+      # time limit, as _RunningHelpers#stop does; when a signal, such as
+      # Ctrl-C or SIGTERM, stops CrossLint, ends each helper and
+      # everything it started at once, before that.
+      def self.around: [T] (_Helpers helpers, String root, Array[Plugin] plugins) { (_RunningHelpers running) -> T } -> T
+    end
+  end
+end

@@ -144,7 +144,8 @@ module CrossLint
     def stop: () -> void
 
     # Ends each helper and everything it started at once, without
-    # waiting for any of them: what Ctrl-C does.
+    # waiting for any of them: what a signal, such as Ctrl-C or SIGTERM,
+    # does.
     def kill: () -> void
   end
 

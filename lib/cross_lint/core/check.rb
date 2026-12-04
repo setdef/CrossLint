@@ -2,6 +2,7 @@
 
 require_relative "artifact"
 require_relative "helper_exchange"
+require_relative "started_helpers"
 require_relative "artifact_finder"
 require_relative "check_result"
 require_relative "check/policy_run"
@@ -64,18 +65,11 @@ module CrossLint
         # Before any rule runs, since a rule that asks a helper to read a
         # language's files can keep a large project silent for a while.
         started&.call(found.counts) if output.normal?
-        helpers = @helpers.start(project.root, project.plugins)
-        begin
-          running = policies.reject { |plugin, _| stopped.any? { |fault| fault.plugin == plugin.name } }
-          violations, faults = run_plugins(project, running, found, helpers, files.map(&:-@).freeze)
-          faults = stopped + faults
-        rescue Interrupt
-          # Before stop, which waits for each helper to finish.
-          helpers.kill
-          raise
-        ensure
-          helpers.stop
+        running = policies.reject { |plugin, _| stopped.any? { |fault| fault.plugin == plugin.name } }
+        violations, faults = StartedHelpers.around(@helpers, project.root, project.plugins) do |helpers|
+          run_plugins(project, running, found, helpers, files.map(&:-@).freeze)
         end
+        faults = stopped + faults
         steps = run_steps(project, violations, faults, command, flags)
         Report.new(project:, found:, violations:, faults:, steps:, output:, command:).result
       end

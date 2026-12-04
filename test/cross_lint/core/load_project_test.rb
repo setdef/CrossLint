@@ -721,6 +721,15 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
     assert_equal [[APP, true]], port.started.map { |running| [running.root, running.stopped] }
   end
 
+  def test_ends_the_helper_that_declares_a_plugins_artifacts_at_once_on_ctrl_c_or_sigterm
+    [Interrupt, SignalException.new("TERM")].each do |signal|
+      port = HelperPort.new({ "tests/roles" => -> (_) { raise signal } }, commands: ["node"])
+
+      assert_raises(SignalException) { load_project(manifest: helped_manifest, helpers: port) }
+      assert_equal [[true, true]], port.started.map { |running| [running.killed, running.stopped] }, signal.inspect
+    end
+  end
+
   def test_says_under_debug_what_the_helper_that_declares_a_plugins_artifacts_gets_and_answers
     debug = CrossLint::Adapters::MemoryDebugOutput.new
     port = HelperPort.new({ "tests/roles" => -> (_) { { "artifacts" => [] } } }, commands: ["node"])

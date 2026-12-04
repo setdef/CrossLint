@@ -308,23 +308,26 @@ class ProcessHelpersTest < Minitest::Test
     end_escaped
   end
 
-  # The thread's own end is what the test checks, so that Ctrl-C has
+  # The thread's own end is what the test checks, so that the signal has
   # nowhere to go but the thread: the helper has seen its input close, and
   # only the ending of its tree is left to wait for.
-  def test_ends_every_helper_at_once_when_ctrl_c_comes_while_waiting_for_them_to_exit
-    running = start("stays", stop_limit: 100)
-    running.call(plugin_of("stays"), "stays", {})
-    stopping = Thread.new do
-      running.stop
-    rescue Interrupt => interrupt
-      interrupt
-    end
-    stopping.report_on_exception = false
-    wait_until("the helper's input to close") { File.exist?(File.join(@base, "stays.closed")) || !stopping.alive? }
-    stopping.raise(Interrupt)
+  def test_ends_every_helper_at_once_when_ctrl_c_or_sigterm_comes_while_waiting_for_them_to_exit
+    [Interrupt.new, SignalException.new("TERM")].each do |signal|
+      FileUtils.rm_f([File.join(@base, "stays.closed"), File.join(@base, "stays.pid")])
+      running = start("stays", stop_limit: 100)
+      running.call(plugin_of("stays"), "stays", {})
+      stopping = Thread.new do
+        running.stop
+      rescue SignalException => stopped
+        stopped
+      end
+      stopping.report_on_exception = false
+      wait_until("the helper's input to close") { File.exist?(File.join(@base, "stays.closed")) || !stopping.alive? }
+      stopping.raise(signal)
 
-    assert_instance_of Interrupt, stopping.value
-    assert_gone(File.read(File.join(@base, "stays.pid")).strip)
+      assert_same signal, stopping.value
+      assert_gone(File.read(File.join(@base, "stays.pid")).strip)
+    end
   end
 
   def test_ends_a_helper_it_cant_put_in_a_process_tree_and_fails_it

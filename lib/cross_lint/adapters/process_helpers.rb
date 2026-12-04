@@ -85,10 +85,11 @@ module CrossLint
         end
 
         # Each helper ends in a thread of its own, so that the waits for
-        # several helpers overlap. Ctrl-C ends every tree at once.
+        # several helpers overlap. A signal, such as Ctrl-C or SIGTERM, ends
+        # every tree at once.
         def stop
           @processes.each_value.map { |process| Thread.new { process.stop } }.each(&:join)
-        rescue Interrupt
+        rescue SignalException
           kill
           raise
         end
@@ -132,7 +133,7 @@ module CrossLint
           finish
         end
 
-        # Nothing is left to read after the tree is killed, and Ctrl-C
+        # Nothing is left to read after the tree is killed, and a signal
         # means CrossLint is ending.
         def kill
           @killed = true

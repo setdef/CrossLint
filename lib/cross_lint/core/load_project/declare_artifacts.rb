@@ -6,6 +6,7 @@ require_relative "../helper_exchange"
 require_relative "../mistake"
 require_relative "../place"
 require_relative "../ruby_rule"
+require_relative "../started_helpers"
 
 module CrossLint
   module Core
@@ -104,12 +105,9 @@ module CrossLint
 
         # The helper starts for this alone, and stops once it answers.
         private def answer(plugin, name)
-          running = @helpers.start(@root, [plugin])
-          begin
+          StartedHelpers.around(@helpers, @root, [plugin]) do |running|
             input = { "settings" => plugin.listing.settings.map { |setting| DeclareArtifacts.described(setting) } }
             HelperExchange.said(@debug, "#{plugin.name}/#{name}", input) { running.call(plugin, name, input) }
-          ensure
-            running.stop
           end
         end
 
