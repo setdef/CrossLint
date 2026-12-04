@@ -157,11 +157,9 @@ class DecisionLogTest < Minitest::Test
     end
   end
 
-  private
+  private def check(files, settings: nil) = app(files, settings).check(@root)
 
-  def check(files, settings: nil) = app(files, settings).check(@root)
-
-  def declared(settings)
+  private def declared(settings)
     plugin = app({}, settings).load_project(@root).plugins.first
     artifacts = plugin.manifest.artifacts
     [artifacts.map { it.primary.source } - ["{path}.md"], [artifacts.first.name, artifacts.first.primary.source, artifacts.first.pieces.first.pattern.source]]
@@ -169,7 +167,7 @@ class DecisionLogTest < Minitest::Test
 
   # The app, over a project whose configuration lists the plugin with
   # these settings.
-  def app(files, settings)
+  private def app(files, settings)
     files.each { |path, text| write(@root, path, text) }
     block = settings ? " {\n  #{settings}\n}" : ""
     write(@root, ".config/crosslint/config.kdl", %(plugin "#{URL}" ref="v0.1.0" path="plugins/decision-log"#{block}\n))
@@ -178,5 +176,5 @@ class DecisionLogTest < Minitest::Test
     CrossLint::App.new(crosslint_ruby: LoadedPlugins::CrossLintRuby.new, shared_plugins: CrossLint::Adapters::MemorySharedPlugins.new({ URL => repository }, err: StringIO.new))
   end
 
-  def findings(result) = result.violations.map { [it.artifact, it.policy, it.message, it.detail] }
+  private def findings(result) = result.violations.map { [it.artifact, it.policy, it.message, it.detail] }
 end

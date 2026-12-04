@@ -20,11 +20,9 @@ class Artifacts < CrossLint::Artifacts
 ]
   end
 
-  private
-
   # The path a setting gives, relative to the project's root, with no ./
   # or trailing /, or the default when the setting isn't given.
-  def path(setting, default)
+  private def path(setting, default)
     return default unless setting
 
     given = setting.arguments.first

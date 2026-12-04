@@ -74,11 +74,9 @@ module CrossLint
       Core::RuleResult.new(path: artifact.path, role: artifact.role, message:, detail:)
     end
 
-    private
-
     # Whether `path`, followed through . and .., stays in the project's
     # root, which an absolute path doesn't.
-    def crosslint_inside?(path)
+    private def crosslint_inside?(path)
       return false if path.start_with?("/")
 
       depth = 0

@@ -51,10 +51,8 @@ module CrossLint
 
       def expand(values) = source.gsub(PLACEHOLDER) { |placeholder| values.fetch(placeholder.delete_prefix("{").delete_suffix("}")) }
 
-      private
-
       # A placeholder that appears twice matches the same text both times.
-      def regexp
+      private def regexp
         seen = [] #: Array[String]
         body = source.gsub(/#{PLACEHOLDER}|[^{]+/o) do |part|
           name = Regexp.last_match(1)

@@ -58,11 +58,9 @@ class DoctestTest < Minitest::Test
     end
   end
 
-  private
+  private def example(code) = Doctest::Example.new(file: "a.md", line: 10, code:)
 
-  def example(code) = Doctest::Example.new(file: "a.md", line: 10, code:)
-
-  def stub_const_pending(pending)
+  private def stub_const_pending(pending)
     original = Doctest::PENDING
     Doctest.__send__(:remove_const, :PENDING)
     Doctest.const_set(:PENDING, pending)

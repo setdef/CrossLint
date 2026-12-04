@@ -37,15 +37,13 @@ module CrossLint
         repository(url).tags.keys
       end
 
-      private
-
-      def check(url)
+      private def check(url)
         raise Core::FetchError.scheme(url, @schemes) unless accepts?(url)
       end
 
-      def repository(url) = @repositories.fetch(url) { raise Core::FetchError, "no repository at #{url}" }
+      private def repository(url) = @repositories.fetch(url) { raise Core::FetchError, "no repository at #{url}" }
 
-      def find(repository, ref)
+      private def find(repository, ref)
         return repository.commits.fetch(ref) { raise Core::FetchError.no_commit(ref) } if Core::SharedPlugin.sha?(ref)
 
         repository.tags.fetch(ref) do

@@ -88,9 +88,7 @@ class AgentsMdTest < Minitest::Test
     assert_equal [%(no file matches the primary pattern of any role of plugin agents-md, such as "AGENTS.md")], check.notices.map(&:message)
   end
 
-  private
-
-  def check
+  private def check
     write(@root, ".config/crosslint/config.kdl", LISTED)
     Open3.capture3("git", "init", "-q", chdir: @root) unless File.directory?(File.join(@root, ".git"))
     repository = CrossLint::Adapters::MemorySharedPlugins::Repository.new(tags: { "v0.1.0" => ROOT }, branches: [], commits: {})
@@ -98,5 +96,5 @@ class AgentsMdTest < Minitest::Test
     CrossLint::App.new(crosslint_ruby: LoadedPlugins::CrossLintRuby.new, shared_plugins:).check(@root)
   end
 
-  def findings(result) = result.violations.map { |violation| [violation.artifact, violation.role, violation.policy, violation.message] }.sort
+  private def findings(result) = result.violations.map { |violation| [violation.artifact, violation.role, violation.policy, violation.message] }.sort
 end

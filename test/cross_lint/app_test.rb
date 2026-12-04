@@ -495,17 +495,15 @@ class AppTest < Minitest::Test
     assert_equal "crosslint.json", mistake.location
   end
 
-  private
-
   # A repository of a plugin called shared-docs, with these tags, on the
   # branch main, in the test's base. Its file URL.
-  def shared_repository(tags: ["v1.0.0"])
+  private def shared_repository(tags: ["v1.0.0"])
     repository_at(File.join(@base, "origin", "shared-docs"), { "plugin.kdl" => MANIFEST }, tags:)
   end
 
   # A project at /app whose plugin, local, warns of each a.md with no
   # a.txt beside it.
-  def memory_app(files: ["a.md"], ruby: nil, helpers: nil)
+  private def memory_app(files: ["a.md"], ruby: nil, helpers: nil)
     core = CrossLint::Core
     configuration = core::Configuration.new(file: ".config/crosslint/config.kdl", warnings: nil, verbosity: nil, policies: [],
       plugins: [core::ListedPlugin.new(name: "./local", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 1))])

@@ -74,31 +74,29 @@ class JobObjectTest < Minitest::Test
       @refusing.include?(name) ? fail_with(ACCESS_DENIED) : __send__(FUNCTIONS.fetch(name), *values)
     end
 
-    private
+    private def handle(what) = (@handles.size + 100).tap { |handle| @handles[handle] = what }
 
-    def handle(what) = (@handles.size + 100).tap { |handle| @handles[handle] = what }
-
-    def fail_with(error)
+    private def fail_with(error)
       @last_error = error
       0
     end
 
-    def create_job(_attributes, _name) = handle(:job)
+    private def create_job(_attributes, _name) = handle(:job)
 
-    def set_information(_job, kind, information, size)
+    private def set_information(_job, kind, information, size)
       @information << [kind, information.dup, size]
       1
     end
 
-    def open_process(_access, _inherit, pid) = @processes.key?(pid) ? handle(pid) : fail_with(INVALID_PARAMETER)
+    private def open_process(_access, _inherit, pid) = @processes.key?(pid) ? handle(pid) : fail_with(INVALID_PARAMETER)
 
-    def process_times(process, creation, *)
+    private def process_times(process, creation, *)
       created, = @processes.fetch(@handles.fetch(process))
       creation.replace([((created.to_r - FILETIME_START.to_r) * 10_000_000).floor].pack("Q"))
       1
     end
 
-    def assign(_job, process)
+    private def assign(_job, process)
       pid = @handles.fetch(process)
       return fail_with(ACCESS_DENIED) if exited?(pid)
 
@@ -106,22 +104,22 @@ class JobObjectTest < Minitest::Test
       1
     end
 
-    def wait(process, milliseconds)
+    private def wait(process, milliseconds)
       @waits << milliseconds
       exited?(@handles.fetch(process)) ? 0 : WAIT_TIMEOUT
     end
 
-    def terminate(job, _code)
+    private def terminate(job, _code)
       @ended << job
       1
     end
 
-    def close(handle)
+    private def close(handle)
       @closed << @handles.fetch(handle)
       1
     end
 
-    def exited?(pid) = @processes.fetch(pid).last
+    private def exited?(pid) = @processes.fetch(pid).last
   end
 
   PID = 4242
@@ -248,8 +246,6 @@ class JobObjectTest < Minitest::Test
     assert_predicate writer, :closed?
   end
 
-  private
-
   # A kernel32 that has the one process PID, running since STARTED.
-  def running(refusing: []) = MemoryKernel32.new({ PID => [STARTED, false] }, refusing:)
+  private def running(refusing: []) = MemoryKernel32.new({ PID => [STARTED, false] }, refusing:)
 end

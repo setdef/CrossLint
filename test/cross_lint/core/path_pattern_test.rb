@@ -75,9 +75,7 @@ class PathPatternTest < Minitest::Test
     assert_equal "README.md", PathPattern.new(source: "README.md").expand({})
   end
 
-  private
-
-  def assert_invalid(message, source)
+  private def assert_invalid(message, source)
     error = assert_raises(PathPattern::Invalid) { PathPattern.new(source:) }
 
     assert_equal message, error.message

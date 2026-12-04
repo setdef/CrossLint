@@ -22,9 +22,7 @@ class Artifacts < CrossLint::Artifacts
     [artifact("page", primary: page, pieces: { "feature" => feature })]
   end
 
-  private
-
-  def setting_pattern(setting, name, default)
+  private def setting_pattern(setting, name, default)
     return default unless setting
 
     given = setting.arguments.first

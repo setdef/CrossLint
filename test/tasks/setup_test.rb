@@ -53,9 +53,7 @@ class SetupTaskTest < Minitest::Test
       [listed ? LISTING : "", listed]
     end
 
-    private
-
-    def record(env, command)
+    private def record(env, command)
       words = command.drop(1).join(" ")
       @calls << Call.new(words, env.values_at("BUNDLE_PATH", "MISE_ENABLE_TOOLS", "GIT_DIR"))
       words
@@ -298,11 +296,9 @@ class SetupTaskTest < Minitest::Test
     assert_includes err, "tasks/setup.rb: mise isn't installed."
   end
 
-  private
-
   # Runs the script's setup in the clone, and gives its exit status, what
   # it said, and what it said as a complaint.
-  def set_up(env: {}, shell: FakeMise.new)
+  private def set_up(env: {}, shell: FakeMise.new)
     @shell = shell
     out = StringIO.new
     err = StringIO.new
@@ -310,20 +306,20 @@ class SetupTaskTest < Minitest::Test
     [status, out.string, err.string]
   end
 
-  def shell = Setup::Shell.new
+  private def shell = Setup::Shell.new
 
-  def words = @shell.calls.map(&:words)
+  private def words = @shell.calls.map(&:words)
 
-  def tool_settings = @shell.calls.map { |call| call.settings[1] }
+  private def tool_settings = @shell.calls.map { |call| call.settings[1] }
 
-  def gem_folders = @shell.calls.map { |call| call.settings[0] }.uniq
+  private def gem_folders = @shell.calls.map { |call| call.settings[0] }.uniq
 
-  def git(*)
+  private def git(*)
     _, error, status = Open3.capture3("git", *, chdir: @clone)
     raise error unless status.success?
   end
 
-  def bash
+  private def bash
     ENV.fetch("PATH").split(File::PATH_SEPARATOR).flat_map { |folder| [File.join(folder, "bash"), File.join(folder, "bash.exe")] }.find { |path| File.file?(path) }
   end
 end

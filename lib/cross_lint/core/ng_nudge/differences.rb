@@ -43,10 +43,8 @@ module CrossLint
             (crosslint_found - glob_found).sort.map { |path| "CrossLint finds #{named(path)} as a #{@role}, and node-glob doesn't" }
         end
 
-        private
-
         # The path, relative to the project's root.
-        def named(path) = [@src_dir, path].reject(&:empty?).join("/")
+        private def named(path) = [@src_dir, path].reject(&:empty?).join("/")
       end
     end
   end

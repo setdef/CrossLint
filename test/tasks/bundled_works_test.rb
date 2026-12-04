@@ -135,16 +135,14 @@ class BundledWorksTest < Minitest::Test
     assert_nil BundledWorks::Found.new(work:, version: nil, copyright: nil, places: []).release
   end
 
-  private
+  private def command = [RbConfig.ruby, @script]
 
-  def command = [RbConfig.ruby, @script]
-
-  def release(integrity) = BundledWorks::Release.new(work: "TypeScript", package: "typescript", version: "6.0.2", integrity:)
+  private def release(integrity) = BundledWorks::Release.new(work: "TypeScript", package: "typescript", version: "6.0.2", integrity:)
 
   # Writes the tarball of typescript 6.0.2 that the stand-in for npm pack
   # gives, with +files+ (path and text, under package/), and answers its
   # integrity, as the registry gives it.
-  def pack(files)
+  private def pack(files)
     io = StringIO.new("".b)
     Zlib::GzipWriter.wrap(io) do |gzip|
       gzip.mtime = Time.at(0)
@@ -157,7 +155,7 @@ class BundledWorksTest < Minitest::Test
   end
 
   # The value of the block, with what it writes to standard error kept from the test's output.
-  def quietly
+  private def quietly
     result = nil
     capture_io { result = yield }
     result

@@ -17,9 +17,7 @@ module CrossLint
         super
       end
 
-      private
-
-      def write_findings(result)
+      private def write_findings(result)
         summary = result.summary
         @out.puts JSON.generate({
           "crosslint_version" => @crosslint,

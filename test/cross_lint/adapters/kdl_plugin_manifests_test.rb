@@ -484,18 +484,16 @@ class KDLPluginManifestsTest < Minitest::Test
     assert_equal ["h"], read(%(\xEF\xBB\xBFhelper "h" command="node" file="h.mjs"\n)).helpers.map(&:name)
   end
 
-  private
-
-  def read(text)
+  private def read(text)
     write(@base, "plugins/x/plugin.kdl", text)
     CrossLint::Adapters::KDLPluginManifests.new.read(@base, "plugins/x")
   end
 
-  def assert_refuses(line, message, text)
+  private def assert_refuses(line, message, text)
     mistake = assert_raises(Mistake) { read(text) }
 
     assert_equal ["plugins/x/plugin.kdl", line, message], [mistake.file, mistake.line, mistake.message]
   end
 
-  def policy_with(condition) = %(policy "p" {\n  applies-to "a"\n  #{condition}\n  rule "r"\n}\n)
+  private def policy_with(condition) = %(policy "p" {\n  applies-to "a"\n  #{condition}\n  rule "r"\n}\n)
 end

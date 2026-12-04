@@ -25,17 +25,3 @@ alibi ".rubocop.yml" {
     style that matches .gitattributes, and it holds on every system.
     """
 }
-
-alibi ".rubocop.yml" {
-  snippet #"""
-    Style/AccessModifierDeclarations:
-      EnforcedStyle: group
-    """#
-  reason """
-    The baseline writes private methods inline (`private def x`). Applied
-    to CrossLint's 96 `private` groups, that style lowered RubyCritic's
-    score on `exe lib sig` from 71.83 to 69.81, below the gate's minimum
-    of 71, which only rises. #63 raises the score by improving the design,
-    and then removes this override.
-    """
-}

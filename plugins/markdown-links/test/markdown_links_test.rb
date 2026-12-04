@@ -200,9 +200,7 @@ class MarkdownLinksTest < Minitest::Test
     assert_equal [], findings(check("index.md" => "[a](notes.md#x)\n"))
   end
 
-  private
-
-  def check(files)
+  private def check(files)
     files.each { |path, text| write(@root, path, text) }
     write(@root, ".config/crosslint/config.kdl", LISTED)
     Open3.capture3("git", "init", "-q", chdir: @root) unless File.directory?(File.join(@root, ".git"))
@@ -213,5 +211,5 @@ class MarkdownLinksTest < Minitest::Test
 
   # The violations of each file named index.md, where the tests keep the
   # links they check.
-  def findings(result) = result.violations.select { File.basename(it.artifact) == "index.md" }.map { [it.artifact, it.message, it.detail] }
+  private def findings(result) = result.violations.select { File.basename(it.artifact) == "index.md" }.map { [it.artifact, it.message, it.detail] }
 end

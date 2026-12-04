@@ -43,15 +43,13 @@ module OwnNotices
       named.any? && (named - holders).empty? && text.scan(NOTICE).uniq.all? { |phrase| states?(phrase, text) }
     end
 
-    private
-
-    def states?(phrase, text)
+    private def states?(phrase, text)
       return tagged(text).then { |ids| ids.any? && (ids - licenses).empty? } if phrase == TAG
 
       LICENSES.fetch(phrase, []).intersect?(licenses)
     end
 
-    def tagged(text) = text.scan(TAGGED).flatten.flat_map { |expression| OwnNotices.licenses(expression) }
+    private def tagged(text) = text.scan(TAGGED).flatten.flat_map { |expression| OwnNotices.licenses(expression) }
   end
 
   extend self

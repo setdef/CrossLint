@@ -97,16 +97,14 @@ class Setup
       write(File.join(common.chomp, "hooks", "pre-commit"))
     end
 
-    private
-
-    def elsewhere(folder)
+    private def elsewhere(folder)
       "core.hooksPath is #{folder}, so Git reads hooks from there and not from this clone, and no pre-commit hook is installed. " \
         "To run the quality gates before each commit, make a pre-commit hook in that folder run bin/pre-commit."
     end
 
     # `shown` is the hook's path as Git gave it, which is relative to the
     # clone for the clone's hooks folder.
-    def write(shown)
+    private def write(shown)
       file = File.expand_path(shown, @root)
       found = File.binread(file) if File.file?(file)
       if found && !found.match?(OURS)
@@ -150,15 +148,13 @@ class Setup
     stopped.status
   end
 
-  private
-
-  def bundle_path(env)
+  private def bundle_path(env)
     return env.fetch("BUNDLE_PATH") unless env.fetch("BUNDLE_PATH", "").empty?
 
     File.join(env["HOME"] || Dir.home, BUNDLE_FOLDER)
   end
 
-  def install_tools
+  private def install_tools
     say "installing the tools mise.toml pins"
     mise "trust", "-q", "mise.toml"
     @env = @env.merge("MISE_ENABLE_TOOLS" => project_tools) unless @env.key?("MISE_ENABLE_TOOLS")
@@ -168,7 +164,7 @@ class Setup
   # The names of the tools mise.toml pins, with commas between them. The
   # first command is for mise 2026.10.22 and later; older ones have only
   # --local to leave out the global configuration.
-  def project_tools
+  private def project_tools
     listing, listed = capture_listing("--no-global")
     listing, listed = capture_listing("--local") unless listed
     raise Stopped, 1 unless listed
@@ -176,15 +172,15 @@ class Setup
     listing.lines.filter_map { |line| line.split.first }.uniq.join(",")
   end
 
-  def capture_listing(flag) = @shell.capture(@env, "mise", "ls", flag, "--no-header", chdir: @root)
+  private def capture_listing(flag) = @shell.capture(@env, "mise", "ls", flag, "--no-header", chdir: @root)
 
-  def mise(*)
+  private def mise(*)
     status = @shell.run(@env, "mise", *, chdir: @root)
     raise Stopped.new(1, "mise isn't installed. Install it from https://mise.jdx.dev/installing-mise.html, and run mise x -- ruby tasks/setup.rb again.") if status.nil?
     raise Stopped, status unless status.zero?
   end
 
-  def say(message)
+  private def say(message)
     @out.puts "tasks/setup.rb: #{message}"
   end
 end

@@ -208,22 +208,20 @@ class KDLDocumentTest < Minitest::Test
     end
   end
 
-  private
-
-  def assert_minimum_mistake(message, line, source, whole: false)
+  private def assert_minimum_mistake(message, line, source, whole: false)
     document = Document.new(source, "a.kdl")
     mistake = assert_raises(Mistake) { whole ? document.whole_minimum : document.minimum }
 
     assert_equal [message, "a.kdl", line], [mistake.message, mistake.file, mistake.line]
   end
 
-  def assert_mistake(message, file, line, source)
+  private def assert_mistake(message, file, line, source)
     mistake = assert_raises(Mistake) { Document.new(source, file) }
 
     assert_equal [message, file, line], [mistake.message, mistake.file, mistake.line]
   end
 
-  def assert_refuses(message, document, node, call)
+  private def assert_refuses(message, document, node, call)
     mistake = assert_raises(Mistake, &call)
 
     assert_equal [message, document.file, node.place.line], [mistake.message, mistake.file, mistake.line]

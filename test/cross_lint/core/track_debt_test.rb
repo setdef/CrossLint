@@ -613,40 +613,38 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
     assert_equal [CONFIG, 2], [mistake.file, mistake.line]
   end
 
-  private
-
-  def violation(artifact, plugin: "tests", policy: "has-test", role: "ruby-file", detail: nil, severity: :error, key: nil, built_in: false)
+  private def violation(artifact, plugin: "tests", policy: "has-test", role: "ruby-file", detail: nil, severity: :error, key: nil, built_in: false)
     Violation.new(plugin:, policy:, artifact:, role:, message: "no test", severity:, detail:, key:, built_in:)
   end
 
-  def paid_off_at(line)
+  private def paid_off_at(line)
     gone = { 3 => "lib/gone.rb", 4 => "lib/old.rb" }.fetch(line)
     PaidOffEntry.new(plugin: "tests", policy: "has-test", artifact: gone, file: FILE, line:,
       message: "the debt entry at #{FILE}:#{line} is paid off, since no violation matches it; crosslint debt update removes it")
   end
 
-  def debt_violation(message, severity, line)
+  private def debt_violation(message, severity, line)
     Violation.new(plugin: "debt", policy: "has-debt", artifact: FILE, role: "debt-file", message:, severity:, detail: line)
   end
 
-  def entry(rule, artifact, comment = "", detail: nil, line: 2)
+  private def entry(rule, artifact, comment = "", detail: nil, line: 2)
     DebtEntry.new(rule:, artifact:, comment:, detail:, line:, source: "src#{line}")
   end
 
-  def setting(name, *arguments, line: 2, **properties)
+  private def setting(name, *arguments, line: 2, **properties)
     Setting.new(name:, arguments:, properties: properties.transform_keys(&:to_s), children: [], place: Place.new(file: CONFIG, line:))
   end
 
-  def written = @files.read(ROOT, FILE).entries
+  private def written = @files.read(ROOT, FILE).entries
 
-  def plugin(name, policies)
+  private def plugin(name, policies)
     manifest = Manifest.new(file: "#{name}/plugin.kdl", artifacts: [], rules: [], helpers: [], policies: policies.map do |policy|
       Policy.new(name: policy, applies_to: AppliesTo.new(artifact: "ruby-file", place: Place.new(file: "debt/plugin.kdl", line: 2)), condition: nil, rules: [], place: Place.new(file: "debt/plugin.kdl", line: 1))
     end)
     Plugin.new(name:, folder: "#{ROOT}/#{name}", manifest:, listing: ListedPlugin.new(name: "./#{name}", ref: nil, settings: [], place: Place.new(file: CONFIG, line: 1)))
   end
 
-  def step(violations, entries, plugins: %w[tests], settings: [], disabled: [], faulted: [], update: false, command: nil, severity: nil, extra: [], dry_run: false,
+  private def step(violations, entries, plugins: %w[tests], settings: [], disabled: [], faulted: [], update: false, command: nil, severity: nil, extra: [], dry_run: false,
     debug: nil
   )
     @files.write(ROOT, FILE, DebtFile.new(file: FILE, entries:, header: nil)) if entries

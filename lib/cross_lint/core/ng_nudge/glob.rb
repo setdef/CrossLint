@@ -31,12 +31,10 @@ module CrossLint
           [*folders, tail].join("/")
         end
 
-        private
-
-        def refuse(message) = raise(Unsupported, message)
+        private def refuse(message) = raise(Unsupported, message)
 
         # The segments with each ./ and // and `x/..` taken out.
-        def cleaned
+        private def cleaned
           @source.split("/").each_with_object([]) do |segment, kept|
             next if segment.empty? || segment == "."
             next kept << segment unless segment == ".."
@@ -51,7 +49,7 @@ module CrossLint
         # has: a file name stays, `**/*S` is {path}S, and `*S` is {name}S,
         # for a suffix S that starts with . and ends with .ts. A `**` before
         # it is taken out of `segments`.
-        def tail(last, segments)
+        private def tail(last, segments)
           refuse("ends with **; write the files it finds, as in **/*.store.ts") if last == "**"
           unless last.include?("*")
             refuse("has ** before a file name; CrossLint reads ** only before *SUFFIX, as in **/*.store.ts") if segments.last == "**"
@@ -72,7 +70,7 @@ module CrossLint
         end
 
         # A folder: its name, or {name} for a whole name that is *.
-        def folder(segment)
+        private def folder(segment)
           return "{name}" if segment == "*"
 
           refuse("has ** that isn't right before a last segment of the form *SUFFIX, as in **/*.store.ts") if segment == "**"
@@ -80,7 +78,7 @@ module CrossLint
           segment
         end
 
-        def reject_special(segment)
+        private def reject_special(segment)
           found = segment[SPECIAL]
           return unless found
 

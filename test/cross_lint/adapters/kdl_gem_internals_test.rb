@@ -38,9 +38,7 @@ class KDLGemInternalsTest < Minitest::Test
     end
   end
 
-  private
-
-  def tokens(source)
+  private def tokens(source)
     tokenizer = ::KDL::Tokenizer.new(source)
     found = {}
     loop do

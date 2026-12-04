@@ -44,9 +44,7 @@ module CrossLint
       ].join("\n")
     end
 
-    private
-
-    def program_sections
+    private def program_sections
       after = @spec.after_long_help
       [
         "#{@spec.name} #{@spec.version}\n",
@@ -63,7 +61,7 @@ module CrossLint
 
     # The commands the project's plugins add, and a line for each thing
     # that keeps one from showing, in a section after CrossLint's commands.
-    def plugin_commands
+    private def plugin_commands
       rows = @plugins.commands.map { |plugin, command| ["#{plugin} #{command.name}", [command.help]] } #: Array[[String, Array[String]]]
       return if rows.empty? && @plugins.notes.empty?
 
@@ -71,7 +69,7 @@ module CrossLint
       (section("Plugin commands", rows) || "Plugin commands:\n") + notes.join
     end
 
-    def command_sections(command)
+    private def command_sections(command)
       [
         block(command.long_help || command.help),
         "Usage: #{[@spec.bin, command.name, '[FLAGS]', *command.arguments.map { |argument| "[#{argument.name}]" }].join(' ')}\n",
@@ -83,9 +81,9 @@ module CrossLint
       ]
     end
 
-    def extra_flags = [CommandLine::HELP, CommandLine::VERSION]
+    private def extra_flags = [CommandLine::HELP, CommandLine::VERSION]
 
-    def flag_rows(flags)
+    private def flag_rows(flags)
       flags.map do |flag|
         names = [flag.short ? "-#{flag.short}," : "   ", "--#{flag.long}"]
         names << "<#{flag.value}>" if flag.value
@@ -97,11 +95,11 @@ module CrossLint
       end
     end
 
-    def exit_codes
+    private def exit_codes
       section("Exit status", @spec.exit_codes.map { |exit_code| [exit_code.code.to_s, [exit_code.meaning]] })
     end
 
-    def examples(examples)
+    private def examples(examples)
       return if examples.empty?
 
       entries = examples.map do |example|
@@ -111,7 +109,7 @@ module CrossLint
       "Examples:\n#{entries.join("\n\n")}\n"
     end
 
-    def section(heading, rows)
+    private def section(heading, rows)
       return if rows.empty?
 
       width = rows.map { |name, _| name.size }.max
@@ -122,9 +120,9 @@ module CrossLint
       "#{heading}:\n#{entries.map { |entry| "#{entry}\n" }.join}"
     end
 
-    def block(text) = "#{wrap(text, '').join("\n")}\n"
+    private def block(text) = "#{wrap(text, '').join("\n")}\n"
 
-    def wrap(text, indent)
+    private def wrap(text, indent)
       text.split("\n").flat_map do |line|
         line.split.each_with_object([+""]) do |word, lines|
           if lines.last.empty?

@@ -504,38 +504,36 @@ class NpmNoticesTest < Minitest::Test
     assert_match(/\Anpm sbom failed in #{Regexp.escape(@app)}:\n/, error.message)
   end
 
-  private
-
-  def locked = sbom_of("@ts-morph/common" => "0.29.1", "ts-morph" => "28.0.0")
+  private def locked = sbom_of("@ts-morph/common" => "0.29.1", "ts-morph" => "28.0.0")
 
   # A source file of the package +name+ (MIT, with David Sherret named in
   # its license file) that starts with a license notice, which has
   # +notice+ after its first comment line.
-  def own_header(name, notice)
+  private def own_header(name, notice)
     write(@app, "#{PLUGIN}/node_modules/#{name}/LICENSE", "The MIT License (MIT)\n\nCopyright (c) 2017 David Sherret\n")
     write(@app, "#{PLUGIN}/node_modules/#{name}/dist/own.js", "// #{notice}\nexport {};\n")
   end
 
   # TypeScript, as @ts-morph/common bundles it: Microsoft's notice at the
   # top of dist/typescript.js, and its version in the code.
-  def bundle_typescript(version = "6.0.2")
+  private def bundle_typescript(version = "6.0.2")
     write(@app, "#{PLUGIN}/node_modules/@ts-morph/common/dist/typescript.js", "#{APACHE_HEADER}var ts = {};\nvar version = \"#{version}\";\n")
   end
 
   # The helpers of tslib, as rollup left them in the two packages that bundle them.
-  def bundle_tslib
+  private def bundle_tslib
     %w[ts-morph/dist/ts-morph.js @ts-morph/common/dist/ts-morph-common.js].each do |file|
       write(@app, "#{PLUGIN}/node_modules/#{file}", "class A {}\n\n#{BSD_HEADER}function __esDecorate() {}\n")
     end
   end
 
-  def install(name, version, license: "MIT", manifest: { "license" => license }, at: "#{PLUGIN}/node_modules")
+  private def install(name, version, license: "MIT", manifest: { "license" => license }, at: "#{PLUGIN}/node_modules")
     folder = "#{at}/#{name}"
     write(@app, "#{folder}/package.json", JSON.generate({ "name" => name, "version" => version }.merge(manifest)))
     write(@app, "#{folder}/LICENSE", "The #{license} License\n")
   end
 
-  def runtime_sbom
+  private def runtime_sbom
     {
 "spdxVersion" => "SPDX-2.3",
 "SPDXID" => "SPDXRef-DOCUMENT",
@@ -549,7 +547,7 @@ class NpmNoticesTest < Minitest::Test
 
   # What npm sbom answers for a lockfile that locks +locked+, a name and a
   # version for each package, under the plugin's own package.
-  def sbom_of(locked)
+  private def sbom_of(locked)
     root = { "name" => "example-plugin", "SPDXID" => "SPDXRef-Package-example-plugin", "versionInfo" => "0.2.0", "packageFileName" => "" }
     packages = locked.map do |name, version|
       {

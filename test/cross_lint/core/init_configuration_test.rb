@@ -95,9 +95,7 @@ class InitConfigurationTest < Minitest::Test
     assert_equal [["read", "#{FILE}: is there"]], debug.lines
   end
 
-  private
-
-  def project(*plugins)
+  private def project(*plugins)
     listed = plugins.each_with_index.map { |name, index| Core::ListedPlugin.new(name:, ref: nil, settings: [], place: Core::Place.new(file: FILE, line: index + 1)) }
     CrossLint::Adapters::MemoryConfiguration.new({ APP => Core::Configuration.new(file: FILE, plugins: listed, policies: [], warnings: nil, verbosity: nil) })
   end

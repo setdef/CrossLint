@@ -107,9 +107,7 @@ class NgNudgeGlobTest < Minitest::Test
     assert_equal "{name}/{path}.store.ts", Glob.convert("*/**/*.store.ts")
   end
 
-  private
-
-  def assert_refused(message, pattern)
+  private def assert_refused(message, pattern)
     error = assert_raises(Glob::Unsupported, pattern) { Glob.convert(pattern) }
 
     assert_equal message, error.message, pattern

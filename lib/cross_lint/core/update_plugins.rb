@@ -19,9 +19,7 @@ module CrossLint
 
       def lines = updates.map { |update| what(update) + skipped(update) + newer(update) }
 
-      private
-
-      def what(update)
+      private def what(update)
         listing = update.listing
         if update.pinned?
           "#{listing.shown}: is at #{listing.ref}, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update leaves it alone"
@@ -36,7 +34,7 @@ module CrossLint
         end
       end
 
-      def skipped(update)
+      private def skipped(update)
         return "" if update.skipped.empty?
 
         tags = update.skipped.map { |tag, reason| "#{tag}, which #{reason}" }
@@ -46,7 +44,7 @@ module CrossLint
       # Newer incompatible versions are named whether or not the plugin moved.
       # No update fetches them, so the line can't say whether the highest
       # one is a tag this CrossLint reads.
-      def newer(update)
+      private def newer(update)
         return "" if update.newer.empty?
 
         highest = update.newer.last
@@ -79,23 +77,21 @@ module CrossLint
         result
       end
 
-      private
-
-      def writing(file, changes, dry_run)
+      private def writing(file, changes, dry_run)
         set, left = dry_run ? ["would set", "would leave"] : ["set", "left"]
         return "#{file}: #{left} it as it is, since no plugin moves" if changes.empty?
 
         changes.map { |change| "#{file}: #{set} ref=#{change.newest} of #{change.listing.shown}, where it was #{change.listing.ref}" }.join("\n")
       end
 
-      def considered(listing, ref, current)
+      private def considered(listing, ref, current)
         place = listing.place
         line = "#{listing.shown}: listed at #{ref} on line #{place.line} of #{place.file}"
         current ? line : "#{line}, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update asks for no tags"
       end
 
       # A change always has a newest tag: a plugin with none is untagged.
-      def refs(changes)
+      private def refs(changes)
         changes.to_h do |change|
           newest = change.newest #: String
           key = [change.listing.name, change.listing.path] #: [String, String?]
@@ -103,7 +99,7 @@ module CrossLint
         end
       end
 
-      def update(listing, tags, latest)
+      private def update(listing, tags, latest)
         ref = ref_of(listing)
         # No request for a ref that is no version: a prerelease or a
         # commit is somewhere a person put it.
@@ -128,7 +124,7 @@ module CrossLint
 
       # The ref of `listing`, once its ref= and path= are ones a plugin can
       # have, so that no path leads out of the plugin's repository.
-      def ref_of(listing)
+      private def ref_of(listing)
         ref = listing.ref || raise(Mistake.new("shared plugin #{listing.shown.dump} needs ref=, a tag or a full commit SHA", place: listing.place))
         refusal = SharedPlugin.path_refusal(listing.name, ref, listing.path)
         raise Mistake.new(refusal, place: listing.place) if refusal
@@ -140,7 +136,7 @@ module CrossLint
       # CrossLint reads, and each one before it, with why it can't. Each
       # is fetched in turn, so a tag below the one found is never fetched,
       # and the one found is in the cache for the check that follows.
-      def readable(listing, candidates)
+      private def readable(listing, candidates)
         skipped = [] #: Array[[String, String]]
         found = candidates.find do |tag|
           reason = unreadable(listing, tag)
@@ -151,14 +147,14 @@ module CrossLint
         [found, skipped]
       end
 
-      def tried(listing, tag, reason)
+      private def tried(listing, tag, reason)
         return "#{listing.shown}: takes #{tag.text}, whose manifest this CrossLint reads" unless reason
 
         "#{listing.shown}: skips #{tag.text}, which #{reason}, as this is CrossLint #{@crosslint}"
       end
 
       # Why this CrossLint can't read the plugin at `tag`, or nil when it can.
-      def unreadable(listing, tag)
+      private def unreadable(listing, tag)
         folder = @shared_plugins.fetch(listing.name, tag.text)
         unread(folder, listing.path || "")
       rescue FetchError => error
@@ -168,7 +164,7 @@ module CrossLint
 
       # A tag whose crosslint line is a mistake is one this CrossLint can't
       # read, and not a reason to stop the update of every other plugin.
-      def unread(folder, path)
+      private def unread(folder, path)
         minimum = @manifests.minimum(folder, path)
         minimum.requirement unless minimum.nil? || minimum.met_by?(@crosslint)
       rescue Mistake => mistake

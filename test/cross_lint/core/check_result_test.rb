@@ -77,7 +77,5 @@ class CheckResultTest < Minitest::Test
       [Spelling.list(["a"], "and"), Spelling.list(%w[a b], "and"), Spelling.list(%w[a b c], "and"), Spelling.list(%w[a b c])]
   end
 
-  private
-
-  def summary(kinds, faults: 0, errors: 0, warnings: 0, warnings_shown: true) = Summary.new(kinds:, faults:, errors:, warnings:, warnings_shown:)
+  private def summary(kinds, faults: 0, errors: 0, warnings: 0, warnings_shown: true) = Summary.new(kinds:, faults:, errors:, warnings:, warnings_shown:)
 end

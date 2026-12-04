@@ -40,9 +40,7 @@ module CrossLint
 }
       end
 
-      private
-
-      def result(artifact, violation)
+      private def result(artifact, violation)
         message = violation["message"] if violation.is_a?(Hash)
         detail = violation["detail"] if violation.is_a?(Hash)
         given = message.is_a?(String) && (detail.nil? || detail.is_a?(String))

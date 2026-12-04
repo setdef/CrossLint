@@ -38,23 +38,21 @@ module CrossLint
       [plugin, command]
     end
 
-    private
-
     # A shared plugin's name comes from its URL, so it is known unfetched.
-    def unfetched(listing)
+    private def unfetched(listing)
       listing.unfetched.map do |plugin|
         Core::SharedPlugin.plugin_name(plugin.name) #: String
       end
     end
 
-    def refuse_unreadable(word, mistake, helping)
+    private def refuse_unreadable(word, mistake, helping)
       names = guesses(word, [])
       raise error("#{@spec.bin} has no command #{shown(word)}; did you mean #{Core::Spelling.list(names)}?") unless names.empty?
 
       raise mistake unless helping
     end
 
-    def unlisted(name, word, listing, built_in)
+    private def unlisted(name, word, listing, built_in)
       if built_in.call.fetch(name, []).include?(word)
         raise error("#{name} #{word} is a command of the #{name} plugin, which #{listing.file} doesn't list")
       end
@@ -65,28 +63,28 @@ module CrossLint
         (names.empty? ? "#{@spec.bin} --help lists the commands" : "did you mean #{Core::Spelling.list(names)}?"))
     end
 
-    def missing(name, word, commands)
+    private def missing(name, word, commands)
       guess = nearest(word, commands)
       "#{scope(name)} has no command #{shown(word)}; " + (guess ? "did you mean #{guess}?" : "its commands are #{Core::Spelling.list(commands, 'and')}")
     end
 
     # The nearest command of CrossLint's and the nearest of `others`, and
     # the flag the word is the name of, such as --version for version.
-    def guesses(word, others)
+    private def guesses(word, others)
       flag = "--#{word}" if flag_names.include?(word)
       [nearest(word, commands), nearest(word, others), flag].compact.uniq
     end
 
-    def flag_names = (@spec.global_flags + [CommandLine::HELP, CommandLine::VERSION]).map(&:long)
+    private def flag_names = (@spec.global_flags + [CommandLine::HELP, CommandLine::VERSION]).map(&:long)
 
-    def commands = @spec.commands.map(&:name)
+    private def commands = @spec.commands.map(&:name)
 
-    def nearest(word, known) = Core::Spelling.nearest(word, known)
+    private def nearest(word, known) = Core::Spelling.nearest(word, known)
 
-    def scope(*words) = [@spec.bin, words].join(" ")
+    private def scope(*words) = [@spec.bin, words].join(" ")
 
-    def shown(word) = CommandLine.shown(word)
+    private def shown(word) = CommandLine.shown(word)
 
-    def error(message) = CommandLine::Error.new(message)
+    private def error(message) = CommandLine::Error.new(message)
   end
 end

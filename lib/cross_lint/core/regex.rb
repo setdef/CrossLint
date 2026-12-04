@@ -112,19 +112,17 @@ module CrossLint
         normal.byteslice(0, start).to_s.count("\n") + 1
       end
 
-      private
-
-      def placeholders_of(text) = Regex.tokens(text).filter_map { |token| token[PLACEHOLDER, 1] }.uniq
+      private def placeholders_of(text) = Regex.tokens(text).filter_map { |token| token[PLACEHOLDER, 1] }.uniq
 
       # Every system's line endings as \n, so ^, $, and . read the same on
       # each, and a leading byte order mark dropped, as editors do.
-      def lines(text)
+      private def lines(text)
         raise NotText, "isn't UTF-8" unless text.valid_encoding?
 
         text.delete_prefix("\uFEFF").gsub(/\r\n?/, "\n")
       end
 
-      def regexp(values)
+      private def regexp(values)
         body = Regex.tokens(source).map do |token|
           name = token[PLACEHOLDER, 1]
           name ? Regexp.escape(values.fetch(name)) : token

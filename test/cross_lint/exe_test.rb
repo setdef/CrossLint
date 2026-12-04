@@ -120,8 +120,6 @@ class ExeTest < Minitest::Test
     end
   end
 
-  private
-
   # A reader at a shell, in a folder of their own, who runs the few
   # commands the tutorial gives, and sees what each prints: `crosslint`
   # as the block given runs it, and `touch` with the braces bash expands.
@@ -151,22 +149,20 @@ class ExeTest < Minitest::Test
       ""
     end
 
-    private
-
-    def crosslint(words)
+    private def crosslint(words)
       out, err, @status = @crosslint.call(words, @folder)
       out + err
     end
 
-    def here(path) = File.join(@folder, path)
+    private def here(path) = File.join(@folder, path)
 
-    def expand(word)
+    private def expand(word)
       before, choices, after = word.match(/\A([^{]*)\{([^}]*)\}(.*)\z/)&.captures
       choices ? choices.split(",").map { "#{before}#{it}#{after}" } : [word]
     end
   end
 
-  def crosslint(*argv, chdir: ROOT)
+  private def crosslint(*argv, chdir: ROOT)
     out, err, status = Open3.capture3(RbConfig.ruby, EXE, *argv, stdin_data: "", chdir:)
     [out, err, status.exitstatus]
   end

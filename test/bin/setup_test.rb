@@ -55,22 +55,20 @@ class SetupTest < Minitest::Test
     refute_path_exists @log
   end
 
-  private
-
-  def run_setup(settings: {}, chdir: @clone)
+  private def run_setup(settings: {}, chdir: @clone)
     out, err, status = Open3.capture3(env(settings), "bash", File.join(@clone, "bin/setup"), chdir:)
     [status, out, err]
   end
 
-  def env(extra)
+  private def env(extra)
     { "PATH" => [@tools, ENV.fetch("PATH")].join(File::PATH_SEPARATOR), "FAKE_LOG" => @log }.merge(extra)
   end
 
-  def calls
+  private def calls
     File.exist?(@log) ? File.readlines(@log, chomp: true) : []
   end
 
-  def bash
+  private def bash
     ENV.fetch("PATH").split(File::PATH_SEPARATOR).flat_map { |folder| [File.join(folder, "bash"), File.join(folder, "bash.exe")] }.find { |path| File.file?(path) }
   end
 end

@@ -69,29 +69,27 @@ module CrossLint
           **artifacts(document, carried))
       end
 
-      private
-
       # A helper on CrossLint's Ruby: its file runs in CrossLint,
       # as the Ruby of the rules and the artifacts that name it.
       class Carried < Data.define(:name, :file, :place); end
 
       # The manifest's path, as messages name it: relative to `root`.
-      def shown(folder) = folder.empty? ? FILE : "#{folder}/#{FILE}"
+      private def shown(folder) = folder.empty? ? FILE : "#{folder}/#{FILE}"
 
-      def nodes(document, name, &read) = document.nodes.select { |node| node.name == name }.map(&read)
+      private def nodes(document, name, &read) = document.nodes.select { |node| node.name == name }.map(&read)
 
-      def named_nodes(document, name)
+      private def named_nodes(document, name)
         nodes(document, name) { |node| yield named(document, node, "#{name} NAME"), node.place }
       end
 
       # The name of a node that takes nothing else.
-      def named(document, node, usage)
+      private def named(document, node, usage)
         name = document.string(node, usage)
         no_more(document, node)
         name
       end
 
-      def artifact(document, node)
+      private def artifact(document, node)
         name = document.string(node, "artifact NAME { ... }")
         document.properties(node, [])
         document.children(node, %w[primary name piece])
@@ -105,7 +103,7 @@ module CrossLint
         declared.with(name_pattern:, pieces: node.children.select { |child| child.name == "piece" }.map { |child| piece(document, child, declared) })
       end
 
-      def primary_regex(document, node, primary)
+      private def primary_regex(document, node, primary)
         regex = regex(document, node, primary.placeholders)
         taken = regex&.captures.to_a & Core::PathPattern::PLACEHOLDERS
         raise document.mistake("regex captures (?<#{taken.first}>...), which has the name of a placeholder; name it otherwise", node) if taken.any?
@@ -113,7 +111,7 @@ module CrossLint
         regex
       end
 
-      def piece(document, node, declared)
+      private def piece(document, node, declared)
         words = document.strings(node, "piece NAME PATTERN", 2)
         document.properties(node, ["regex"])
         no_children(document, node)
@@ -121,7 +119,7 @@ module CrossLint
           regex: regex(document, node, declared.placeholders))
       end
 
-      def name_pattern(document, node, declared)
+      private def name_pattern(document, node, declared)
         named = pattern(document, node, document.string(node, "name PATTERN"), declared.captures)
         no_more(document, node)
         extra = named.placeholders - declared.placeholders
@@ -132,7 +130,7 @@ module CrossLint
 
       # The regex= of `node`, which may use the placeholders in `known`,
       # or nil when it has none.
-      def regex(document, node, known)
+      private def regex(document, node, known)
         source = document.string_property(node, "regex")
         return unless source
 
@@ -142,14 +140,14 @@ module CrossLint
         Core::Regex.new(source:)
       end
 
-      def pattern(document, node, source, captures = [])
+      private def pattern(document, node, source, captures = [])
         problem = Core::PathPattern.problem(source, Core::PathPattern::PLACEHOLDERS + captures)
         raise document.mistake(problem, node) if problem
 
         Core::PathPattern.new(source:, captures:)
       end
 
-      def policy(document, node)
+      private def policy(document, node)
         name = document.string(node, "policy NAME { ... }")
         document.properties(node, [])
         document.children(node, %w[applies-to when rule])
@@ -167,7 +165,7 @@ module CrossLint
           place: node.place)
       end
 
-      def when_condition(document, node)
+      private def when_condition(document, node)
         kind, *rest = node.arguments
         raise document.mistake("when has no condition; write it as when piece-exists PIECE", node) unless kind
 
@@ -175,7 +173,7 @@ module CrossLint
           properties: node.properties, children: node.children))
       end
 
-      def condition(document, node)
+      private def condition(document, node)
         document.properties(node, [])
         case node.name
         when "piece-exists"
@@ -194,14 +192,14 @@ module CrossLint
         end
       end
 
-      def conditions(document, node, usage, nonempty: false)
+      private def conditions(document, node, usage, nonempty: false)
         document.arguments(node, usage, 0)
         raise document.mistake("#{node.name} has no condition; write it as #{usage}", node) if nonempty && node.children.empty?
 
         node.children.map { |child| condition(document, child) }
       end
 
-      def policy_rule(document, node)
+      private def policy_rule(document, node)
         name = document.string(node, "rule RULE")
         no_children(document, node)
         severity = document.string_property(node, "severity")
@@ -209,7 +207,7 @@ module CrossLint
           severity: severity && document.choice(node, "severity", severity, SEVERITIES), place: node.place)
       end
 
-      def rule(document, node, carried)
+      private def rule(document, node, carried)
         name = document.string(node, "rule NAME helper=HELPER")
         raise document.mistake(format(GONE, "rule #{name.dump}"), node) if node.properties.key?("ruby")
 
@@ -224,7 +222,7 @@ module CrossLint
 
       # The artifacts line, if there is one: the helper that declares
       # the artifacts, which may be a file of Ruby CrossLint runs.
-      def artifacts(document, carried)
+      private def artifacts(document, carried)
         first, again = document.nodes.select { |node| node.name == "artifacts" }
         return {} unless first
         raise document.mistake("artifacts is declared twice; the first is on line #{first.place.line}", again) if again
@@ -242,7 +240,7 @@ module CrossLint
         { artifacts_helper: Core::ArtifactsHelper.new(helper:, place: first.place) }
       end
 
-      def command(document, node)
+      private def command(document, node)
         name = document.string(node, "command NAME help=TEXT")
         document.properties(node, ["help"])
         document.children(node, ["flag"])
@@ -254,7 +252,7 @@ module CrossLint
       end
 
       # A flag in the usage spec's syntax: its names, then help=TEXT.
-      def command_flag(document, node)
+      private def command_flag(document, node)
         usage = "flag NAMES help=TEXT"
         words = document.string(node, usage)
         document.properties(node, ["help"])
@@ -270,7 +268,7 @@ module CrossLint
       # PATH, written command=PROGRAM, or a program and the words after it,
       # written as a command node in the helper's block, or a runtime
       # CrossLint carries, written command=(crosslint)"ruby".
-      def helper(document, node)
+      private def helper(document, node)
         name = document.string(node, HELPER)
         document.properties(node, %w[command file])
         document.children(node, %w[command])
@@ -289,7 +287,7 @@ module CrossLint
         Core::HelperDeclaration.new(name:, command: program, arguments:, file:, place: node.place)
       end
 
-      def carried(document, node, name, given, file)
+      private def carried(document, node, name, given, file)
         unless CARRIED.include?(given.value)
           raise document.mistake("command=(crosslint) names a runtime CrossLint runs on, and #{CARRIED.map(&:dump).join(' and ')} is the only one; " \
             "#{given.value.inspect} isn't", node)
@@ -300,7 +298,7 @@ module CrossLint
 
       # The words of a helper's command node: the program, then its
       # arguments, each a string.
-      def command_words(document, node)
+      private def command_words(document, node)
         no_more(document, node)
         words = node.arguments
         raise document.mistake("command has no words; write it as command PROGRAM ARGUMENT ...", node) if words.empty?
@@ -311,7 +309,7 @@ module CrossLint
 
       # Checks that no two helpers have one name, as a rule or the
       # artifacts line names a helper by it.
-      def once(document, helpers)
+      private def once(document, helpers)
         helpers.each_with_index do |helper, index|
           first = helpers.take(index).find { |other| other.name == helper.name }
           next unless first
@@ -320,12 +318,12 @@ module CrossLint
         end
       end
 
-      def no_more(document, node)
+      private def no_more(document, node)
         document.properties(node, [])
         no_children(document, node)
       end
 
-      def no_children(document, node) = document.children(node, [])
+      private def no_children(document, node) = document.children(node, [])
     end
   end
 end

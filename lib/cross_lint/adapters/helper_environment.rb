@@ -49,9 +49,7 @@ module CrossLint
         changed.key?(name) ? (changed.fetch(name) || default) : @env.fetch(name, default)
       end
 
-      private
-
-      def without_app(path, app)
+      private def without_app(path, app)
         folders = path.each_line(File::PATH_SEPARATOR, chomp: true).to_a
         # each_line ends at the last separator, which a PATH that ends
         # with one means to have an empty folder after.
@@ -59,7 +57,7 @@ module CrossLint
         folders.reject { |folder| !folder.empty? && same?(folder, app) }.join(File::PATH_SEPARATOR)
       end
 
-      def same?(one, other) = File.expand_path(one).public_send(COMPARING, File.expand_path(other))
+      private def same?(one, other) = File.expand_path(one).public_send(COMPARING, File.expand_path(other))
     end
   end
 end

@@ -423,12 +423,10 @@ class ProcessHelpersTest < Minitest::Test
     assert_equal [cmd, bare, bare], [find.call(".EXE;;.CMD"), find.call(nil), find.call(".BAT")]
   end
 
-  private
-
   # A tree class that holds nothing: it pushes the pipes and waiter of
   # each helper it starts to `started`, runs the block, if there is one,
   # with the helper's pid, and raises that it couldn't hold the helper.
-  def unholding_tree(started, &before)
+  private def unholding_tree(started, &before)
     before ||= -> (_pid) {}
     Class.new(CrossLint::Adapters::ProcessHelpers::TREE) do
       define_singleton_method(:popen3) { |*arguments| super(*arguments, &nil).tap { |started_by_it| started.concat(started_by_it) } }
@@ -439,7 +437,7 @@ class ProcessHelpersTest < Minitest::Test
     end
   end
 
-  def process_exists?(pid)
+  private def process_exists?(pid)
     Process.kill(0, pid)
     true
   rescue Errno::ESRCH
@@ -447,7 +445,7 @@ class ProcessHelpersTest < Minitest::Test
   end
 
   # The plugin "tests" with the one helper `name`, in `name`.sh.
-  def plugin_of(name)
+  private def plugin_of(name)
     plugin = helper_plugin
     helper = CrossLint::Core::HelperDeclaration.new(name:, command: "sh", file: "#{name}.sh", place: CrossLint::Core::Place.new(file: "tests/plugin.kdl", line: 4))
     plugin.with(manifest: plugin.manifest.with(helpers: [helper]))
@@ -455,18 +453,18 @@ class ProcessHelpersTest < Minitest::Test
 
   # The helper `name` started, saying what it writes to standard error
   # on `err` as debug output when `debug` is true.
-  def start(name, err: StringIO.new, debug: false, **)
+  private def start(name, err: StringIO.new, debug: false, **)
     CrossLint::Adapters::ProcessHelpers.new(debug: (CrossLint::Adapters::TextDebugOutput.new(err) if debug), **).start(@base, [plugin_of(name)])
   end
 
   # A port whose PATH is `folders`, and whose PATHEXT is `pathext`.
-  def port_finding(folders, pathext: nil)
+  private def port_finding(folders, pathext: nil)
     env = { "PATH" => folders.join(File::PATH_SEPARATOR), "PATHEXT" => pathext }.compact
     CrossLint::Adapters::ProcessHelpers.new(env:)
   end
 
   # Ruby warns at every change of Encoding.default_external.
-  def quietly
+  private def quietly
     verbose = $VERBOSE
     $VERBOSE = nil
     yield
@@ -477,7 +475,7 @@ class ProcessHelpersTest < Minitest::Test
   # Waits for what the block says has happened, which a test waits for by
   # an event and never by a time, and fails after EVENT_LIMIT seconds,
   # which is far longer than a loaded computer takes.
-  def wait_until(what)
+  private def wait_until(what)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + EVENT_LIMIT
     sleep 0.01 until (done = yield) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
@@ -486,20 +484,20 @@ class ProcessHelpersTest < Minitest::Test
 
   # The path of `file` once it exists, which a helper's script writes a
   # moment after CrossLint has what it asked for.
-  def wait_for_file(file)
+  private def wait_for_file(file)
     wait_until("#{File.basename(file)} to exist") { File.exist?(file) }
 
     file
   end
 
   # Asks sh, since on Windows `pid` is MSYS2's number for the process.
-  def assert_gone(pid)
+  private def assert_gone(pid)
     wait_until("process #{pid} to end") { !system("sh", "-c", "kill -0 #{pid} 2>/dev/null") }
   end
 
   # Runs `running.stop` in a thread, whose exception, if it has one, is
   # the one `join` raises.
-  def stop_in_a_thread(running)
+  private def stop_in_a_thread(running)
     Thread.new do
       Thread.current.report_on_exception = false
       running.stop
@@ -507,7 +505,7 @@ class ProcessHelpersTest < Minitest::Test
   end
 
   # A tree class that adds to `kills` each time it has ended a tree.
-  def killing_tree(kills)
+  private def killing_tree(kills)
     Class.new(CrossLint::Adapters::ProcessHelpers::TREE) do
       define_method(:kill) do
         super()
@@ -518,7 +516,7 @@ class ProcessHelpersTest < Minitest::Test
 
   # A tree class whose helpers, once they have exited, end as a process
   # that `signal` ended does.
-  def signaled_tree(signal)
+  private def signaled_tree(signal)
     ending = Data.define(:exitstatus, :termsig).new(exitstatus: nil, termsig: signal)
     Class.new(CrossLint::Adapters::ProcessHelpers::TREE) do
       define_singleton_method(:popen3) do |*arguments|
@@ -534,7 +532,7 @@ class ProcessHelpersTest < Minitest::Test
 
   # Ends the process the escaping helper left outside its tree, which
   # nothing else does.
-  def end_escaped
+  private def end_escaped
     file = File.join(@base, "escaped.pid")
     pid = File.exist?(file) ? File.read(file).to_i : 0
     Process.kill("KILL", pid) if pid.positive?

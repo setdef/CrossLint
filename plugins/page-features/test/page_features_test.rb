@@ -116,9 +116,7 @@ class PageFeaturesTest < Minitest::Test
     end
   end
 
-  private
-
-  def check(settings = nil)
+  private def check(settings = nil)
     block = settings ? " {\n  #{settings}\n}" : ""
     write(@root, ".config/crosslint/config.kdl", %(plugin "#{URL}" ref="v0.1.0" path="plugins/page-features"#{block}\n))
     Open3.capture3("git", "init", "-q", chdir: @root) unless File.directory?(File.join(@root, ".git"))
@@ -127,5 +125,5 @@ class PageFeaturesTest < Minitest::Test
     CrossLint::App.new(crosslint_ruby: LoadedPlugins::CrossLintRuby.new, shared_plugins:).check(@root)
   end
 
-  def findings(result) = result.violations.map { [it.artifact, it.role, it.policy, it.message] }
+  private def findings(result) = result.violations.map { [it.artifact, it.role, it.policy, it.message] }
 end

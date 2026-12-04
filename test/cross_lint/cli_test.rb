@@ -1068,15 +1068,13 @@ class CLITest < Minitest::Test
     end
   end
 
-  private
-
   ONE = "https://example.com/OWNER/one"
   TWO = "https://example.com/OWNER/two"
 
   # An app, and the configuration it holds, for the project at WORK/app,
   # which lists the shared plugins ONE at v1.0.0 and TWO at v3.0.0,
   # whose repositories have tags to move ONE to v1.2.0.
-  def update_app(missing: false, one: %w[v1.0.0 v1.2.0])
+  private def update_app(missing: false, one: %w[v1.0.0 v1.2.0])
     core = CrossLint::Core
     plugins = [core::ListedPlugin.new(name: ONE, ref: "v1.0.0", settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 1)), core::ListedPlugin.new(name: TWO, ref: "v3.0.0", settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 2))]
     configuration = CrossLint::Adapters::MemoryConfiguration.new({
@@ -1093,7 +1091,7 @@ class CLITest < Minitest::Test
   # An app that holds an ng-nudge project at WORK/app, with the rc.json
   # `rc` and an empty debt file, and the configuration and debt files it
   # holds. With `existing`, the project has a configuration already.
-  def ng_nudge_app(rc, existing: false, globs: {}, files: [])
+  private def ng_nudge_app(rc, existing: false, globs: {}, files: [])
     core = CrossLint::Core
     root = "#{WORK}/app"
     configuration = CrossLint::Adapters::MemoryConfiguration.new
@@ -1107,9 +1105,9 @@ class CLITest < Minitest::Test
   end
 
   # What init prints in the project at WORK/app, as update does.
-  def init(*argv, app:) = update(*argv, app:)
+  private def init(*argv, app:) = update(*argv, app:)
 
-  def update(*argv, app:)
+  private def update(*argv, app:)
     argv += ["-C", "#{WORK}/app"] unless argv.include?("-C")
     out = StringIO.new
     err = StringIO.new
@@ -1122,7 +1120,7 @@ class CLITest < Minitest::Test
     def tty? = true
   end
 
-  def run_cli(*argv, spec: fixture_spec, env: {}, app: nil)
+  private def run_cli(*argv, spec: fixture_spec, env: {}, app: nil)
     out = StringIO.new
     err = StringIO.new
     status = CrossLint::CLI.new(argv, out:, err:, env:, spec:, app:).run
@@ -1132,9 +1130,9 @@ class CLITest < Minitest::Test
   # What crosslint prints for help with the words in argv, in the project
   # the app holds, which -C names before the words, since --help ends the
   # reading of the line.
-  def helping(*argv, app:) = check("-C", "#{WORK}/app", *argv, app:)
+  private def helping(*argv, app:) = check("-C", "#{WORK}/app", *argv, app:)
 
-  def check(*argv, app: nil, tty: false, env: {}, err_tty: false)
+  private def check(*argv, app: nil, tty: false, env: {}, err_tty: false)
     argv += ["-C", "#{WORK}/app"] if app && !argv.include?("-C") && !argv.include?("--project")
     out = tty ? Terminal.new : StringIO.new
     err = err_tty ? Terminal.new : StringIO.new
@@ -1146,7 +1144,7 @@ class CLITest < Minitest::Test
 
   # The manifests of the built-in plugins in CrossLint's plugins folder:
   # debt has a step and its command update, and angular has neither.
-  def built_in_manifests(flags = nil)
+  private def built_in_manifests(flags = nil)
     core = CrossLint::Core
     step = core::StepDeclaration.new(name: "track-debt", place: core::Place.new(file: "debt/plugin.kdl", line: 1))
     update = core::CommandDeclaration.new(name: "update", help: "Rewrite the debt file to list the current violations", place: core::Place.new(file: "debt/plugin.kdl", line: 2),
@@ -1168,7 +1166,7 @@ File.join(CrossLint::App::PLUGINS, "angular") => core::Manifest.new(file: "angul
   #
   # With debt, the project also lists the built-in debt plugin, and with
   # shared, a shared plugin that isn't fetched.
-  def app(files: ["lib/a.rb", "lib/b.rb", "test/a_test.rb"], severity: nil, unused: false, warnings: nil, verbosity: nil, broken: nil, raises: false,
+  private def app(files: ["lib/a.rb", "lib/b.rb", "test/a_test.rb"], severity: nil, unused: false, warnings: nil, verbosity: nil, broken: nil, raises: false,
     debt: false, shared: false, fetch_log: StringIO.new, debt_flags: nil
   )
     core = CrossLint::Core

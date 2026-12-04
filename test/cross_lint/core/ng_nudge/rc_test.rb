@@ -422,30 +422,28 @@ class NgNudgeRcTest < Minitest::Test
     assert_equal [0] * 7, lines
   end
 
-  private
+  private def lines_of(settings) = settings.flat_map { |setting| [setting.place.line, *lines_of(setting.children)] }
 
-  def lines_of(settings) = settings.flat_map { |setting| [setting.place.line, *lines_of(setting.children)] }
+  private def convert(data) = Core::NgNudge::Rc.new(JSON.generate(data)).call
 
-  def convert(data) = Core::NgNudge::Rc.new(JSON.generate(data)).call
-
-  def with_comment(value) = { "rules" => { "has-debt" => { "withComment" => value } } }
+  private def with_comment(value) = { "rules" => { "has-debt" => { "withComment" => value } } }
 
   # Each of `messages`, in order, and no other, as one refusal.
-  def assert_refused_all(messages, data)
+  private def assert_refused_all(messages, data)
     mistakes = assert_raises(Core::Mistakes) { Core::NgNudge::Rc.new(JSON.generate(data)).call }
 
     assert_equal messages, mistakes.all.map(&:message)
     assert_equal [FILE], mistakes.all.map(&:file).uniq
   end
 
-  def assert_refused(message, data)
+  private def assert_refused(message, data)
     mistake = assert_raises(Core::Mistake, message) { Core::NgNudge::Rc.new(data.is_a?(String) ? data : JSON.generate(data)).call }
 
     assert_equal [FILE, nil, message], [mistake.file, mistake.line, mistake.message]
   end
 
   # Each listed plugin's name and settings, as arrays.
-  def shape(result)
+  private def shape(result)
     settings = -> (each) { [each.name, each.arguments, each.properties, each.children.map { |child| settings.call(child) }] }
     result.configuration.plugins.map { |plugin| [plugin.name, plugin.settings.map { |setting| settings.call(setting) }] }
   end

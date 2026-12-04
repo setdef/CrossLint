@@ -89,18 +89,16 @@ class OwnNoticesTest < Minitest::Test
       "Permission is hereby granted, Licensed under the Apache License, #{OwnNotices::TAG}: MIT, Licensed under the BSL".scan(OwnNotices::NOTICE)
   end
 
-  private
-
   # A source file of the holder, with a license tag that gives +expression+.
   # The tag's name comes from the constant, so that the file has no tag of
   # its own for REUSE to read.
-  def tagged(expression) = "// Copyright (c) 2017 David Sherret\n// #{OwnNotices::TAG}: #{expression}\n"
+  private def tagged(expression) = "// Copyright (c) 2017 David Sherret\n// #{OwnNotices::TAG}: #{expression}\n"
 
   # What the npm entry of a package that declares +license+ and has
   # license files with +texts+ credits.
-  def credit(license, *texts) = OwnNotices.credit(license, texts)
+  private def credit(license, *texts) = OwnNotices.credit(license, texts)
 
-  def assert_covers(credit, text) = assert(credit.covers?(text), "expected the credit to cover #{text.inspect}")
+  private def assert_covers(credit, text) = assert(credit.covers?(text), "expected the credit to cover #{text.inspect}")
 
-  def refute_covers(credit, text) = refute(credit.covers?(text), "expected the credit not to cover #{text.inspect}")
+  private def refute_covers(credit, text) = refute(credit.covers?(text), "expected the credit not to cover #{text.inspect}")
 end

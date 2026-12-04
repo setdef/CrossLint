@@ -47,13 +47,11 @@ module CrossLint
         state(input, settings, Matching.new(input, debt), wrote)
       end
 
-      private
-
       # Keys use / on every system, so an entry written on Windows with \
       # matches elsewhere, and is written back with /.
-      def slashed(entry) = entry.artifact.include?("\\") ? entry.with(artifact: entry.artifact.tr("\\", "/"), source: nil) : entry
+      private def slashed(entry) = entry.artifact.include?("\\") ? entry.with(artifact: entry.artifact.tr("\\", "/"), source: nil) : entry
 
-      def state(input, settings, matching, wrote)
+      private def state(input, settings, matching, wrote)
         debt = matching.debt
         matching.pairs.each { |entry, match| said(debt, entry, match) }
         checked = matching.checked
@@ -62,7 +60,7 @@ module CrossLint
           excused_as: EXCUSED_AS)
       end
 
-      def said(debt, entry, match)
+      private def said(debt, entry, match)
         @debug&.write("debt") do
           found = if match.nil?
             "left alone, since CrossLint doesn't check that policy: its plugin isn't listed or stopped at a fault, or it is off"
@@ -75,13 +73,13 @@ module CrossLint
         end
       end
 
-      def paid_off(debt, match)
+      private def paid_off(debt, match)
         line = match.entry.line #: Integer
         PaidOffEntry.new(plugin: match.plugin, policy: match.policy, artifact: match.entry.artifact, file: debt.file, line:,
           message: "the debt entry at #{debt.file}:#{line} is paid off, since no violation matches it; crosslint debt update removes it")
       end
 
-      def notices(debt, checked)
+      private def notices(debt, checked)
         checked.filter_map do |match|
           warning = match.coarse
           line = match.entry.line #: Integer
@@ -89,7 +87,7 @@ module CrossLint
         end
       end
 
-      def update(input, settings, matching, dry_run:)
+      private def update(input, settings, matching, dry_run:)
         update = Update.new(matching)
         file = matching.debt.file
         return update.lines.map { |line| "would #{line}" } + ["would write #{file}: #{update.counts}"] if dry_run
@@ -98,7 +96,7 @@ module CrossLint
         ["wrote #{file}: #{update.counts}"]
       end
 
-      def report_entries(input, settings, debt, checked)
+      private def report_entries(input, settings, debt, checked)
         report = settings.report
         policy = input.project.configuration.policy_setting(input.plugin.name, POLICY)
         return [] if report.nil? || policy&.off?

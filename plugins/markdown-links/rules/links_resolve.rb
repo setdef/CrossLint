@@ -33,9 +33,7 @@ class LinksResolve < CrossLint::Rule
     end
   end
 
-  private
-
-  def problem(from, written)
+  private def problem(from, written)
     return if written.match?(ABSOLUTE)
 
     path, _, anchor = written.partition("#")
@@ -52,7 +50,7 @@ class LinksResolve < CrossLint::Rule
 
   # The path from the project's root, without . and .., or nil when ..
   # leaves the project.
-  def resolve(from, path)
+  private def resolve(from, path)
     parts = path.start_with?("/") ? [] : from.split("/")[0...-1]
     path.split("/").each do |part|
       next if ["", "."].include?(part)
@@ -63,9 +61,9 @@ class LinksResolve < CrossLint::Rule
     parts.join("/")
   end
 
-  def decode(text) = text.b.gsub(/%(\h\h)/n) { Regexp.last_match(1).hex.chr }.force_encoding(Encoding::UTF_8)
+  private def decode(text) = text.b.gsub(/%(\h\h)/n) { Regexp.last_match(1).hex.chr }.force_encoding(Encoding::UTF_8)
 
-  def anchors(path) = @anchors[path] ||= Document.new(read(path)).anchors
+  private def anchors(path) = @anchors[path] ||= Document.new(read(path)).anchors
 
   # A Markdown file's links and anchors, read with Ruby's standard library
   # alone, since a plugin can load no gem CrossLint wasn't built with. It
@@ -131,19 +129,17 @@ class LinksResolve < CrossLint::Rule
       end
     end
 
-    private
+    private def mask(text, pattern) = text.gsub(pattern) { fill(it) }
 
-    def mask(text, pattern) = text.gsub(pattern) { fill(it) }
+    private def fill(text) = text.gsub(/[^\n]/, FILL)
 
-    def fill(text) = text.gsub(/[^\n]/, FILL)
+    private def line(text, offset) = text[0...offset].count("\n") + 1
 
-    def line(text, offset) = text[0...offset].count("\n") + 1
-
-    def restore(text) = text.gsub(/[\u{F0021}-\u{F007E}]/) { (it.ord - ESCAPED).chr }
+    private def restore(text) = text.gsub(/[\u{F0021}-\u{F007E}]/) { (it.ord - ESCAPED).chr }
 
     # The lines, with each line of fenced code empty. A fence that is
     # never closed runs to the end, as CommonMark has it.
-    def unfenced(lines)
+    private def unfenced(lines)
       fence = nil
       lines.map do |line|
         opening = line[FENCE, 1]
@@ -158,7 +154,7 @@ class LinksResolve < CrossLint::Rule
       end
     end
 
-    def headings
+    private def headings
       lines = @text.split("\n", -1)
       lines.each_with_index.filter_map do |line, index|
         next line[ATX, 1].to_s if line.match?(ATX)
@@ -172,7 +168,7 @@ class LinksResolve < CrossLint::Rule
     # case, with each space a -, and with nothing but letters, marks,
     # digits, _, and - kept; a later heading with the same anchor gets -1,
     # -2, and so on.
-    def slug(heading, seen)
+    private def slug(heading, seen)
       text = restore(heading.gsub(/!\[[^\]]*\]\([^)]*\)/, "").gsub(/\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/, '\1').gsub(%r{</?[A-Za-z][^<>]*>}, ""))
       text = text.gsub(/[`*~]/, "").gsub(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/, "")
       base = text.downcase.gsub(/[^\p{L}\p{M}\p{N}\p{Pc} -]/, "").tr(" ", "-")

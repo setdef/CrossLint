@@ -55,22 +55,20 @@ module CrossLint
         "#{root} isn't in a Git working tree, and CrossLint lists a project's files with Git; run git init in the project's root"
       end
 
-      private
+      private def environment = GitEnvironment.cleared
 
-      def environment = GitEnvironment.cleared
-
-      def inside?(root, real) = real.start_with?(File.join(root, ""))
+      private def inside?(root, real) = real.start_with?(File.join(root, ""))
 
       # A folder Git refuses for another reason, such as safe.directory, is
       # a working tree, so Git's own message says why.
-      def refusal(env, root, error)
+      private def refusal(env, root, error)
         inside, = Open3.capture3(env, @git, "-C", root, "rev-parse", "--is-inside-work-tree")
         return GitProjectFiles.outside(root) unless inside.chomp == "true"
 
         "CrossLint lists a project's files with Git, and Git refused #{root}: #{error.chomp}"
       end
 
-      def entries(folder)
+      private def entries(folder)
         @entries[folder] ||= begin
           Dir.children(folder)
         rescue SystemCallError

@@ -35,9 +35,7 @@ class MemoryPluginManifestsTest < Minitest::Test
     assert_equal "plugin.kdl", CrossLint::Adapters::MemoryPluginManifests.new.file
   end
 
-  private
-
-  def example_manifest(folder)
+  private def example_manifest(folder)
     pieces = [
       PieceDeclaration.new(name: "signature", pattern: PathPattern.new(source: "sig/{path}.rbs"), place: Place.new(file: "plugin.kdl", line: 3)),
       PieceDeclaration.new(name: "test", pattern: PathPattern.new(source: "test/{path}_test.rb"), place: Place.new(file: "plugin.kdl", line: 4)),
@@ -51,7 +49,7 @@ class MemoryPluginManifestsTest < Minitest::Test
       commands: [CommandDeclaration.new(name: "update", help: "Rewrite the debt file to list the current violations", place: Place.new(file: "plugin.kdl", line: 39))], steps: [StepDeclaration.new(name: "track-debt", place: Place.new(file: "plugin.kdl", line: 40))])
   end
 
-  def example_policies
+  private def example_policies
     applies = AppliesTo.new(artifact: "ruby-file", place: Place.new(file: "plugin.kdl", line: 8))
     signature = Condition::PieceExists.new(piece: "signature", place: Place.new(file: "plugin.kdl", line: 20))
     test = Condition::PieceExists.new(piece: "test", place: Place.new(file: "plugin.kdl", line: 20))

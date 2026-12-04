@@ -327,13 +327,11 @@ class HelpTest < Minitest::Test
     end
   end
 
-  private
-
   # +text+ with every run of spaces and line breaks as one space, so that
   # wrapping doesn't matter.
-  def squeeze(text) = text.gsub(/\s+/, " ")
+  private def squeeze(text) = text.gsub(/\s+/, " ")
 
-  def plugins(commands: nil, notes: [])
+  private def plugins(commands: nil, notes: [])
     core = CrossLint::Core
     update = core::CommandDeclaration.new(name: "update", help: "Rewrite the debt file", place: core::Place.new(file: "plugin.kdl", line: 1))
     prune = core::CommandDeclaration.new(name: "drop-paid-off-entries", help: "Drop each entry no violation matches", place: core::Place.new(file: "plugin.kdl", line: 2))

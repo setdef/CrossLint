@@ -104,9 +104,7 @@ module Origin
       out
     end
 
-    private
-
-    def build
+    private def build
       folder = File.join(Dir.mktmpdir("crosslint-origin"), "signatures")
       Minitest.after_run { FileUtils.rm_rf(File.dirname(folder)) }
       FileUtils.mkdir_p(folder)
@@ -813,37 +811,35 @@ class GitSharedPluginsTest < Minitest::Test
     ENV.delete("Git_Index_File")
   end
 
-  private
-
   # The folder the cache keeps the fetch of `ref` of `url` in, worked out
   # here, so that a test that writes there writes in the test's base even
   # when the code is wrong.
-  def entry_for(url, ref) = File.join(@base, "cache", "plugins", Digest::SHA256.hexdigest("#{url}\0#{ref}")[0, 32])
+  private def entry_for(url, ref) = File.join(@base, "cache", "plugins", Digest::SHA256.hexdigest("#{url}\0#{ref}")[0, 32])
 
   # A port that keeps its cache in the test's base, accepts file URLs, and
   # writes to the test's `said`. A String as the first argument names
   # another cache, beside the first.
-  def port(name = nil, **options)
+  private def port(name = nil, **options)
     options = { cache: File.join(@base, name || "cache"), schemes: ["https://", "file://"], err: @err }.merge(options)
     Adapters::GitSharedPlugins.new(**options)
   end
 
-  def git(folder, *) = Origin.git(folder, *)
+  private def git(folder, *) = Origin.git(folder, *)
 
-  def commit(message)
+  private def commit(message)
     git(@origin, "add", "-A")
     git(@origin, "commit", "-q", "-m", message)
   end
 
   # A fake git: a program and its file, as GitSharedPlugins runs it. Ruby
   # reads no RUBYOPT, so that Bundler doesn't slow every run.
-  def fake(name, script)
+  private def fake(name, script)
     [RbConfig.ruby, "--disable=rubyopt", write(File.join(@base, "fakes"), name, script)]
   end
 
   # The arguments of each run the fake git logged, after the ones that
   # limit the protocols, which every run must have first.
-  def logged_arguments
+  private def logged_arguments
     logged.map do |entry|
       argv = entry.fetch("argv")
       assert_equal PROTOCOLS, argv.first(PROTOCOLS.size)
@@ -852,12 +848,12 @@ class GitSharedPluginsTest < Minitest::Test
   end
 
   # What the fake git logged, one JSON object a line.
-  def logged
+  private def logged
     File.read(File.join(@base, "fakes", "log.jsonl")).lines.map { |line| JSON.parse(line) }
   end
 
   # A standard error that writes what it is told to the fake git's log.
-  def logging
+  private def logging
     log = File.join(@base, "fakes", "log.jsonl")
     FileUtils.mkdir_p(File.dirname(log))
     StringIO.new.tap { |err| err.define_singleton_method(:puts) { |line| File.write(log, "#{JSON.generate({ 'said' => line })}\n", mode: "a") } }
@@ -866,7 +862,7 @@ class GitSharedPluginsTest < Minitest::Test
   # A tree class that holds nothing: it pushes the pipes and waiter of each
   # process it starts to `started`, runs the block, if there is one, with
   # the pid, and raises that it couldn't hold the process.
-  def unholding_tree(started, joined = [], &before)
+  private def unholding_tree(started, joined = [], &before)
     before ||= -> (_pid) {}
     Class.new(Adapters::ProcessHelpers::TREE) do
       define_singleton_method(:popen3) do |*arguments|
@@ -888,7 +884,7 @@ class GitSharedPluginsTest < Minitest::Test
   # A tree class that gives GitCommand a ScriptedPipe for each of git's
   # output pipes, with the steps for standard output and then standard
   # error, and keeps them in `pipes`.
-  def scripting_tree(pipes, out, err)
+  private def scripting_tree(pipes, out, err)
     Class.new(Adapters::ProcessHelpers::TREE) do
       define_singleton_method(:popen3) do |*arguments|
         stdin, stdout, stderr, wait = super(*arguments, &nil)
@@ -900,7 +896,7 @@ class GitSharedPluginsTest < Minitest::Test
 
   # Runs the block as it would run on Windows, or on another system, so
   # that a default that reads which system this is can be seen to read it.
-  def as_windows(windows)
+  private def as_windows(windows)
     processes = Adapters::ProcessHelpers
     actual = processes::WINDOWS
     processes.__send__(:remove_const, :WINDOWS)
@@ -913,21 +909,21 @@ class GitSharedPluginsTest < Minitest::Test
 
   # Denies each File.rename in this thread while the block runs, as Windows
   # does for a folder another program has open.
-  def denying_renames
+  private def denying_renames
     Thread.current[:crosslint_shared_rename_denied] = true
     yield
   ensure
     Thread.current[:crosslint_shared_rename_denied] = nil
   end
 
-  def process_exists?(pid)
+  private def process_exists?(pid)
     Process.kill(0, pid)
     true
   rescue Errno::ESRCH
     false
   end
 
-  def assert_gone(pid)
+  private def assert_gone(pid)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
     alive = true
     while alive && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline

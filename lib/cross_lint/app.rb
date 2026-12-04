@@ -77,15 +77,13 @@ module CrossLint
       json ? Adapters::JSONReport.new(out:, err:, crosslint: @version, debug:) : Adapters::TextReport.new(out:, err:, color:, debug:)
     end
 
-    private
-
-    def loader
+    private def loader
       Core::LoadProject.new(configuration: @configuration, manifests: @manifests, crosslint_ruby: @crosslint_ruby, shared_plugins: @shared_plugins, helpers: @helpers,
         crosslint: @crosslint,
         built_in: @built_in, steps: @steps, reserved: @reserved, reserved_flags: @reserved_flags, debug: @debug)
     end
 
-    def built_in_plugins(folder, names)
+    private def built_in_plugins(folder, names)
       Dir.glob("*/#{@manifests.file}", base: folder).map { File.dirname(it) }.select { names.include?(it) }.to_h { [it, File.join(folder, it)] }
     end
   end

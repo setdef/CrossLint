@@ -88,23 +88,21 @@ module CrossLint
         raise Core::Mistake.new("couldn't be replaced, since permission was denied; close any program that has it open, and run again", place: Core::Place.new(file: FILE))
       end
 
-      private
-
       # The path of the configuration of `root`, which has one.
-      def existing(root)
+      private def existing(root)
         path = File.join(root, FILE)
         raise Core::Mistake.new("doesn't exist", place: Core::Place.new(file: FILE)) unless File.file?(path)
 
         path
       end
 
-      def folder!(root)
+      private def folder!(root)
         raise Core::Mistake, "no folder #{root}" unless File.directory?(root)
       end
 
       # The configuration as KDL: its plugins with their settings, then its
       # policy lines, then its modes, a blank line between the kinds.
-      def render(configuration)
+      private def render(configuration)
         plugins = configuration.plugins.map do |listed|
           properties = { "ref" => listed.ref, "path" => listed.path }.compact
           node("plugin", [listed.name], properties, listed.settings, 0)
@@ -121,7 +119,7 @@ module CrossLint
         [plugins, policies, modes].reject(&:empty?).map(&:join).join("\n")
       end
 
-      def node(name, arguments, properties, children, depth)
+      private def node(name, arguments, properties, children, depth)
         indent = "  " * depth
         head = [name, *arguments.map { |each| value(each) }, *properties.map { |key, each| "#{key}=#{value(each)}" }].join(" ")
         return "#{indent}#{head}\n" if children.empty?
@@ -130,7 +128,7 @@ module CrossLint
         "#{indent}#{head} {\n#{inside.join}#{indent}}\n"
       end
 
-      def value(each)
+      private def value(each)
         case each
         when String then %("#{each.gsub(ESCAPED) { |char| ESCAPES.fetch(char) { format('\\u{%x}', char.ord) } }}")
         when true then "#true"
@@ -141,11 +139,11 @@ module CrossLint
       end
 
       # What a plugin node is listed as: its name, and its path.
-      def identity(node) = [node.arguments.first, node.properties["path"]]
+      private def identity(node) = [node.arguments.first, node.properties["path"]]
 
       # Where the text of the ref of `node` is in `source`, how long it is,
       # and `ref` to put there. Only the text between the quotes changes.
-      def change(source, node, ref)
+      private def change(source, node, ref)
         word = node.properties["ref"]
         unless word.respond_to?(:column)
           raise Core::Mistake.new("plugin #{node.arguments.first.dump} has no ref= with a string to rewrite", place: node.place)
@@ -168,21 +166,21 @@ module CrossLint
         [start, word.size, ref]
       end
 
-      def nodes(document, name) = document.nodes.select { |node| node.name == name }
+      private def nodes(document, name) = document.nodes.select { |node| node.name == name }
 
-      def plugin(document, node)
+      private def plugin(document, node)
         name = document.string(node, "plugin NAME { ... }")
         document.properties(node, %w[ref path])
         Core::ListedPlugin.new(name:, ref: document.string_property(node, "ref"), path: document.string_property(node, "path"),
           settings: node.children.map { |child| setting(child) }, place: node.place)
       end
 
-      def setting(node)
+      private def setting(node)
         Core::Setting.new(name: node.name, arguments: node.arguments, properties: node.properties,
           children: node.children.map { |child| setting(child) }, place: node.place)
       end
 
-      def policy(document, node)
+      private def policy(document, node)
         name = document.string(node, "policy PLUGIN/POLICY enabled=#false")
         document.properties(node, %w[enabled severity])
         document.children(node, [])
@@ -196,7 +194,7 @@ module CrossLint
           place: node.place)
       end
 
-      def mode(document, name, choices)
+      private def mode(document, name, choices)
         found = nodes(document, name)
         again = found.at(1)
         raise document.mistake("#{name} is set twice; the first is on line #{found.fetch(0).place.line}", again) if again

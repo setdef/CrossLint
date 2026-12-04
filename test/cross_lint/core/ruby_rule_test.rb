@@ -453,8 +453,6 @@ Violation.new(plugin: "tests", policy: "names-match", artifact: "lib/b.rb", role
     assert_equal %w[SignatureNamesClass NamesClass X Html5Check AB], %w[signature-names-class names_class x html5-check a--b].map { RubyRule.class_name(it) }
   end
 
-  private
-
   # A check of a project at ROOT whose plugin "tests" runs the Ruby rule
   # `name` from rules/NAME_WITH_UNDERSCORES.rb on each lib/{path}.rb, with
   # the code in `code` by file name under rules/, as source or a proc.
@@ -462,7 +460,7 @@ Violation.new(plugin: "tests", policy: "names-match", artifact: "lib/b.rb", role
   # signature, or, when `others` is Ruby source, runs it as a rule
   # "names-class" of its own. The plugin "tests" declares a helper of
   # each name in `helpers`, which answers with its proc, run on "node".
-  def check(files:, code: { "names_class.rb" => NAMES_CLASS }, name: "names-class", severity: nil, override: nil, enabled: nil, policies: 1,
+  private def check(files:, code: { "names_class.rb" => NAMES_CLASS }, name: "names-class", severity: nil, override: nil, enabled: nil, policies: 1,
     others: false, artifact: ruby_file, helpers: {}, running: CrossLint::Adapters::MemoryHelpers.new(helpers.transform_keys { |helper| "tests/#{helper}" }, commands: ["node"]),
     **
   )
@@ -493,12 +491,12 @@ Violation.new(plugin: "tests", policy: "names-match", artifact: "lib/b.rb", role
       .call(Project.new(root: ROOT, configuration:, plugins:), **)
   end
 
-  def ruby_file
+  private def ruby_file
     ArtifactDeclaration.new(name: "ruby-file", primary: PathPattern.new(source: "lib/{path}.rb"), place: Place.new(file: ".config/tests/plugin.kdl", line: 1),
       pieces: [PieceDeclaration.new(name: "signature", pattern: PathPattern.new(source: "sig/{path}.rbs"), place: Place.new(file: ".config/tests/plugin.kdl", line: 2))])
   end
 
-  def plugin(name, manifest)
+  private def plugin(name, manifest)
     Plugin.new(name:, folder: "#{ROOT}/.config/#{name}", listing: ListedPlugin.new(name: "./.config/#{name}", ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)), manifest:)
   end
 end

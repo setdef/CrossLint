@@ -108,13 +108,11 @@ class HelperEnvironmentTest < Minitest::Test
     assert_nil CrossLint::Adapters::HelperEnvironment.app_folder
   end
 
-  private
+  private def environment(env, **) = CrossLint::Adapters::HelperEnvironment.new(env, **)
 
-  def environment(env, **) = CrossLint::Adapters::HelperEnvironment.new(env, **)
+  private def path(*folders) = folders.map { |folder| folder.empty? ? folder : File.expand_path(folder) }.join(File::PATH_SEPARATOR)
 
-  def path(*folders) = folders.map { |folder| folder.empty? ? folder : File.expand_path(folder) }.join(File::PATH_SEPARATOR)
-
-  def with_bindir(folder)
+  private def with_bindir(folder)
     original = RbConfig::CONFIG["bindir"]
     RbConfig::CONFIG["bindir"] = folder
     yield

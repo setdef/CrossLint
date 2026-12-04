@@ -471,18 +471,16 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     assert_equal [FILE, 2], [mistake.file, mistake.line]
   end
 
-  private
-
   # `text` as a configuration, after its plugins' refs are set.
-  def set_refs(text, refs)
+  private def set_refs(text, refs)
     write(@base, "project/#{FILE}", text)
     set_refs_in("project", refs)
     File.binread(File.join(@base, "project", FILE)).force_encoding(Encoding::UTF_8)
   end
 
-  def set_refs_in(project, refs) = CrossLint::Adapters::KDLConfiguration.new.set_refs(File.join(@base, project), refs)
+  private def set_refs_in(project, refs) = CrossLint::Adapters::KDLConfiguration.new.set_refs(File.join(@base, project), refs)
 
-  def assert_refuses_to_set(line, message, text)
+  private def assert_refuses_to_set(line, message, text)
     write(@base, "project/#{FILE}", text)
     mistake = assert_raises(Mistake) { set_refs_in("project", [URL, nil] => "v2") }
 
@@ -490,20 +488,20 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     assert_equal text, File.binread(File.join(@base, "project", FILE)), "the file changed"
   end
 
-  def read(text)
+  private def read(text)
     write(@base, "project/#{FILE}", text)
     CrossLint::Adapters::KDLConfiguration.new.read(File.join(@base, "project"))
   end
 
-  def assert_refuses(line, message, text)
+  private def assert_refuses(line, message, text)
     mistake = assert_raises(Mistake) { read(text) }
 
     assert_equal [FILE, line, message], [mistake.file, mistake.line, mistake.message]
   end
 
-  def setting(name, arguments, properties, line)
+  private def setting(name, arguments, properties, line)
     CrossLint::Core::Setting.new(name:, arguments:, properties:, children: [], place: CrossLint::Core::Place.new(file: FILE, line:))
   end
 
-  def policy(name, enabled, severity, line) = CrossLint::Core::PolicySetting.new(name:, enabled:, severity:, place: CrossLint::Core::Place.new(file: FILE, line:))
+  private def policy(name, enabled, severity, line) = CrossLint::Core::PolicySetting.new(name:, enabled:, severity:, place: CrossLint::Core::Place.new(file: FILE, line:))
 end

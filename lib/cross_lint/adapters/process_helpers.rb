@@ -57,9 +57,7 @@ module CrossLint
         nil
       end
 
-      private
-
-      def command(plugin, helper)
+      private def command(plugin, helper)
         program = find(helper.command) || raise(helper.missing_command(plugin))
         file = File.expand_path(helper.file, plugin.folder)
         raise Core::Mistake.new("no file #{helper.file.dump} in the plugin's folder", place: helper.place) unless File.file?(file)
@@ -141,12 +139,10 @@ module CrossLint
           @tree.kill
         end
 
-        private
-
         # The tree the helper is in. A helper that can't be put in one is
         # ended, since CrossLint couldn't end what it starts, and is a
         # fault.
-        def contain(stderr)
+        private def contain(stderr)
           @tree_class.new(@wait.pid)
         rescue Core::PluginError => error
           begin
@@ -159,7 +155,7 @@ module CrossLint
           raise Core::PluginError, "called helper #{@name}, which #{error}, so CrossLint ended it"
         end
 
-        def exchange(input)
+        private def exchange(input)
           # The write too, since a helper that reads nothing fills the pipe.
           Timeout.timeout(@time_limit) do
             @stdin.write("#{JSON.generate(input)}\n")
@@ -171,7 +167,7 @@ module CrossLint
           fail!("didn't answer within #{@time_limit} seconds, so CrossLint ended it and everything it started")
         end
 
-        def parse(line)
+        private def parse(line)
           JSON.parse(line)
         rescue JSON::ParserError
           fail!("answered with a line that isn't JSON: #{format('%.80s', line.chomp).dump}")
@@ -180,7 +176,7 @@ module CrossLint
         # Ends what the helper left running, and the helper itself if it
         # is still running, and returns how it ended and what it wrote to
         # standard error.
-        def finish
+        private def finish
           @tree.kill
           status = @wait.value
           # A process that left the tree keeps standard error open, so the
@@ -191,12 +187,12 @@ module CrossLint
 
         # A helper's output closes before it has exited, so ending its tree
         # at once would give the status that ending it gives, not its own.
-        def fail_after_exit
+        private def fail_after_exit
           @wait.join(@stop_limit)
           fail!
         end
 
-        def fail!(what = nil)
+        private def fail!(what = nil)
           status, written = finish
           # A status on exit, or a signal on macOS and Linux.
           ending = [status.exitstatus && "status #{status.exitstatus}", status.termsig && "signal #{status.termsig}"].join

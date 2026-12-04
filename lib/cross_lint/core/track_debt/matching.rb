@@ -54,14 +54,12 @@ module CrossLint
           @input.violations.select { |violation| identities.include?(Identity.of(violation)) }
         end
 
-        private
-
         # An entry with no detail matches every detail of a violation a
         # built-in rule reported, which gave none before it did, unless an
         # entry has its detail, as the identities in `named` do; one
         # ng-nudge wrote, with a policy's name alone, matches every detail
         # of any violation.
-        def match(entry, named)
+        private def match(entry, named)
           plugin, policy = resolve(entry)
           return unless plugin && policy
 
@@ -74,7 +72,7 @@ module CrossLint
           Match.new(entry:, plugin:, policy:, identities: matched)
         end
 
-        def resolve(entry)
+        private def resolve(entry)
           project = @input.project
           rule = entry.rule
           name, slash, policy = rule.partition("/")

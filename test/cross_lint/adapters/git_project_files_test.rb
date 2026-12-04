@@ -242,9 +242,7 @@ class GitProjectFilesTest < Minitest::Test
     refute port.exist?(project_root, "lib/a.rb/b.rb")
   end
 
-  private
-
-  def git(*arguments)
+  private def git(*arguments)
     FileUtils.mkdir_p(project_root)
     out, err, status = Open3.capture3("git", *arguments, chdir: project_root)
     assert_predicate status, :success?, err unless arguments.include?("merge")
@@ -252,7 +250,7 @@ class GitProjectFilesTest < Minitest::Test
   end
 
   # Ruby warns at every change of Encoding.default_external.
-  def quietly
+  private def quietly
     verbose = $VERBOSE
     $VERBOSE = nil
     yield
@@ -260,7 +258,7 @@ class GitProjectFilesTest < Minitest::Test
     $VERBOSE = verbose
   end
 
-  def commit(message)
+  private def commit(message)
     git("add", "-A")
     git("-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", message)
   end

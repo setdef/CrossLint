@@ -54,26 +54,24 @@ module CrossLint
 
     def known_flags = base_flags + declared_flags + [HELP, VERSION]
 
-    private
-
     # Whether --help or -h is a flag of the line, not an argument after --.
-    def helping?(argv) = argv.take_while { |word| word != "--" }.any? { |word| ["--help", "-h"].include?(word) }
+    private def helping?(argv) = argv.take_while { |word| word != "--" }.any? { |word| ["--help", "-h"].include?(word) }
 
     # The flags the spec gives where the reading is, without those of a
     # plugin's command, which the project says.
-    def base_flags
+    private def base_flags
       command = @command
       command ? command.flags + @spec.global_flags : @spec.flags
     end
 
     # The flag a block finds, among the spec's flags first, so the project
     # is read for a plugin's flags only when a flag isn't one of them.
-    def find_flag(&matches) = (base_flags + [HELP, VERSION]).find(&matches) || declared_flags.find(&matches)
+    private def find_flag(&matches) = (base_flags + [HELP, VERSION]).find(&matches) || declared_flags.find(&matches)
 
     # The flags that the plugin's command, named by the first two words,
     # declares, once both are read, which the project's plugins say. Only the
     # first reading asks, since the one for --project has no plugin_flags.
-    def declared_flags
+    private def declared_flags
       asking = @plugin_flags
       return [] unless asking && @command.nil? && @words.size >= 2
 
@@ -87,9 +85,9 @@ module CrossLint
     # The project given with --project, which can come after the flag that
     # needs it, so the line is read once more, skipping every flag the spec
     # doesn't give.
-    def project = self.class.new(@spec, @argv, probing: true).value("project")
+    private def project = self.class.new(@spec, @argv, probing: true).value("project")
 
-    def read(words)
+    private def read(words)
       until words.empty? || @action
         word = words.shift
         if word == "--"
@@ -104,7 +102,7 @@ module CrossLint
       end
     end
 
-    def read_long(word, words)
+    private def read_long(word, words)
       name, value = word.delete_prefix("--").split("=", 2)
       flag = find_flag { |known| known.long == name }
       return unless flag || !(@probing || @helping)
@@ -114,7 +112,7 @@ module CrossLint
       set(flag, value)
     end
 
-    def read_short(letters, words)
+    private def read_short(letters, words)
       until letters.empty? || @action
         letter = letters[0]
         letters = letters[1..]
@@ -128,7 +126,7 @@ module CrossLint
       end
     end
 
-    def set(flag, value)
+    private def set(flag, value)
       return @action = :help if flag == HELP
       return @action = :version if flag == VERSION
 
@@ -143,7 +141,7 @@ module CrossLint
       raise unless @helping
     end
 
-    def flag_value(flag, value)
+    private def flag_value(flag, value)
       raise Error, "--#{flag.long} takes a value, as in #{flag.usage}" unless value
       choices = flag.choices
       return value if choices.nil? || choices.include?(value)
@@ -154,7 +152,7 @@ module CrossLint
     # A word that is none of CrossLint's commands may be a plugin's name, or
     # its command's, which the plugins the project lists say, so it is kept
     # for the caller, with the words after it.
-    def read_argument(word)
+    private def read_argument(word)
       return read_topic(word) if @command&.name == "help"
       return @words << word if @command.nil? && (@words.any? || spec_command(word).nil?)
       raise Error, "#{scope} takes no arguments; remove #{shown(word)}" if @command
@@ -162,7 +160,7 @@ module CrossLint
       @command = spec_command(word)
     end
 
-    def read_topic(word)
+    private def read_topic(word)
       raise Error, "#{scope} takes one command at most; remove #{shown(word)}" if @topic
       return @words << word if @words.any?
 
@@ -172,25 +170,25 @@ module CrossLint
       @words << word unless @topic
     end
 
-    def spec_command(word) = @spec.commands.find { |command| command.name == word }
+    private def spec_command(word) = @spec.commands.find { |command| command.name == word }
 
-    def unknown_flag(name, names) = suggest("#{scope} has no flag #{shown(name)}", name, names, scope)
+    private def unknown_flag(name, names) = suggest("#{scope} has no flag #{shown(name)}", name, names, scope)
 
-    def suggest(message, typed, names, where)
+    private def suggest(message, typed, names, where)
       guess = DidYouMean::SpellChecker.new(dictionary: names).correct(typed).first
       return "#{message}; did you mean #{guess}?" if guess
 
       "#{message}; #{where} --help lists them"
     end
 
-    def scope
+    private def scope
       command = @command
       (command ? [@spec.bin, command.name] : [@spec.bin, *@words]).join(" ")
     end
 
-    def shown(word) = self.class.shown(word)
+    private def shown(word) = self.class.shown(word)
 
-    def list(words)
+    private def list(words)
       return words.join(" or ") if words.size < 3
 
       "#{words.take(words.size - 1).join(', ')}, or #{words.last}"

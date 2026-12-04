@@ -508,15 +508,13 @@ class NgNudgeMoveTest < Minitest::Test
     assert_equal seen.first, seen.last
   end
 
-  private
-
   # A project, with ng-nudge's rc.json for `json`, a debt file with a
   # comment for each of `comments`, and the ports that hold them.
   World = Struct.new(:configuration, :ng_nudge, :debt_files, :javascript, :project_files) do
     def move(debug: nil, **) = Core::NgNudge::Move.new(configuration:, ng_nudge:, debt_files:, javascript:, project_files:, debug:).call(APP, **)
   end
 
-  def world(json, comments: %w[legacy], debt: true, rc: true, existing: false, own_debt: false, files: {}, expressions: nil, debt_file: nil, globs: nil, project: [])
+  private def world(json, comments: %w[legacy], debt: true, rc: true, existing: false, own_debt: false, files: {}, expressions: nil, debt_file: nil, globs: nil, project: [])
     files = files.merge(RC => JSON.generate(json)) if rc
     configuration = Memory::MemoryConfiguration.new
     held = {} #: Hash[String, Core::DebtFile | Core::Mistake]
@@ -536,7 +534,7 @@ class NgNudgeMoveTest < Minitest::Test
   end
 
   # Nothing written, and nothing moved.
-  def assert_unchanged(world, own_debt: false, debt: true)
+  private def assert_unchanged(world, own_debt: false, debt: true)
     refute world.configuration.exist?(APP)
     assert_equal debt, world.debt_files.exist?(APP, NG_DEBT)
     assert_equal own_debt, world.debt_files.exist?(APP, DEBT)

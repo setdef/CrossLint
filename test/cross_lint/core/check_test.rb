@@ -773,16 +773,14 @@ Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
     assert_equal [kept], result.findings
   end
 
-  private
-
-  def check(project, files:, ignored: [], steps: {}, ruby: {}, contents: {}, debug: nil, **)
+  private def check(project, files:, ignored: [], steps: {}, ruby: {}, contents: {}, debug: nil, **)
     port = CrossLint::Adapters::MemoryProjectFiles.new({ ROOT => files + contents.keys }, ignored: { ROOT => ignored }, contents: { ROOT => contents })
     Check.new(project_files: port, crosslint_ruby: CrossLint::Adapters::MemoryCrossLintRuby.new(ruby), helpers: CrossLint::Adapters::MemoryHelpers.new, steps:,
       debug:).call(project, **)
   end
 
   # What the check says under --debug, by topic.
-  def debugged(project, **)
+  private def debugged(project, **)
     debug = CrossLint::Adapters::MemoryDebugOutput.new
     check(project, debug:, **)
     debug
@@ -790,7 +788,7 @@ Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
 
   # A check of one artifact, with a debt entry that names no detail, so that
   # it excuses every violation the policy reports on it.
-  def check_with_coarse_entry(rules)
+  private def check_with_coarse_entry(rules)
     files = CrossLint::Adapters::MemoryDebtFiles.new
     entry = DebtEntry.new(rule: "tests/has-test", artifact: "lib/a.rb", comment: "", detail: nil, line: 2, source: "src")
     files.write(ROOT, ".config/crosslint/debt.tsv", DebtFile.new(file: ".config/crosslint/debt.tsv", entries: [entry], header: nil))
@@ -799,40 +797,40 @@ Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
     check(project(tests, stepped), files: ["lib/a.rb"], steps: { "track-debt" => TrackDebt.new(debt_files: files) })
   end
 
-  def declaration(name, files, line: 1, **pieces)
+  private def declaration(name, files, line: 1, **pieces)
     ArtifactDeclaration.new(name:, primary: PathPattern.new(source: files), place: Place.new(file: ".config/tests/plugin.kdl", line:),
       pieces: pieces.map { |piece, pattern| PieceDeclaration.new(name: piece, pattern: PathPattern.new(source: pattern), place: Place.new(file: ".config/tests/plugin.kdl", line: line + 1)) })
   end
 
-  def rule(name = "piece-exists", piece: "test", severity: nil, line: 6)
+  private def rule(name = "piece-exists", piece: "test", severity: nil, line: 6)
     arguments = BuiltInRule.named(name) ? { "piece" => piece } : {}
     PolicyRule.new(name:, arguments:, severity:, place: Place.new(file: ".config/tests/plugin.kdl", line:))
   end
 
-  def policy(name, rules:, applies_to: "ruby-file", condition: nil)
+  private def policy(name, rules:, applies_to: "ruby-file", condition: nil)
     Policy.new(name:, applies_to: applies_to && AppliesTo.new(artifact: applies_to, place: Place.new(file: ".config/tests/plugin.kdl", line: 6)), condition:, rules:, place: Place.new(file: ".config/tests/plugin.kdl", line: 5))
   end
 
-  def plugin(name, artifacts:, policies:, ruby: [])
+  private def plugin(name, artifacts:, policies:, ruby: [])
     rules = ruby.map { |rule| RuleDeclaration.new(name: rule, ruby: "rules/#{rule}.rb", place: Place.new(file: ".config/tests/plugin.kdl", line: 3)) }
     manifest = Manifest.new(file: ".config/#{name}/plugin.kdl", artifacts:, policies:, rules:, helpers: [])
     Plugin.new(name:, folder: "#{ROOT}/.config/#{name}", listing: ListedPlugin.new(name: "./.config/#{name}", ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)),
       manifest:)
   end
 
-  def tests_plugin(rules: [rule], policies: nil, ruby: [])
+  private def tests_plugin(rules: [rule], policies: nil, ruby: [])
     plugin("tests", artifacts: [declaration("ruby-file", "lib/{path}.rb", "test" => "test/{path}_test.rb")],
       policies: policies || [policy("has-test", rules:)], ruby:)
   end
 
-  def mixed_plugin
+  private def mixed_plugin
     plugin("tests", artifacts: [declaration("ruby-file", "lib/{path}.rb", "test" => "test/{path}_test.rb", "signature" => "sig/{path}.rbs")],
       policies: [policy("has-test", rules: [rule]), policy("has-signature", rules: [rule(piece: "signature", severity: :warning)])])
   end
 
-  def setting(name, enabled: nil, severity: nil) = PolicySetting.new(name:, enabled:, severity:, place: Place.new(file: ".config/crosslint/config.kdl", line: 4))
+  private def setting(name, enabled: nil, severity: nil) = PolicySetting.new(name:, enabled:, severity:, place: Place.new(file: ".config/crosslint/config.kdl", line: 4))
 
-  def project(*plugins, policies: [], warnings: nil, verbosity: nil, unused: false)
+  private def project(*plugins, policies: [], warnings: nil, verbosity: nil, unused: false)
     if unused
       first = plugins.first
       rules = [RuleDeclaration.new(name: "unused", ruby: "unused.rb", place: Place.new(file: ".config/tests/plugin.kdl", line: 3))]

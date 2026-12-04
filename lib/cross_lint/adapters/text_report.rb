@@ -36,9 +36,7 @@ module CrossLint
         say(result.summary.line) if result.verbosity == :normal
       end
 
-      private
-
-      def write_faults(result)
+      private def write_faults(result)
         result.faults.each do |fault|
           fault.line.each_line { |line| say(line) }
           fault.trace.each { |line| say("  from #{line}") } if @debug
@@ -48,7 +46,7 @@ module CrossLint
         say("run it again with --debug to see where each fault was raised")
       end
 
-      def write_findings(result)
+      private def write_findings(result)
         result.findings.each do |finding|
           case finding
           when Core::Violation
@@ -63,9 +61,9 @@ module CrossLint
         end
       end
 
-      def where(path, line, name) = "#{path}#{":#{line}" if line}: #{"#{name}: " unless name == path}"
+      private def where(path, line, name) = "#{path}#{":#{line}" if line}: #{"#{name}: " unless name == path}"
 
-      def say(line) = @err.puts("#{PREFIX}#{line}")
+      private def say(line) = @err.puts("#{PREFIX}#{line}")
     end
   end
 end

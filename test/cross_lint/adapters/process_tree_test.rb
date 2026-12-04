@@ -77,7 +77,5 @@ class ProcessTreeTest < Minitest::Test
     Process.wait(pid) if pid
   end
 
-  private
-
-  def sleeper = write(@base, "sleeps.sh", "sleep 30\n")
+  private def sleeper = write(@base, "sleeps.sh", "sleep 30\n")
 end

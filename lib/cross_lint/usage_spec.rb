@@ -58,9 +58,7 @@ module CrossLint
 
     def global_flags = flags.select(&:global)
 
-    private
-
-    def read_top(node)
+    private def read_top(node)
       if TEXTS.include?(node.name)
         instance_variable_set(:"@#{node.name}", text(node))
       else
@@ -77,14 +75,14 @@ module CrossLint
 
     # CrossLint stops at an unknown flag, as "error" means, and can do
     # nothing else.
-    def read_unknown_flags(node)
+    private def read_unknown_flags(node)
       setting = text(node)
       raise Error, "unknown_flags is #{setting.dump}, and CrossLint only stops at an unknown flag" unless setting == "error"
     end
 
     FLAG_SETTINGS = %w[choices default long_help].freeze
 
-    def flag(node)
+    private def flag(node)
       words, = arguments(node, 1)
       properties = properties(node, %w[effect global help])
       short, long, value = self.class.flag_names(words)
@@ -103,7 +101,7 @@ module CrossLint
 
     COMMAND_CHILDREN = %w[long_help arg flag example].freeze
 
-    def command(node)
+    private def command(node)
       name, = arguments(node, 1)
       properties = properties(node, %w[effect help])
       node.each { |child| raise Error, unknown(child) unless COMMAND_CHILDREN.include?(child.name) }
@@ -113,7 +111,7 @@ module CrossLint
         examples: node.select { |child| child.name == "example" }.map { |child| example(child) })
     end
 
-    def argument(node)
+    private def argument(node)
       written, = arguments(node, 1)
       properties = properties(node, %w[help])
       no_children(node)
@@ -123,38 +121,38 @@ module CrossLint
       Argument.new(name:, help: help("arg", written, properties))
     end
 
-    def help(kind, name, properties)
+    private def help(kind, name, properties)
       properties.fetch("help") { raise Error, "#{kind} #{name.dump} has no help=, which the help shows" }
     end
 
-    def example(node)
+    private def example(node)
       code, = arguments(node, 1)
       properties = properties(node, %w[header help])
       no_children(node)
       Example.new(code:, header: properties["header"], help: properties["help"])
     end
 
-    def exit_code(node)
+    private def exit_code(node)
       code, meaning = only(node, 2)
       ExitCode.new(code:, meaning:)
     end
 
-    def text(node) = only(node, 1).first
+    private def text(node) = only(node, 1).first
 
-    def only(node, count = nil)
+    private def only(node, count = nil)
       properties(node, [])
       no_children(node)
       arguments(node, count)
     end
 
-    def arguments(node, count)
+    private def arguments(node, count)
       values = node.arguments.map(&:value)
       return values if count.nil? || values.size == count
 
       raise Error, "#{node.name} has #{values.size} arguments, and CrossLint reads #{count}"
     end
 
-    def properties(node, allowed)
+    private def properties(node, allowed)
       values = node.properties.transform_values(&:value)
       unknown = values.keys - allowed
       raise Error, "#{node.name} has #{unknown.first}=, which CrossLint doesn't read" unless unknown.empty?
@@ -162,11 +160,11 @@ module CrossLint
       values
     end
 
-    def no_children(node)
+    private def no_children(node)
       child = node.first
       raise Error, unknown(child) if child
     end
 
-    def unknown(node) = "#{node.name} is a node CrossLint doesn't read"
+    private def unknown(node) = "#{node.name} is a node CrossLint doesn't read"
   end
 end

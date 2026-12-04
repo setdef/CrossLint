@@ -111,15 +111,15 @@ module CrossLint
           @out
         end
 
-        private
-
-        def refuse(message) = raise(Unsupported, message)
+        private def refuse(message) = raise(Unsupported, message)
 
         # The source from the character at `from` on, which is never past
         # its end.
-        def rest(from) = @source[from..] #: String
+        private def rest(from)
+          @source[from..] #: String
+        end
 
-        def step
+        private def step
           char = @source[@at] #: String
           @at += 1
           case char
@@ -136,7 +136,7 @@ module CrossLint
           end
         end
 
-        def atom(text)
+        private def atom(text)
           @quantified = false
           @out << text
         end
@@ -144,7 +144,7 @@ module CrossLint
         # A quantifier, and the ? after it that makes it lazy. Another one
         # after that is a possessive quantifier in Ruby, and an error in
         # JavaScript.
-        def quantifier(text)
+        private def quantifier(text)
           refuse("has a quantifier after a quantifier, which JavaScript refuses and Ruby reads as a possessive or nested one") if @quantified
           @out << text
           @quantified = true
@@ -156,14 +156,14 @@ module CrossLint
 
         # {n}, {n,}, and {n,m} are quantifiers. JavaScript reads any other {
         # as itself, and Ruby reads {,m} as a quantifier.
-        def braces
+        private def braces
           found = rest(@at - 1)[QUANTIFIER]
           refuse("has a { that isn't a quantifier such as {2} or {2,3}; write a { that stands for itself as \\{") unless found
           @at += found.size - 1
           quantifier(found)
         end
 
-        def open
+        private def open
           return capture([], "(") unless @source[@at] == "?"
 
           plain = LOOKAROUND.find { |kind| @source[@at, kind.size] == kind }
@@ -183,20 +183,20 @@ module CrossLint
         # A group that captures, which a backreference can name by its number
         # or its name, once it is closed. A name is kept in <>, so that no
         # number is one.
-        def capture(names, text)
+        private def capture(names, text)
           @groups += 1
           @open.push([@groups.to_s, *names.map { |name| "<#{name}>" }])
           atom(text)
         end
 
-        def close
+        private def close
           @closed.concat(@open.pop || refuse("has a ) that closes no group"))
           atom(")")
         end
 
-        def escape(inside:) = atom(escaped(inside:))
+        private def escape(inside:) = atom(escaped(inside:))
 
-        def escaped(inside:)
+        private def escaped(inside:)
           char = @source[@at] || refuse("ends with a \\ that escapes nothing")
           @at += 1
           case char
@@ -215,19 +215,19 @@ module CrossLint
 
         # \k<name> or \N, which JavaScript reads in a class as characters, not
         # as a reference.
-        def back_reference(char, inside)
+        private def back_reference(char, inside)
           refuse("has \\#{char} in a class, where JavaScript reads it as characters and a reference is meant outside one") if inside
           (char == "k") ? named_reference : reference
         end
 
-        def boundary(char, inside)
+        private def boundary(char, inside)
           refuse("has \\#{char} in a class, where JavaScript and Ruby read it differently") if inside
           (char == "b") ? BOUNDARY : NOT_BOUNDARY
         end
 
         # \xHH and \uHHHH are the character with that code. Ruby reads \xHH
         # above 7F as a byte, so both are written as \uHHHH.
-        def hex(size)
+        private def hex(size)
           digits = @source[@at, size] #: String
           refuse("has \\#{(size == 2) ? 'x' : 'u'} without #{size} hexadecimal digits after it") unless digits.match?(/\A\h{#{size}}\z/)
           @at += size
@@ -236,7 +236,7 @@ module CrossLint
 
         # \N, with every digit after the first, since JavaScript reads
         # \10 as group 10 when there is one.
-        def reference
+        private def reference
           digits = rest(@at - 1)[/\A[1-9]\d*/] #: String
           @at += digits.size - 1
           refuse("has a backreference by number in a pattern with named groups, which Ruby numbers differently") if @named
@@ -244,7 +244,7 @@ module CrossLint
           "\\k<#{digits}>"
         end
 
-        def named_reference
+        private def named_reference
           name = rest(@at)[/\A<([^>]*)>/, 1]
           refuse("has \\k that isn't followed by <name>") unless name
           refuse("has \\k<#{name}>, which names no group defined before it") unless @closed.include?("<#{name}>")
@@ -254,7 +254,7 @@ module CrossLint
 
         # A class. JavaScript and Ruby read [], [^], a [ inside one, and &&
         # in one differently.
-        def set
+        private def set
           @out << "["
           if @source[@at] == "^"
             @out << "^"
@@ -273,7 +273,7 @@ module CrossLint
           atom("]")
         end
 
-        def member(char)
+        private def member(char)
           return class_escape if char == "\\"
 
           refuse("has a [ inside a class, as in a POSIX class, which Ruby reads differently") if char == "["
@@ -283,7 +283,7 @@ module CrossLint
 
         # The member a backslash in a class starts: a set of characters, or
         # one.
-        def class_escape
+        private def class_escape
           start = @at - 1
           text = escaped(inside: true)
           letter = @source[start + 1] #: String
@@ -301,7 +301,7 @@ module CrossLint
 
         # The members with each a-b as one, where both ends are one
         # character. JavaScript reads the - in any other place as itself.
-        def ranged(members)
+        private def ranged(members)
           found = [] #: Array[Member]
           index = 0
           while index < members.size
@@ -325,7 +325,7 @@ module CrossLint
         # What goes between [ and ]: the members as they are, or, when two
         # of them hold the same code point, which Ruby warns of, the
         # code points they hold, each range written once.
-        def contents(members)
+        private def contents(members)
           merged = [] #: Array[Span]
           twice = false
           members.flat_map(&:spans).sort_by(&:first).each do |span|

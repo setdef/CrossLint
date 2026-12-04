@@ -97,20 +97,18 @@ module CrossLint
         listed.lines.map { |line| line.chomp.split("\t", 2).last.delete_prefix("refs/tags/") }
       end
 
-      private
-
-      def check(url)
+      private def check(url)
         raise Core::FetchError.scheme(url, @schemes) unless accepts?(url)
       end
 
-      def plugin_name(url)
+      private def plugin_name(url)
         Core::SharedPlugin.plugin_name(url) || raise(Core::FetchError, "can't name a plugin from #{url}, whose last path segment has other characters than " \
           "letters, digits, and . _ -")
       end
 
       # Where fetched plugins are kept, a folder for each URL and ref
       # holding the plugin's folder, which has the plugin's name.
-      def plugins
+      private def plugins
         File.join(@cache || self.class.cache_folder(@env, windows: @windows, home: @home), "plugins")
       rescue ArgumentError => error
         raise Core::FetchError, "CrossLint keeps what it fetches in a cache folder, and found no home folder for it (#{error.message}); " \
@@ -119,7 +117,7 @@ module CrossLint
 
       # Fetches into a folder of its own and renames it to `entry`, so that
       # a fetch that stops partway leaves no entry.
-      def download(url, ref, entry, name)
+      private def download(url, ref, entry, name)
         in_work do |work|
           files = File.join(work, "files")
           FileUtils.mkdir_p(File.join(files, name))
@@ -132,7 +130,7 @@ module CrossLint
       # Git run to start in. Git reads the local configuration of the
       # repository it starts in, and the folder CrossLint was started in is
       # the project's.
-      def in_work
+      private def in_work
         prune
         work = File.join(plugins, ".fetching-#{SecureRandom.hex}")
         begin
@@ -148,7 +146,7 @@ module CrossLint
       # Removes the folders of fetches that were killed. Another CrossLint may
       # remove one first, and one that can't be removed is left for the next
       # fetch; neither stops this one.
-      def prune
+      private def prune
         oldest = @clock.now - STALE
         Dir.glob(".fetching-*", base: plugins) do |name|
           folder = File.join(plugins, name)
@@ -160,13 +158,13 @@ module CrossLint
 
       # The rename fails when another CrossLint saved the same plugin first,
       # and its copy is as good as this one.
-      def save(files, entry)
+      private def save(files, entry)
         File.rename(files, entry)
       rescue SystemCallError
         raise unless File.directory?(entry)
       end
 
-      def limited
+      private def limited
         yield Process.clock_gettime(Process::CLOCK_MONOTONIC) + @time_limit
       rescue GitCommand::Late
         raise Core::FetchError, "took more than #{@time_limit} seconds, so CrossLint ended git and everything it started"
@@ -175,7 +173,7 @@ module CrossLint
       # The commit alone, with no history, in a work tree of its own and a
       # repository beside it that the caller deletes, so that the plugin's
       # folder holds no .git.
-      def clone(url, ref, work, name, deadline)
+      private def clone(url, ref, work, name, deadline)
         from = Core::SharedPlugin.sha?(ref) ? ref : tag(url, ref, work, deadline)
         place = ["--git-dir", File.join(work, "repository"), "--work-tree", File.join(work, "files", name), *SETTINGS]
         git!([*place, "init", "-q"], work, deadline)
@@ -185,7 +183,7 @@ module CrossLint
 
       # The ref to fetch for the tag `ref`. A ref that names a branch and
       # no tag is refused, since a branch moves.
-      def tag(url, ref, work, deadline)
+      private def tag(url, ref, work, deadline)
         listed = git!(["ls-remote", url, "refs/tags/#{ref}", "refs/heads/#{ref}"], work, deadline)
         return "refs/tags/#{ref}" if listed.match?(%r{\trefs/tags/#{Regexp.escape(ref)}$})
 
@@ -194,7 +192,7 @@ module CrossLint
 
       # What git writes to standard output, or Core::FetchError with what
       # it wrote to standard error when it fails.
-      def git!(arguments, folder, deadline, what = nil)
+      private def git!(arguments, folder, deadline, what = nil)
         output = @command.run([*PROTOCOLS, *arguments], folder, deadline)
         return output.out if output.success
 

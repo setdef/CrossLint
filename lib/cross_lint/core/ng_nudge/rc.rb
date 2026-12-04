@@ -78,9 +78,7 @@ module CrossLint
           end
         end
 
-        private
-
-        def convert(data)
+        private def convert(data)
           refuse_unknown(data, KEYS, "ng-nudge reads only these keys")
           @changes << "drop $schema, which CrossLint doesn't read" if data.key?("$schema")
           src_dir = attempt { location(data, "srcDir", "src-dir", "src") } || "src"
@@ -95,24 +93,24 @@ module CrossLint
             changes: @changes, matching: report&.matching, src_dir:, roles: found_roles)
         end
 
-        def mistake(key, message) = Mistake.new("#{key}: #{message}", place: Place.new(file: @file))
+        private def mistake(key, message) = Mistake.new("#{key}: #{message}", place: Place.new(file: @file))
 
-        def refuse(key, message) = raise(mistake(key, message))
+        private def refuse(key, message) = raise(mistake(key, message))
 
         # Keeps a mistake to list with the others, and goes on.
-        def problem(key, message) = @problems << mistake(key, message)
+        private def problem(key, message) = @problems << mistake(key, message)
 
         # What the block gives, or nil after keeping the Mistake it
         # raised, so that every mistake in the file is found before the
         # conversion stops.
-        def attempt
+        private def attempt
           yield
         rescue Mistake => mistake
           @problems << mistake
           nil
         end
 
-        def parse
+        private def parse
           JSON.parse(@text)
         rescue JSON::ParserError => error
           raise Mistake.new("isn't valid JSON; fix it, as ng-nudge's schema says: #{error.message}", place: Place.new(file: @file))
@@ -120,34 +118,34 @@ module CrossLint
 
         # Keeps a mistake for each key of `given` that isn't one of
         # `known`, with the nearest spelling.
-        def refuse_unknown(given, known, why, within: nil)
+        private def refuse_unknown(given, known, why, within: nil)
           (given.keys - known).each do |key|
             problem([within, key].compact.join("."), "#{Spelling.unknown('key', key, known)}; #{why}, so remove it")
           end
         end
 
-        def object(value, key)
+        private def object(value, key)
           case value
           when Hash then value
           else refuse(key, "is #{JSON.generate(value)}, and it takes an object in braces")
           end
         end
 
-        def string(value, key, what)
+        private def string(value, key, what)
           case value
           when String then value
           else refuse(key, "is #{JSON.generate(value)}, and it takes #{what}")
           end
         end
 
-        def plugin(name, settings) = ListedPlugin.new(name:, ref: nil, settings:, place: PLACE)
+        private def plugin(name, settings) = ListedPlugin.new(name:, ref: nil, settings:, place: PLACE)
 
-        def setting(name, arguments, properties = {}, children = []) = Setting.new(name:, arguments:, properties:, children:, place: PLACE)
+        private def setting(name, arguments, properties = {}, children = []) = Setting.new(name:, arguments:, properties:, children:, place: PLACE)
 
         # srcDir or tsConfig: a path in the project, cleaned up, as src-dir
         # or tsconfig, and left out when it is the default. ng-nudge reads
         # an empty one as the default.
-        def location(data, key, name, default)
+        private def location(data, key, name, default)
           path = string(data.fetch(key, ""), key, "a path as a string, such as #{default.dump}")
           return default if path.empty?
 
@@ -162,11 +160,11 @@ module CrossLint
         end
 
         # The setting for a folder, or nil when it is the default.
-        def folder(name, location, default) = (setting(name, [location]) unless location == default)
+        private def folder(name, location, default) = (setting(name, [location]) unless location == default)
 
         # `path` with each ./, //, trailing /, and x/.. taken out, or nil
         # when a .. leaves the folder the path starts in.
-        def clean(path)
+        private def clean(path)
           kept = [] #: Array[String]
           inside = path.split("/").all? do |segment|
             case segment
@@ -178,12 +176,12 @@ module CrossLint
           kept.join("/") if inside
         end
 
-        def roles(data)
+        private def roles(data)
           given = attempt { object(data.fetch("artifacts", NONE), "artifacts") } || NONE
           given.filter_map { |name, entry| role(name, entry) }
         end
 
-        def role(name, entry)
+        private def role(name, entry)
           key = "artifacts.#{name}"
           given = attempt { object(entry, key) }
           return unless given
@@ -199,11 +197,11 @@ module CrossLint
         end
 
         # Each built-in role and each role the configuration adds or changes.
-        def found_roles
+        private def found_roles
           BUILT_IN.to_h { |role| [role, "**/*.#{role}.ts"] }.merge(@globs).map { |name, glob| Role.new(name:, glob:, files: Glob.convert(glob)) }
         end
 
-        def files(key, pattern)
+        private def files(key, pattern)
           converted = Glob.convert(pattern)
           @changes << "convert #{key} #{pattern.dump} to files #{converted.dump}" unless converted == pattern
           converted
@@ -211,7 +209,7 @@ module CrossLint
           refuse(key, "is #{pattern.dump}, which " + error.message)
         end
 
-        def expects(key, given)
+        private def expects(key, given)
           unless EXPECTS.include?(given)
             refuse(key, "is #{JSON.generate(given)}, and CrossLint's Angular plugin takes [] or [\"spec\"] only; in ng-nudge 0.3.0 any expects list turned the role's " \
               "checks off, so the setting never did what it says. Remove it, or write one of those")
@@ -221,7 +219,7 @@ module CrossLint
 
         # The policy lines of the rules, and the report-entries setting the
         # debt rule's withComment gives.
-        def rules(data)
+        private def rules(data)
           given = attempt { object(data.fetch("rules", NONE), "rules") } || NONE
           known = RULES + [DEBT_RULE]
           (given.keys - known).each { |unknown| problem("rules.#{unknown}", "#{Spelling.unknown('rule', unknown, known)}; ng-nudge has no other, so remove it") }
@@ -245,7 +243,7 @@ module CrossLint
 
         # The policy line for a rule's enabled and severity, or nil when it
         # changes nothing.
-        def policy(key, name, body)
+        private def policy(key, name, body)
           refuse_unknown(body, %w[enabled severity withComment], "ng-nudge reads only these", within: key)
           enabled = body.fetch("enabled", true)
           enabled_ok = [true, false].include?(enabled)
@@ -262,7 +260,7 @@ module CrossLint
         # ceiling on the severity of an entry that has a comment. Reporting
         # entries at all is the first thing it does, and a ceiling of
         # "error" changes no severity.
-        def report_entries(key, given)
+        private def report_entries(key, given)
           case given
           when true then report("warning")
           when false then report("error")
@@ -281,7 +279,7 @@ module CrossLint
           end
         end
 
-        def ceiling(key, given)
+        private def ceiling(key, given)
           return given if CEILINGS.include?(given)
 
           refuse(key, "is #{JSON.generate(given)}, and it takes \"none\", \"warning\", or \"error\"")
@@ -290,7 +288,7 @@ module CrossLint
         # The report-entries setting for a ceiling, with the translation of
         # the expression, which `key` names, as its matching= unless the
         # ceiling is "error", which any expression leaves as it is.
-        def report(ceiling, matching = nil)
+        private def report(ceiling, matching = nil)
           properties = {} #: Hash[String, String]
           properties["commented"] = ceiling unless ceiling == "error"
           properties["matching"] = matching.translated if matching
@@ -300,7 +298,7 @@ module CrossLint
         # The translation of the expression, which `key` names, or nil when
         # there is none, or the ceiling is "error", which any expression
         # leaves as it is.
-        def matching_of(ceiling, key, expression)
+        private def matching_of(ceiling, key, expression)
           return if expression.empty?
 
           if ceiling == "error"
@@ -310,7 +308,7 @@ module CrossLint
           translate(key, expression)
         end
 
-        def translate(key, expression)
+        private def translate(key, expression)
           translated = Expression.translate(expression)
           @changes << "convert #{key} #{expression.dump} to matching #{translated.dump}" unless translated == expression
           Matching.new(key:, source: expression, translated:)
@@ -318,7 +316,7 @@ module CrossLint
           refuse(key, "is #{expression.dump}, which #{error.message}; write it another way, or remove it")
         end
 
-        def options(data)
+        private def options(data)
           options = attempt { object(data.fetch("options", NONE), "options") } || NONE
           refuse_unknown(options, OPTIONS.keys, "ng-nudge reads only these", within: "options")
           options.slice(*OPTIONS.keys).each do |name, value|

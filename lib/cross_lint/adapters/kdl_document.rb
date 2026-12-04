@@ -30,9 +30,7 @@ module CrossLint
 
         WORDS = %i[IDENT STRING RAWSTRING].freeze
 
-        private
-
-        def next_token
+        private def next_token
           type, token = super
           return [type, token] unless WORDS.include?(type)
 
@@ -183,9 +181,7 @@ module CrossLint
         optional_child(node, name) || raise(mistake("#{node.name} #{node.arguments.first.dump} has no #{name}", node))
       end
 
-      private
-
-      def parse(source)
+      private def parse(source)
         Parser.new(parse_types: false).parse(source)
       rescue KDL::Error => error
         raise Core::Mistake.new("isn't valid KDL: #{error.message.sub(/ \(\d+:\d+\)\z/, '')}", place: Core::Place.new(file:, line: error.line))
@@ -194,7 +190,7 @@ module CrossLint
         raise Core::Mistake.new("isn't valid KDL: #{error.class}: #{error.message}", place: Core::Place.new(file:))
       end
 
-      def convert(node, top: true)
+      private def convert(node, top: true)
         place = Core::Place.new(file:, line: node.name.line)
         none = {} #: Hash[String, Array[String]]
         allowed = top ? @typed.fetch(node.name.to_s, none) : none
@@ -211,7 +207,7 @@ module CrossLint
           children: node.map { |child| convert(child, top: false) })
       end
 
-      def refuse(node, type, place)
+      private def refuse(node, type, place)
         raise Core::Mistake.new("#{node.name} has the type annotation (#{type}), which CrossLint doesn't read", place:)
       end
     end

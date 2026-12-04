@@ -279,11 +279,9 @@ class AngularPathsTest < Minitest::Test
     end
   end
 
-  private
+  private def check(settings = nil, debt: false, lines: "") = app(settings, debt:, lines:).check(@root)
 
-  def check(settings = nil, debt: false, lines: "") = app(settings, debt:, lines:).check(@root)
-
-  def declared(settings)
+  private def declared(settings)
     app(settings).load_project(@root).plugins.first.manifest.artifacts.map do |artifact|
       [artifact.name, artifact.primary.source, artifact.pieces.to_h { [it.name, it.pattern.source] }, artifact.key.source, artifact.optional]
     end
@@ -291,12 +289,12 @@ class AngularPathsTest < Minitest::Test
 
   # The app, over a project whose configuration lists the plugin with
   # these settings.
-  def app(settings, debt: false, lines: "")
+  private def app(settings, debt: false, lines: "")
     block = settings ? " {\n  #{settings}\n}" : ""
     write(@root, ".config/crosslint/config.kdl", %(plugin "angular"#{block}\n#{%(plugin "debt"\n) if debt}#{lines}))
     Open3.capture3("git", "init", "-q", chdir: @root) unless File.directory?(File.join(@root, ".git"))
     CrossLint::App.new(crosslint_ruby: LoadedPlugins::CrossLintRuby.new)
   end
 
-  def findings(result) = result.violations.map { |violation| [violation.artifact, violation.role, violation.policy, violation.message] }.sort
+  private def findings(result) = result.violations.map { |violation| [violation.artifact, violation.role, violation.policy, violation.message] }.sort
 end

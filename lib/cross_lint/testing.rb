@@ -180,13 +180,11 @@ module CrossLint
         assert_equal ["one"], port.read(folder("app")).plugins.map(&:name)
       end
 
-      private
-
-      def example_configuration = example_configuration_port.read(folder("example"))
+      private def example_configuration = example_configuration_port.read(folder("example"))
 
       # A configuration with every kind of line, and strings that need
       # escapes to be written.
-      def written_configuration(file)
+      private def written_configuration(file)
         place = Core::Place.new(file:, line: 0)
         plugin = -> (name, ref, settings) { Core::ListedPlugin.new(name:, ref:, settings:, place:) }
         setting = -> (name, arguments, properties, children) { Core::Setting.new(name:, arguments:, properties:, children:, place:) }
@@ -203,7 +201,7 @@ module CrossLint
           warnings: :none, verbosity: :quiet)
       end
 
-      def without_lines(configuration)
+      private def without_lines(configuration)
         place = Core::Place.new(file: configuration.file, line: 0)
         settings = -> (each) { each.map { |setting| setting.with(place:, children: settings.call(setting.children)) } }
         configuration.with(plugins: configuration.plugins.map { |plugin| plugin.with(place:, settings: settings.call(plugin.settings)) },
@@ -305,18 +303,16 @@ module CrossLint
         assert_equal ["plugins/broken/#{port.file}", 2], [mistake.file, mistake.line]
       end
 
-      private
+      private def read_manifest(port, folder) = port.read(base, folder) || raise(Minitest::Assertion, "#{folder} has no manifest")
 
-      def read_manifest(port, folder) = port.read(base, folder) || raise(Minitest::Assertion, "#{folder} has no manifest")
+      private def signatures_manifest = read_manifest(manifests_port(example: ["plugins/signatures"]), "plugins/signatures")
 
-      def signatures_manifest = read_manifest(manifests_port(example: ["plugins/signatures"]), "plugins/signatures")
+      private def exists(piece) = Core::Condition::PieceExists.new(piece:, place: nowhere)
 
-      def exists(piece) = Core::Condition::PieceExists.new(piece:, place: nowhere)
-
-      def nowhere = Core::Place.new(file: "plugin.kdl", line: 0)
+      private def nowhere = Core::Place.new(file: "plugin.kdl", line: 0)
 
       # Places differ between adapters, so conditions are compared without them.
-      def without_lines(condition) = condition.inspect.gsub(/,? place=#<data [^>]*>/, "")
+      private def without_lines(condition) = condition.inspect.gsub(/,? place=#<data [^>]*>/, "")
     end
 
     module ProjectFilesContract
@@ -395,11 +391,9 @@ module CrossLint
         assert_equal "boom", error.message
       end
 
-      private
+      private def manifest_place(name, line) = Core::Place.new(file: "#{name}/plugin.kdl", line:)
 
-      def manifest_place(name, line) = Core::Place.new(file: "#{name}/plugin.kdl", line:)
-
-      def ruby_plugin(name)
+      private def ruby_plugin(name)
         manifest = Core::Manifest.new(file: "#{name}/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [])
         listing = Core::ListedPlugin.new(name: "./#{name}", ref: nil, settings: [], place: Core::Place.new(file: ".config/crosslint/config.kdl", line: 1))
         Core::Plugin.new(name:, folder: File.join(plugin_base, name), listing:, manifest:)
@@ -543,13 +537,11 @@ module CrossLint
         assert_empty reported.fetch(:findings)
       end
 
-      private
-
-      def violation(path, message, severity = :error)
+      private def violation(path, message, severity = :error)
         Core::Violation.new(plugin: "tests", policy: "has-test", artifact: path, role: "ruby-file", message:, severity:, detail: nil)
       end
 
-      def result(findings, notices: [], verbosity: :normal, faults: [], wrote: [])
+      private def result(findings, notices: [], verbosity: :normal, faults: [], wrote: [])
         summary = Core::Summary.new(kinds: [["ruby-file", 2]], faults: 0, errors: 0, warnings: 0, warnings_shown: true)
         Core::CheckResult.new(notices:, findings:, summary:, verbosity:, failed: false, faults:, wrote:)
       end

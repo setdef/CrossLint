@@ -65,21 +65,19 @@ module CrossLint
       bug(error)
     end
 
-    private
-
-    def version(spec)
+    private def version(spec)
       @out.write("#{spec.bin} #{spec.version}\n")
       0
     end
 
-    def explain(spec, line, topic)
+    private def explain(spec, line, topic)
       @out.write(render_help(spec, line, topic))
       0
     end
 
     # The help of `command`, or of the program with the commands of the
     # project's plugins, which only the program's help reads the project for.
-    def render_help(spec, line, command)
+    private def render_help(spec, line, command)
       return Help.new(spec).render(command) if command
 
       Help.new(spec, plugins: help_plugins(listing(spec, line))).render
@@ -89,7 +87,7 @@ module CrossLint
     # none when no plugin or command of the words is listed: the line then
     # stops at the flag as one CrossLint doesn't have. A project, or a
     # plugin's manifest, that can't be read stops it with that mistake.
-    def declared_flags(spec, words, project)
+    private def declared_flags(spec, words, project)
       found = application(spec).listing(project || Dir.pwd)
       plugin = found.plugins.find { |listed| listed.name == words.fetch(0) }
       command = plugin&.manifest&.commands&.find { |declared| declared.name == words.fetch(1) }
@@ -98,13 +96,13 @@ module CrossLint
 
     # What the plugins the project lists have on disk, or the mistake that
     # stopped the reading, since help never fails for one.
-    def listing(spec, line)
+    private def listing(spec, line)
       application(spec).listing(line.value("project") || Dir.pwd)
     rescue Core::Mistake => mistake
       mistake
     end
 
-    def help_plugins(found)
+    private def help_plugins(found)
       if found.is_a?(Core::Mistake)
         return Help::Plugins.new(commands: [], notes: ["Not shown, because CrossLint couldn't read the project's plugins: #{text(found)}"])
       end
@@ -119,7 +117,7 @@ module CrossLint
     # manifests on disk. Without a project, or with one that can't be read,
     # or for a plugin not fetched yet, it prints the program's help with the
     # reason, unless the first word is a typo of a command of CrossLint's.
-    def plugin_help(spec, line)
+    private def plugin_help(spec, line)
       commands, found = resolved(spec, line)
       word = line.words.fetch(0)
       if !found.is_a?(Core::Mistake) && found.unfetched.none? { |listed| listed.plugin_name == word }
@@ -132,9 +130,9 @@ module CrossLint
       0
     end
 
-    def text(mistake) = [mistake.location, mistake.message].reject(&:empty?).join(": ")
+    private def text(mistake) = [mistake.location, mistake.message].reject(&:empty?).join(": ")
 
-    def check(spec, line)
+    private def check(spec, line)
       app = application(spec)
       check_project(app, line, app.load_project(line.value("project") || Dir.pwd))
     end
@@ -142,7 +140,7 @@ module CrossLint
     # crosslint PLUGIN COMMAND runs the check on the project, with the
     # command's name for the plugin's step, so a project that lists no
     # such plugin is refused before any check runs.
-    def plugin_command(spec, line)
+    private def plugin_command(spec, line)
       app = application(spec)
       commands, = resolved(spec, line)
       # Only a word that names a shared plugin not fetched yet fetches it,
@@ -158,17 +156,17 @@ module CrossLint
     # The reader of plugin commands, and what the project lists, once the
     # first word is known to be a plugin the configuration lists: a word
     # that isn't raises before anything is fetched or loaded.
-    def resolved(spec, line)
+    private def resolved(spec, line)
       commands = PluginCommands.new(spec)
       found = listing(spec, line)
       commands.resolve(line.words, found, -> { application(spec).built_in_commands }, helping: line.action == :help || line.command&.name == "help")
       [commands, found]
     end
 
-    def application(spec) = @app || App.new(err: @err, debug: debug?, reserved: spec.commands.map(&:name), reserved_flags: App.global_flag_names(spec),
+    private def application(spec) = @app || App.new(err: @err, debug: debug?, reserved: spec.commands.map(&:name), reserved_flags: App.global_flag_names(spec),
       version: spec.version)
 
-    def check_project(app, line, project, command = nil, flags = {})
+    private def check_project(app, line, project, command = nil, flags = {})
       # A plugin's command has flags of its own, which may be named as
       # check's are, so only a check reads check's.
       own = -> (long) { command.nil? && line.flags.key?(long) }
@@ -187,7 +185,7 @@ module CrossLint
     end
 
     # --silent leaves out the lines that say what init changes and wrote.
-    def init(spec, line)
+    private def init(spec, line)
       app = application(spec)
       root = line.value("project") || Dir.pwd
       force = line.flags.key?("force")
@@ -202,7 +200,7 @@ module CrossLint
 
     # Lists every change before it makes the first, as "will" or, with
     # --dry-run, "would", and then says what to do next.
-    def move_from_ng_nudge(app, root, force:, dry_run:, silent:)
+    private def move_from_ng_nudge(app, root, force:, dry_run:, silent:)
       tense = dry_run ? "would" : "will"
       planned = lambda do |changes, notes|
         unless silent
@@ -217,7 +215,7 @@ module CrossLint
 
     # --silent leaves out each plugin's line, but not the line before each
     # request, which tells the person that CrossLint is reaching the network.
-    def update(line)
+    private def update(line)
       app = @app || App.new(err: @err, debug: debug?)
       result = app.update(line.value("project") || Dir.pwd, dry_run: line.flags.key?("dry-run"), latest: line.flags.key?("latest"))
       result.lines.each { |text| @err.puts(PREFIX + text) } unless line.flags.key?("silent")
@@ -226,18 +224,18 @@ module CrossLint
 
     # NO_COLOR, TERM=dumb, and --no-color win over FORCE_COLOR, which
     # only stands in for a terminal.
-    def color?(line)
+    private def color?(line)
       return false if line.flags.key?("no-color") || !@env.fetch("NO_COLOR", "").empty? || @env.fetch("TERM", "").casecmp?("dumb")
 
       !@env.fetch("FORCE_COLOR", "").empty? || @out.tty?
     end
 
-    def say(message)
+    private def say(message)
       @err.puts(PREFIX + message)
       2
     end
 
-    def bug(error)
+    private def bug(error)
       say("stopped on a bug in CrossLint: #{error.class}: #{error}")
       say("please report it at #{FORUM}, with the command you ran and what crosslint --version prints")
       return say("run it again with --debug to see where it stopped") unless debug?
@@ -246,6 +244,6 @@ module CrossLint
       2
     end
 
-    def debug? = @argv.include?("--debug") || !@env.fetch("DEBUG", "").empty?
+    private def debug? = @argv.include?("--debug") || !@env.fetch("DEBUG", "").empty?
   end
 end

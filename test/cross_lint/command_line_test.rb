@@ -248,20 +248,18 @@ class CommandLineTest < Minitest::Test
     assert_equal ["V", "version", nil, "Print version", true], flag_fields(CrossLint::CommandLine::VERSION)
   end
 
-  private
+  private def read(*words, spec: fixture_spec) = CrossLint::CommandLine.new(spec, words)
 
-  def read(*words, spec: fixture_spec) = CrossLint::CommandLine.new(spec, words)
-
-  def action_and_command(*words)
+  private def action_and_command(*words)
     line = read(*words)
     [line.action, line.command&.name]
   end
 
-  def assert_error(message, *words, spec: fixture_spec)
+  private def assert_error(message, *words, spec: fixture_spec)
     error = assert_raises(CrossLint::CommandLine::Error) { read(*words, spec:) }
 
     assert_equal message, error.message
   end
 
-  def flag_fields(flag) = [flag.short, flag.long, flag.value, flag.help, flag.global]
+  private def flag_fields(flag) = [flag.short, flag.long, flag.value, flag.help, flag.global]
 end

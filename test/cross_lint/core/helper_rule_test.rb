@@ -85,14 +85,12 @@ class HelperRuleTest < Minitest::Test
 ], debug.written("helper")
   end
 
-  private
-
-  def ruby_file
+  private def ruby_file
     ArtifactDeclaration.new(name: "ruby-file", primary: PathPattern.new(source: "lib/{path}.rb"), place: Place.new(file: ".config/tests/plugin.kdl", line: 1), key: PathPattern.new(source: "{path}"),
       pieces: %w[signature test].map { |name| PieceDeclaration.new(name:, pattern: PathPattern.new(source: (name == "test") ? "test/{path}_test.rb" : "sig/{path}.rbs"), place: Place.new(file: ".config/tests/plugin.kdl", line: 2)) })
   end
 
-  def check(files:, answer:, contents: {}, severity: nil, others: false, artifact: ruby_file, debug: nil)
+  private def check(files:, answer:, contents: {}, severity: nil, others: false, artifact: ruby_file, debug: nil)
     rule = PolicyRule.new(name: "names-class", arguments: {}, severity:, place: Place.new(file: ".config/tests/plugin.kdl", line: 7))
     policy = Policy.new(name: "names-match", applies_to: AppliesTo.new(artifact: "ruby-file", place: Place.new(file: ".config/tests/plugin.kdl", line: 6)), condition: nil, rules: [rule], place: Place.new(file: ".config/tests/plugin.kdl", line: 5))
     manifest = Manifest.new(file: ".config/tests/plugin.kdl", artifacts: [artifact], policies: [policy],
@@ -110,7 +108,7 @@ class HelperRuleTest < Minitest::Test
       .call(Project.new(root: ROOT, configuration:, plugins:))
   end
 
-  def plugin(name, manifest)
+  private def plugin(name, manifest)
     Plugin.new(name:, folder: "#{ROOT}/.config/#{name}", listing: ListedPlugin.new(name: "./.config/#{name}", ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)), manifest:)
   end
 end

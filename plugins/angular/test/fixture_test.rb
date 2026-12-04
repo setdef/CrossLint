@@ -128,13 +128,11 @@ class AngularFixtureTest < Minitest::Test
     FileUtils.rm_rf(root)
   end
 
-  private
-
-  def app(**) = CrossLint::App.new(crosslint_ruby: LoadedPlugins::CrossLintRuby.new, **)
+  private def app(**) = CrossLint::App.new(crosslint_ruby: LoadedPlugins::CrossLintRuby.new, **)
 
   # Installing the plugin's own packages is a setup step, npm ci in
   # plugins/angular, which no test runs.
-  def packages_installed
+  private def packages_installed
     modules = File.join(__dir__, "..", "node_modules", "ts-morph")
     flunk "plugins/angular/node_modules/ts-morph doesn't exist; run npm ci in plugins/angular" unless File.directory?(modules)
   end

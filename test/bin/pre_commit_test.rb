@@ -71,13 +71,11 @@ class PreCommitTest < Minitest::Test
     assert_includes calls.first, "[GIT_DIR=unset]"
   end
 
-  private
-
-  def install_hook
+  private def install_hook
     Setup::Hook.new(root: @clone, env: {}, shell: Setup::Shell.new).install
   end
 
-  def env(extra = {})
+  private def env(extra = {})
     {
       "HOME" => @home,
       "PATH" => [@tools, ENV.fetch("PATH")].join(File::PATH_SEPARATOR),
@@ -89,26 +87,26 @@ class PreCommitTest < Minitest::Test
     }.merge(extra)
   end
 
-  def calls
+  private def calls
     File.exist?(@log) ? File.readlines(@log, chomp: true) : []
   end
 
   # What the calls to mise were, without the settings each one logged.
-  def words
+  private def words
     calls.map { |call| call.sub(/ \[BUNDLE_PATH.*/, "") }
   end
 
-  def gem_folders
+  private def gem_folders
     # Git's bash on Windows writes C:/ as /c/.
     calls.map { |call| call[/\[BUNDLE_PATH=([^\]]*)\]/, 1].sub(%r{\A/([a-z])/}) { "#{$1.upcase}:/" } }.uniq
   end
 
-  def git(*, extra: {})
+  private def git(*, extra: {})
     out, err, status = Open3.capture3(env(extra), "git", *, chdir: @clone)
     [out, err, status]
   end
 
-  def commit(message, *options, **extra)
+  private def commit(message, *options, **extra)
     git("commit", "--allow-empty", "-q", "-m", message, *options, extra: extra.transform_keys(&:to_s)).last
   end
 end

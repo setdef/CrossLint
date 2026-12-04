@@ -471,9 +471,7 @@ class UpdatePluginsTest < Minitest::Test
     assert_empty debug.lines
   end
 
-  private
-
-  def update_plugins(configuration, shared, debug: nil)
+  private def update_plugins(configuration, shared, debug: nil)
     Core::UpdatePlugins.new(configuration:, shared_plugins: shared, manifests: @manifests || Memory::MemoryPluginManifests.new, crosslint: CROSSLINT, debug:)
   end
 
@@ -481,7 +479,7 @@ class UpdatePluginsTest < Minitest::Test
   # port with a repository at each URL that has these tags.
   # Each tag's manifest, in its folder of the cache or in the folder of
   # that given after it, names the CrossLint in `minimums`, by tag.
-  def project(plugins, tags, minimums = {})
+  private def project(plugins, tags, minimums = {})
     held = minimums.to_h { |folder, text| [File.expand_path("/cache/#{folder}"), Core::MinimumVersion.parse(text, place: Core::Place.new(file: "plugin.kdl", line: 1))] }
     @manifests = Memory::MemoryPluginManifests.new({}, minimums: held)
     configuration = Core::Configuration.new(file: FILE, plugins:, policies: [], warnings: nil, verbosity: nil)
@@ -490,7 +488,7 @@ class UpdatePluginsTest < Minitest::Test
     [RecordingConfiguration.new({ APP => configuration }), Memory::MemorySharedPlugins.new(repositories, err: @err)]
   end
 
-  def repository(names) = Memory::MemorySharedPlugins::Repository.new(tags: names.to_h { |name| [name, "/cache/#{name}"] }, branches: [], commits: {})
+  private def repository(names) = Memory::MemorySharedPlugins::Repository.new(tags: names.to_h { |name| [name, "/cache/#{name}"] }, branches: [], commits: {})
 
-  def listing(name, ref, line = 1, path: nil) = Core::ListedPlugin.new(name:, ref:, path:, settings: [], place: Core::Place.new(file: FILE, line:))
+  private def listing(name, ref, line = 1, path: nil) = Core::ListedPlugin.new(name:, ref:, path:, settings: [], place: Core::Place.new(file: FILE, line:))
 end

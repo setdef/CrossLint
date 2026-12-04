@@ -1073,8 +1073,6 @@ policy(condition: Condition::Any.new(conditions: [
     assert_equal "#{CONFIG}:2", mistake.location
   end
 
-  private
-
   MemoryConfiguration = CrossLint::Adapters::MemoryConfiguration
   MemoryPluginManifests = CrossLint::Adapters::MemoryPluginManifests
   MemoryCrossLintRuby = CrossLint::Adapters::MemoryCrossLintRuby
@@ -1102,7 +1100,7 @@ policy(condition: Condition::Any.new(conditions: [
     def call(_input) = raise("not called")
   end
 
-  def load_project(plugins: [listing("./rules/tests")], policies: [], manifests: nil, manifest: nil, built_in: {}, steps: {}, start: APP, ruby: {},
+  private def load_project(plugins: [listing("./rules/tests")], policies: [], manifests: nil, manifest: nil, built_in: {}, steps: {}, start: APP, ruby: {},
     shared_plugins: shared_plugins({}), reserved: nil, reserved_flags: nil, listed: false, helpers: MemoryHelpers.new, configuration: nil,
     minimums: {}, debug: nil
   )
@@ -1116,14 +1114,14 @@ policy(condition: Condition::Any.new(conditions: [
 
   # A port with one repository, at URL, that has these tags and a branch
   # called main.
-  def shared_plugins(tags)
+  private def shared_plugins(tags)
     repository = MemorySharedPlugins::Repository.new(tags:, branches: ["main"], commits: {})
     MemorySharedPlugins.new({ URL => repository }, err: StringIO.new)
   end
 
   # A plugin whose artifacts.rb defines Artifacts with `body`, as the
   # plugin's code would, in the namespace CrossLint gives it.
-  def declaring(body = nil, superclass: CrossLint::Artifacts, &declare)
+  private def declaring(body = nil, superclass: CrossLint::Artifacts, &declare)
     {
 "#{APP}/rules/tests/artifacts.rb" => lambda do |namespace|
   found = Class.new(superclass)
@@ -1135,7 +1133,7 @@ end,
   end
 
   # A plugin whose helper "roles" declares its artifacts.
-  def helped_manifest = tests_manifest(artifacts: [], policies: [policy(applies_to: nil)],
+  private def helped_manifest = tests_manifest(artifacts: [], policies: [policy(applies_to: nil)],
     helpers: [HelperDeclaration.new(name: "roles", command: "node", file: "roles.mjs", place: Place.new(file: "rules/tests/plugin.kdl", line: 3))]).with(artifacts_helper: ArtifactsHelper.new(helper: "roles", place: Place.new(file: "rules/tests/plugin.kdl", line: 4)))
 
   # The in-memory helpers port, which keeps each set of helpers it starts.
@@ -1145,44 +1143,44 @@ end,
     def start(root, plugins) = super.tap { |running| started << running }
   end
 
-  def declaring_manifest(policies: [policy(applies_to: nil)]) = tests_manifest(artifacts: [], policies:).with(artifacts_ruby: ArtifactsRuby.new(ruby: "artifacts.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 4)))
+  private def declaring_manifest(policies: [policy(applies_to: nil)]) = tests_manifest(artifacts: [], policies:).with(artifacts_ruby: ArtifactsRuby.new(ruby: "artifacts.rb", place: Place.new(file: "rules/tests/plugin.kdl", line: 4)))
 
-  def assert_mistake(file, line, message, **)
+  private def assert_mistake(file, line, message, **)
     mistake = assert_raises(Mistake) { load_project(**) }
 
     assert_equal [file, line, message], [mistake.file, mistake.line, mistake.message]
   end
 
-  def listing(name, ref: nil, settings: [], line: 1, path: nil) = ListedPlugin.new(name:, ref:, path:, settings:, place: Place.new(file: CONFIG, line:))
+  private def listing(name, ref: nil, settings: [], line: 1, path: nil) = ListedPlugin.new(name:, ref:, path:, settings:, place: Place.new(file: CONFIG, line:))
 
-  def setting(name, line:) = Setting.new(name:, arguments: [], properties: {}, children: [], place: Place.new(file: CONFIG, line:))
+  private def setting(name, line:) = Setting.new(name:, arguments: [], properties: {}, children: [], place: Place.new(file: CONFIG, line:))
 
-  def policy_setting(name, line: 3) = PolicySetting.new(name:, enabled: false, severity: nil, place: Place.new(file: CONFIG, line:))
+  private def policy_setting(name, line: 3) = PolicySetting.new(name:, enabled: false, severity: nil, place: Place.new(file: CONFIG, line:))
 
-  def tests_manifest(folder = "rules/tests", artifacts: [artifact], policies: [policy], rules: [], helpers: [])
+  private def tests_manifest(folder = "rules/tests", artifacts: [artifact], policies: [policy], rules: [], helpers: [])
     Manifest.new(file: manifest_file(folder), artifacts:, policies:, rules:, helpers:)
   end
 
-  def manifest_file(folder) = folder.empty? ? "plugin.kdl" : "#{folder}/plugin.kdl"
+  private def manifest_file(folder) = folder.empty? ? "plugin.kdl" : "#{folder}/plugin.kdl"
 
-  def debt_manifest(folder = "debt", step: "track-debt", step_policies: [StepPolicy.new(name: "has-debt", place: Place.new(file: manifest_file(folder), line: 3))])
+  private def debt_manifest(folder = "debt", step: "track-debt", step_policies: [StepPolicy.new(name: "has-debt", place: Place.new(file: manifest_file(folder), line: 3))])
     tests_manifest(folder).with(step_policies:, settings: [SettingDeclaration.new(name: "file", place: Place.new(file: manifest_file(folder), line: 4))],
       commands: [CommandDeclaration.new(name: "update", help: "Rewrite the debt file to list the current violations", place: Place.new(file: manifest_file(folder), line: 8))], steps: [StepDeclaration.new(name: step, place: Place.new(file: manifest_file(folder), line: 9))])
   end
 
-  def artifact(name = "ruby-file", pieces: [piece("test", line: 3)], line: 1)
+  private def artifact(name = "ruby-file", pieces: [piece("test", line: 3)], line: 1)
     ArtifactDeclaration.new(name:, primary: PathPattern.new(source: "lib/{path}.rb"), pieces:, place: Place.new(file: "rules/tests/plugin.kdl", line:))
   end
 
-  def piece(name, pattern = "test/{path}_test.rb", line: 3)
+  private def piece(name, pattern = "test/{path}_test.rb", line: 3)
     PieceDeclaration.new(name:, pattern: PathPattern.new(source: pattern), place: Place.new(file: "rules/tests/plugin.kdl", line:))
   end
 
-  def policy(applies_to: "ruby-file", condition: nil, rules: [policy_rule], line: 5)
+  private def policy(applies_to: "ruby-file", condition: nil, rules: [policy_rule], line: 5)
     Policy.new(name: "has-test", applies_to: applies_to && AppliesTo.new(artifact: applies_to, place: Place.new(file: "rules/tests/plugin.kdl", line: 6)), condition:, rules:, place: Place.new(file: "rules/tests/plugin.kdl", line:))
   end
 
-  def policy_rule(name = "piece-exists", arguments: BuiltInRule.named(name) ? { "piece" => "test" } : {})
+  private def policy_rule(name = "piece-exists", arguments: BuiltInRule.named(name) ? { "piece" => "test" } : {})
     PolicyRule.new(name:, arguments:, severity: nil, place: Place.new(file: "rules/tests/plugin.kdl", line: 7))
   end
 end

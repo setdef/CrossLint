@@ -191,9 +191,7 @@ class UsageSpecTest < Minitest::Test
     assert_equal "a", Spec.new(%(#{TOP}unknown_flags "error")).about
   end
 
-  private
-
-  def assert_refuses(message, source)
+  private def assert_refuses(message, source)
     error = assert_raises(Spec::Error) { Spec.new(source) }
 
     assert_equal message, error.message

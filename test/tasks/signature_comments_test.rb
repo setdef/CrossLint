@@ -73,16 +73,14 @@ class SignatureCommentsTaskTest < Minitest::Test
     assert_reports "sig/cross_lint/thing.rbs:19: CrossLint::_Port has no comment", COMMENTED.sub("  # The interface.\n", "")
   end
 
-  private
-
-  def assert_reports(line, source)
+  private def assert_reports(line, source)
     write(@root, "sig/cross_lint/thing.rbs", source)
     output, status = run_task
 
     assert_equal ["rake rbs:comments: #{line}\n", 1], [output, status]
   end
 
-  def run_task
+  private def run_task
     output, status = Open3.capture2e(RbConfig.ruby, File.join(@root, "tasks/signature_comments.rb"))
     [output, status.exitstatus]
   end

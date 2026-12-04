@@ -78,9 +78,7 @@ module CrossLint
         report(project, found, violations, faults, steps, output, command)
       end
 
-      private
-
-      def enabled_policies(project)
+      private def enabled_policies(project)
         project.plugins.flat_map do |plugin|
           plugin.manifest.policies.filter_map do |policy|
             off = project.configuration.policy_setting(plugin.name, policy.name)
@@ -92,7 +90,7 @@ module CrossLint
         end
       end
 
-      def run_plugins(project, policies, found, helpers, files)
+      private def run_plugins(project, policies, found, helpers, files)
         read = -> (path) { @project_files.read(project.root, path) }
         rules, faults = load_rules(policies, helpers, files, read)
         stopped = faults.map(&:plugin)
@@ -107,7 +105,7 @@ module CrossLint
 
       # Each plugin's files run in a namespace of the plugin's own, and a
       # plugin stops at its first fault.
-      def load_rules(policies, helpers, files, read)
+      private def load_rules(policies, helpers, files, read)
         loaded = {} #: Hash[[String, String], RubyRule | HelperRule]
         faults = [] #: Array[Fault]
         policies.group_by(&:first).each do |plugin, owned|
@@ -129,7 +127,7 @@ module CrossLint
         [loaded, faults]
       end
 
-      def call_helper(helpers, plugin, name, input)
+      private def call_helper(helpers, plugin, name, input)
         unless plugin.manifest.helpers.any? { |helper| helper.name == name }
           raise PluginError, "called helper #{name.inspect}, which plugin #{plugin.name} doesn't declare"
         end
@@ -137,7 +135,7 @@ module CrossLint
         HelperExchange.said(@debug, "#{plugin.name}/#{name}", input) { helpers.call(plugin, name, input) }
       end
 
-      def checked_kinds(project, policies)
+      private def checked_kinds(project, policies)
         targets = policies.flat_map { |plugin, policy| plugin.targets(policy) }
         kinds = project.plugins.flat_map do |plugin|
           plugin.manifest.artifacts.map do |declaration|
@@ -147,7 +145,7 @@ module CrossLint
         kinds.select { |kind| targets.include?(kind) }
       end
 
-      def run(project, plugin, policy, found, rules, read)
+      private def run(project, plugin, policy, found, rules, read)
         override = project.configuration.policy_setting(plugin.name, policy.name)&.severity
         name = "#{plugin.name}/#{policy.name}"
         targets = plugin.targets(policy)
@@ -170,7 +168,7 @@ module CrossLint
         end
       end
 
-      def applies?(name, condition, artifact)
+      private def applies?(name, condition, artifact)
         holds = condition.nil? || condition.holds?(artifact)
         @debug&.write("policy") do
           since = ", since its when #{holds ? 'holds' : 'fails'}: #{condition.explanation(artifact)}" if condition
@@ -179,7 +177,7 @@ module CrossLint
         holds
       end
 
-      def found(rule, policy, artifact, violations)
+      private def found(rule, policy, artifact, violations)
         said = "#{rule.explanation} of #{policy} on #{artifact.reference}: "
         return "#{said}no violation" if violations.empty?
 
@@ -187,7 +185,7 @@ module CrossLint
       end
 
       # Each step of each plugin that didn't stop, run on every violation.
-      def run_steps(project, violations, faults, command, flags)
+      private def run_steps(project, violations, faults, command, flags)
         faulted = faults.map(&:plugin)
         owner, name = command
         results = project.plugins.reject { |plugin| faulted.include?(plugin.name) }.flat_map do |plugin|
@@ -199,7 +197,7 @@ module CrossLint
         StepResults.new(results:)
       end
 
-      def report(project, found, violations, faults, steps, output, command)
+      private def report(project, found, violations, faults, steps, output, command)
         excused = steps.excused
         left, accepted = violations.partition { |violation| !excused.include?(violation) }
         shown = (left + steps.added(project.configuration)).select { |violation| output.shows?(violation) }
@@ -215,18 +213,18 @@ module CrossLint
           faults:, wrote: steps.wrote.reject { output.silent? })
       end
 
-      def notices(project, found)
+      private def notices(project, found)
         project.unused_rules.map do |plugin, rule|
           Notice.new(place: rule.place, message: "no policy runs rule #{rule.name.dump}, so CrossLint doesn't load it")
         end + project.plugins.sum([]) { |plugin| found.unmatched(plugin) }
       end
 
-      def summary(found, shown, warnings_shown, faults)
+      private def summary(found, shown, warnings_shown, faults)
         Summary.new(kinds: found.counts, faults:, errors: shown.count { |violation| violation.severity == :error },
           warnings: shown.count { |violation| violation.severity == :warning }, warnings_shown:)
       end
 
-      def sort(findings)
+      private def sort(findings)
         findings.sort_by do |finding|
           case finding
           when Violation then [finding.path, finding.line || 0, finding.artifact, finding.plugin, finding.policy, finding.message, finding.severity]

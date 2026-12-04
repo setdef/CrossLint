@@ -90,13 +90,11 @@ module CrossLint
         call("CloseHandle", %i[pointer], :int, job)
       end
 
-      private
-
       # Puts the process `pid` in the job, unless it was created after
       # `spawned`, when the child that had the pid has exited and been
       # reaped and another process took it: that process is no child's,
       # and the child has nothing to hold.
-      def hold(pid, spawned)
+      private def hold(pid, spawned)
         process = call("OpenProcess", %i[int int int], :pointer, ASSIGN, 0, pid)
         if process.to_i.zero?
           # A process that has exited has nothing to hold, and its output
@@ -119,7 +117,7 @@ module CrossLint
       end
 
       # When the process that `process` is a handle of was created.
-      def created(process)
+      private def created(process)
         creation = "\0" * 8
         checked("GetProcessTimes", %i[pointer] * 5, :int, process, creation, "\0" * 8, "\0" * 8, "\0" * 8)
         Time.at(Rational(creation.unpack1("Q"), TICKS) - EPOCH)
@@ -127,7 +125,7 @@ module CrossLint
 
       # What the call `name` returns, or an error when Windows returns
       # zero, which is how each of these calls fails.
-      def checked(name, arguments, result, *values)
+      private def checked(name, arguments, result, *values)
         value = call(name, arguments, result, *values)
         raise failed(name) if value.to_i.zero?
 
@@ -136,11 +134,11 @@ module CrossLint
 
       # Whether the process that `process` is a handle of has exited,
       # which WAIT_OBJECT_0, 0, answers.
-      def exited?(process) = call("WaitForSingleObject", %i[pointer int], :int, process, EXIT_WAIT).to_i.zero?
+      private def exited?(process) = call("WaitForSingleObject", %i[pointer int], :int, process, EXIT_WAIT).to_i.zero?
 
-      def failed(name) = Core::PluginError.new("couldn't be put in a job object: #{name} failed with Windows error #{@kernel32.last_error}")
+      private def failed(name) = Core::PluginError.new("couldn't be put in a job object: #{name} failed with Windows error #{@kernel32.last_error}")
 
-      def call(...) = @kernel32.call(...)
+      private def call(...) = @kernel32.call(...)
     end
   end
 end

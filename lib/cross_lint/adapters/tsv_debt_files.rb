@@ -62,13 +62,11 @@ module CrossLint
         raise Core::Mistake.new("couldn't be removed once it was written to #{to}: " + error.message, place: Core::Place.new(file: from))
       end
 
-      private
-
-      def empty(path) = Core::DebtFile.new(file: path, entries: [], header: nil)
+      private def empty(path) = Core::DebtFile.new(file: path, entries: [], header: nil)
 
       # Every header read has the columns COLUMNS has, with Detail after
       # them or not.
-      def contents(debt)
+      private def contents(debt)
         header = debt.header
         detail = debt.entries.any?(&:detail) || header.to_s.include?(DETAIL)
         ending = (header && ending(header)) || "\n"
@@ -84,20 +82,20 @@ module CrossLint
         ended(header, ending) + rows.join
       end
 
-      def ending(line) = ["\r\n", "\n", "\r"].find { |each| line.end_with?(each) }
+      private def ending(line) = ["\r\n", "\n", "\r"].find { |each| line.end_with?(each) }
 
-      def ended(line, ending) = ending(line) ? line : line + ending
+      private def ended(line, ending) = ending(line) ? line : line + ending
 
       # Windows refuses to rename over a file another program has open, and
       # the file is left as it was.
-      def replace(full, path, contents)
+      private def replace(full, path, contents)
         ReplaceFile.call(full, contents)
       rescue Errno::EACCES
         raise Core::Mistake.new("couldn't be replaced, since permission was denied; close any program that has it open, and run again",
           place: Core::Place.new(file: path))
       end
 
-      def header_columns(record, path)
+      private def header_columns(record, path)
         columns = record.first
         return columns if [COLUMNS, [*COLUMNS, DETAIL]].include?(columns)
 
@@ -105,7 +103,7 @@ module CrossLint
           "where CrossLint reads \"Rule\", \"Artifact\", \"Comment\", and an optional \"Detail\"", place: Core::Place.new(file: path, line: 1))
       end
 
-      def entry(fields, columns, line, source, path)
+      private def entry(fields, columns, line, source, path)
         if fields.size > columns.size
           raise Core::Mistake.new("has #{fields.size} fields, where the header has #{columns.size} columns", place: Core::Place.new(file: path, line:))
         end
@@ -120,7 +118,7 @@ module CrossLint
         Core::DebtEntry.new(rule:, artifact:, comment: fields.fetch(2, ""), detail: (detail unless detail.empty?), line:, source:)
       end
 
-      def slice(data, from, to)
+      private def slice(data, from, to)
         bytes = data.byteslice(from, to - from) #: String
         bytes.force_encoding(Encoding::UTF_8)
       end
@@ -135,7 +133,7 @@ module CrossLint
       # From `stop` on, the data holds only the line ending removed from its
       # end, so no tab or quote is found there, and a field that ends at
       # `stop` ends the data.
-      def records(data, path)
+      private def records(data, path)
         stop = data.bytesize
         stop -= 1 if data.getbyte(stop - 1) == NEWLINE
         stop -= 1 if data.getbyte(stop - 1) == RETURN
@@ -161,18 +159,18 @@ module CrossLint
         records
       end
 
-      def breaks(bytes) = bytes.count("\n") + bytes.count("\r") - bytes.scan("\r\n").size
+      private def breaks(bytes) = bytes.count("\n") + bytes.count("\r") - bytes.scan("\r\n").size
 
       # The field at `at`, and where the tab or line ending after it is, or
       # `stop`.
-      def field(data, at, stop, path, line)
+      private def field(data, at, stop, path, line)
         return quoted(data, at, stop, path, line) if data.getbyte(at) == QUOTE
 
         found = data.index(/[\t\n\r]/n, at) || stop
         [slice(data, at, found), found]
       end
 
-      def quoted(data, at, stop, path, line)
+      private def quoted(data, at, stop, path, line)
         close = at
         loop do
           close = data.index('"', close + 1) || raise(Core::Mistake.new("has a quote that doesn't end", place: Core::Place.new(file: path, line:)))

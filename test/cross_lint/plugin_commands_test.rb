@@ -106,15 +106,13 @@ class PluginCommandsTest < Minitest::Test
     assert_equal "crosslint has no command signatuers, and the configuration lists no plugin of that name; did you mean signatures?", error.message
   end
 
-  private
-
-  def plugin(name, commands = {})
+  private def plugin(name, commands = {})
     declared = commands.each_with_index.map { |(command, help), index| Core::CommandDeclaration.new(name: command, help:, place: Core::Place.new(file: "plugin.kdl", line: index + 1)) }
     manifest = Core::Manifest.new(file: "#{name}/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [], commands: declared)
     Core::Plugin.new(name:, folder: "/x/#{name}", manifest:, listing: Core::ListedPlugin.new(name:, ref: nil, settings: [], place: Core::Place.new(file: FILE, line: 1)))
   end
 
-  def assert_refused(message, words, plugins: [@plain, @debt], built_in: -> { {} })
+  private def assert_refused(message, words, plugins: [@plain, @debt], built_in: -> { {} })
     listing = Core::PluginListing.new(file: FILE, plugins:, unfetched: [])
     error = assert_raises(CrossLint::CommandLine::Error) do
       @commands.resolve(words, listing, built_in)

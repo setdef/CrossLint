@@ -21,9 +21,7 @@ module CrossLint
 
       def line = "checked #{Summary.count(kinds)}: #{found}"
 
-      private
-
-      def found
+      private def found
         counts = { "fault" => faults, "error" => errors, "warning" => warnings }.reject { |_, count| count.zero? }
           .map { |word, count| "#{count} #{word}#{'s' unless count == 1}" }
         counts << "#{paid_off} #{(paid_off == 1) ? 'entry' : 'entries'} paid off" unless paid_off.zero?

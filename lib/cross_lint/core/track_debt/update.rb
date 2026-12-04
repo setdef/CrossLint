@@ -61,13 +61,11 @@ module CrossLint
           counts.join(", ")
         end
 
-        private
-
-        def entries(identities, comment) = identities.sort_by(&:deconstruct).map { |identity| entry(identity, comment) }
+        private def entries(identities, comment) = identities.sort_by(&:deconstruct).map { |identity| entry(identity, comment) }
 
         # An entry is keyed by its artifact, or by its artifact and role
         # when another artifact of the policy has that key.
-        def entry(identity, comment)
+        private def entry(identity, comment)
           roles = @identities.select { |other| [other.plugin, other.policy, other.artifact] == [identity.plugin, identity.policy, identity.artifact] }
             .map(&:role).uniq
           DebtEntry.fresh(rule: identity.rule, artifact: (roles.size > 1) ? "#{identity.artifact}.#{identity.role}" : identity.artifact, comment:,

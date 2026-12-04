@@ -73,11 +73,9 @@ module CrossLint
           MoveResult.new(changes:, notes:, dry_run:)
         end
 
-        private
-
         # What the debug output says of each setting the converted
         # configuration carries, and of each file it writes or moves.
-        def said(converted, files, carried, dry_run)
+        private def said(converted, files, carried, dry_run)
           tense = dry_run ? "would" : "will"
           @debug&.write("setting") do
             [*converted.changes.map { |change| "from #{SETTINGS_FILE}: #{change}" }, *carried.map { |line| "into #{@configuration.file}: #{line}" }].join("\n")
@@ -85,24 +83,24 @@ module CrossLint
           @debug&.write("write") { files.map { |line| "#{tense} #{line}" }.join("\n") }
         end
 
-        def settings_read(text, paths)
+        private def settings_read(text, paths)
           rc = text ? existence(SETTINGS_FILE, true) : "#{SETTINGS_FILE}: isn't there, so it is read as #{EMPTY}"
           [rc, *paths.map { |path| "#{path}: is a file ng-nudge loads" }].join("\n")
         end
 
-        def debt_read(debt, moves, replaces)
+        private def debt_read(debt, moves, replaces)
           lines = [moves ? "#{existence(DEBT_FILE, true)}#{", with #{entries(debt)}" if debt}" : existence(DEBT_FILE, false)]
           lines << existence(TrackDebt::FILE, true) if replaces
           lines.join("\n")
         end
 
-        def existence(file, there) = "#{file}: #{there ? 'is there' : "isn't there"}"
+        private def existence(file, there) = "#{file}: #{there ? 'is there' : "isn't there"}"
 
-        def entries(debt) = "#{debt.entries.size} #{(debt.entries.size == 1) ? 'entry' : 'entries'}"
+        private def entries(debt) = "#{debt.entries.size} #{(debt.entries.size == 1) ? 'entry' : 'entries'}"
 
         # The line that says a project with no rc.json is moved as if it
         # held {}, or none when it has one.
-        def assumed(text)
+        private def assumed(text)
           return [] if text
 
           ["treat #{SETTINGS_FILE}, which isn't there, as #{EMPTY}, since ng-nudge then runs on its defaults"]
@@ -112,7 +110,7 @@ module CrossLint
         # and the files CrossLint finds for the pattern it was converted
         # to, compared: a line for each file only one of them finds. It
         # refuses nothing: it says why when it can't compare.
-        def compare(root, converted)
+        private def compare(root, converted)
           src_dir = converted.src_dir
           found = @javascript.glob(root, src_dir, converted.roles.map(&:glob).uniq, PACKAGES)
           return ["couldn't compare the files node-glob finds with the files CrossLint finds, since the project has no glob package"] unless found
@@ -126,14 +124,14 @@ module CrossLint
           ["couldn't compare the files node-glob finds with the files CrossLint finds: #{error.message}"]
         end
 
-        def refuse_existing(file, what)
+        private def refuse_existing(file, what)
           raise Mistake.new("already exists, and crosslint init --from-ng-nudge changes nothing in #{what}; crosslint init --from-ng-nudge --force replaces it", place: Place.new(file:))
         end
 
         # What the block gives, or nil after adding the Mistake or Mistakes
         # it raised to `problems`, so that every problem is found before the
         # move stops.
-        def attempt(problems)
+        private def attempt(problems)
           yield
         rescue Mistakes => mistakes
           problems.concat(mistakes.all)
@@ -146,7 +144,7 @@ module CrossLint
         # A mistake for each file of artifacts or policies, which ng-nudge
         # loads to change what it checks, and CrossLint carries no code of
         # ng-nudge's.
-        def code_files(paths)
+        private def code_files(paths)
           paths.reject { |each| each.include?("/rules/") }.map do |path|
             Mistake.new("is a file ng-nudge loads to change what it checks, which CrossLint can't run; declare the same check in a local plugin " \
               "(docs/reference/plugin.md), then move the file out of .config/ng-nudge", place: Place.new(file: path))
@@ -156,7 +154,7 @@ module CrossLint
         # A line for each setting the configuration holds, in the order the
         # file holds them: the settings of each plugin, and of a role in it,
         # then the policy lines, then the modes.
-        def settings(configuration)
+        private def settings(configuration)
           plugins = configuration.plugins.flat_map { |plugin| plugin.settings.flat_map { |each| setting_lines(each, "the #{plugin.name} plugin") } }
           policies = configuration.policies.map do |policy|
             properties = { "enabled" => policy.enabled, "severity" => policy.severity&.to_s }.compact
@@ -168,7 +166,7 @@ module CrossLint
 
         # The line for a setting, and for each setting inside it, saying
         # where it is.
-        def setting_lines(setting, within)
+        private def setting_lines(setting, within)
           words = [setting.name, *setting.arguments.map { |each| kdl(each) }, *setting.properties.map { |name, value| "#{name}=#{kdl(value)}" }]
           inside = "#{setting.name} #{kdl(setting.arguments.first)} of #{within}"
           ["set #{words.join(' ')} in #{within}", *setting.children.flat_map { |child| setting_lines(child, inside) }]
@@ -176,9 +174,9 @@ module CrossLint
 
         # A value as KDL writes it: the only boolean the configuration
         # gets is #false.
-        def kdl(value) = (value == false) ? "#false" : value.to_s.dump
+        private def kdl(value) = (value == false) ? "#false" : value.to_s.dump
 
-        def moved(replaced, converted, moves, debt, replaces)
+        private def moved(replaced, converted, moves, debt, replaces)
           plugins = converted.configuration.plugins.map(&:name)
           lines = ["#{replaced ? 'replace' : 'write'} #{@configuration.file}, with the plugins #{plugins.join(' and ')}"]
           return lines unless moves
@@ -191,7 +189,7 @@ module CrossLint
         # comment with JavaScript, and CrossLint with the translation, so
         # the two are tested on each comment the debt file has, if it has
         # one: the translation is trusted only where they agree.
-        def agree(matching, debt)
+        private def agree(matching, debt)
           entries = (debt&.entries || []).reject { |entry| entry.comment.empty? }.uniq(&:comment)
           ruby = Regexp.new(matching.translated)
           answers = @javascript.matches(matching.source, entries.map(&:comment))

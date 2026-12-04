@@ -181,9 +181,7 @@ class CoreValuesTest < Minitest::Test
     assert_equal [[one, unused], [two, used]], project.unused_rules
   end
 
-  private
-
-  def plugin(name, manifest)
+  private def plugin(name, manifest)
     Plugin.new(name:, folder: "/app/#{name}", listing: ListedPlugin.new(name: "./#{name}", ref: nil, settings: [], place: Place.new(file: ".config/crosslint/config.kdl", line: 1)), manifest:)
   end
 end

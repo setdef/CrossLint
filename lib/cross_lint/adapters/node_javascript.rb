@@ -55,9 +55,7 @@ module CrossLint
         answer["found"]
       end
 
-      private
-
-      def ask(script, input)
+      private def ask(script, input)
         out, err, status = run(script, input)
         raise Core::JavaScriptError, "#{@command} exited with status #{status.exitstatus}, and wrote:\n#{err}" unless status.success?
 
@@ -70,7 +68,7 @@ module CrossLint
       # its status, once it has read `input`. The program answers once it
       # has read all of its input, so the input is written first. A timer
       # ends the program when it takes longer than the limit.
-      def run(script, input)
+      private def run(script, input)
         Open3.popen3(@command, "-e", script) do |stdin, stdout, stderr, wait|
           timer = Thread.new { Process.kill("KILL", wait.pid) unless wait.join(@limit) }
           write(stdin, input)
@@ -85,7 +83,7 @@ module CrossLint
         raise Core::JavaScriptError, "couldn't run #{@command}, which CrossLint runs to ask about regular expressions and files, so install Node: " + error.message
       end
 
-      def write(stdin, input)
+      private def write(stdin, input)
         stdin.write(input)
       rescue SystemCallError
         # The program ended without reading its input; its status says why.
@@ -93,7 +91,7 @@ module CrossLint
         stdin.close
       end
 
-      def text(pipe) = pipe.read.force_encoding(Encoding::UTF_8).scrub
+      private def text(pipe) = pipe.read.force_encoding(Encoding::UTF_8).scrub
     end
   end
 end

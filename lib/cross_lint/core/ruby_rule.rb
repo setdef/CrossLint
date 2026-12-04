@@ -91,17 +91,15 @@ module CrossLint
         stop(artifact, error)
       end
 
-      private
-
       # A Timeout::Error that leaves the rule is one the rule set itself,
       # and a fault like any other.
-      def check(artifact, read)
+      private def check(artifact, read)
         @rule.check(Rule::Artifact.new(artifact, read))
       rescue Timeout::Error => error
         stop(artifact, error)
       end
 
-      def stop(artifact, error) = raise(Stopped, Fault.of(error, plugin: @plugin, rule: @name, artifact: artifact.location))
+      private def stop(artifact, error) = raise(Stopped, Fault.of(error, plugin: @plugin, rule: @name, artifact: artifact.location))
     end
   end
 end

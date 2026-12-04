@@ -58,11 +58,9 @@ class BuildArchiveTest < Minitest::Test
     assert_equal [1, "notes.txt\n"], [status.exitstatus, err.lines.last]
   end
 
-  private
+  private def git(*) = system("git", *, chdir: @root, exception: true)
 
-  def git(*) = system("git", *, chdir: @root, exception: true)
-
-  def run_script
+  private def run_script
     env = { "PATH" => [@bin, ENV.fetch("PATH")].join(File::PATH_SEPARATOR), "BUNDLE_PATH" => File.join(@bin, "bundle-path") }
     out, err, status = Open3.capture3(env, "bash", ".github/scripts/build-archive.sh", "linux-x86_64", "archives", chdir: @root)
     [status, out, err]

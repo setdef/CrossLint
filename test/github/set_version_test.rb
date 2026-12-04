@@ -81,17 +81,15 @@ class SetVersionTest < Minitest::Test
     assert_equal [LOCK, REFERENCE], files.drop(1)
   end
 
-  private
-
-  def write(contents)
+  private def write(contents)
     contents.each { |path, text| File.binwrite(File.join(@root, path), text) }
   end
 
-  def files = ["crosslint.usage.kdl", "Gemfile.lock", "docs/reference/cli.md"].map { |path| File.binread(File.join(@root, path)) }
+  private def files = ["crosslint.usage.kdl", "Gemfile.lock", "docs/reference/cli.md"].map { |path| File.binread(File.join(@root, path)) }
 
-  def paths = Dir.glob("**/*", File::FNM_DOTMATCH, base: @root).select { |path| File.file?(File.join(@root, path)) }.sort
+  private def paths = Dir.glob("**/*", File::FNM_DOTMATCH, base: @root).select { |path| File.file?(File.join(@root, path)) }.sort
 
-  def run_script(version)
+  private def run_script(version)
     out, err, status = Open3.capture3("bash", File.join(@root, ".github/scripts/set-version.sh"), version)
     [status, out, err]
   end
