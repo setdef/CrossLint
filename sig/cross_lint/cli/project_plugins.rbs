@@ -1,0 +1,42 @@
+module CrossLint
+  class CLI
+    # The plugins a project lists, as a command line's words and the
+    # program's help need them: read from what is on disk, without
+    # fetching, from the folder the command line gives.
+    class ProjectPlugins
+      # The plugins listed in the project `line` gives, which `app` reads
+      # when it is first called.
+      def initialize: (CommandLine line, ^() -> App app) -> void
+
+      # The reader of plugin commands, once the first word of the line is
+      # known to be a plugin the configuration lists. Raises
+      # CommandLine::Error before anything is fetched or loaded when it is
+      # not, and the mistake that stopped the reading of the project,
+      # unless the line asks for help.
+      def commands: () -> PluginCommands
+
+      # The plugin the words of the line name, and its command, or nil for
+      # the command when they name the plugin alone. Nil when the project
+      # can't be read, or the plugin isn't fetched yet. Raises as
+      # `commands` does.
+      def named: () -> [Core::Plugin, Core::CommandDeclaration?]?
+
+      # What the program's help says of the plugins: their commands, a
+      # line for each shared plugin not fetched yet, or the reason none is
+      # shown, since help never fails for a mistake in a project.
+      def help: () -> Help::Plugins
+
+      private
+
+      @line: CommandLine
+
+      @app: ^() -> App
+
+      @listing: (Core::PluginListing | Core::Mistake)?
+
+      # The plugins the project lists that are on disk, or the mistake that
+      # stopped the reading of the project.
+      def listing: () -> (Core::PluginListing | Core::Mistake)
+    end
+  end
+end

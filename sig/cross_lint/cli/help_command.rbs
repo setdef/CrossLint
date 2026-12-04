@@ -1,0 +1,37 @@
+module CrossLint
+  class CLI
+    # crosslint --help, crosslint help, crosslint with no command, and the
+    # help of a plugin or its command: writes the help to standard output,
+    # and returns exit status 0.
+    class HelpCommand
+      # Help for the command line `line`, which `plugins` gives the
+      # project's plugins for, written to `console`.
+      def initialize: (CommandLine line, ProjectPlugins plugins, Console console) -> void
+
+      # Writes the help of `command`, or of the program when it is nil,
+      # which lists the commands of the plugins the project lists.
+      def program: (UsageSpec::Command? command) -> Integer
+
+      # Writes the short help that crosslint with no command prints.
+      def short: () -> Integer
+
+      # Writes the help of the plugin, or of its command, that the words of
+      # the line name, as crosslint PLUGIN, crosslint PLUGIN COMMAND
+      # --help, and crosslint help PLUGIN COMMAND ask. Writes the program's
+      # help, with the reason, when the project can't be read or the plugin
+      # isn't fetched yet. Raises as ProjectPlugins#commands does.
+      def plugin: () -> Integer
+
+      private
+
+      @line: CommandLine
+
+      @plugins: ProjectPlugins
+
+      @console: Console
+
+      # Writes `text` to standard output, and returns 0.
+      def show: (String text) -> Integer
+    end
+  end
+end

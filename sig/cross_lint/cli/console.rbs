@@ -1,0 +1,41 @@
+module CrossLint
+  class CLI
+    # Where a run of crosslint writes, and how: standard output for what
+    # the person asked for, standard error for what CrossLint says about
+    # itself, the environment that decides on color, and whether to write
+    # debug output.
+    class Console
+      # Standard output.
+      attr_reader out: _Output
+
+      # Standard error.
+      attr_reader err: _Output
+
+      # A console that writes to `out` and `err`, reads `env`, and writes
+      # debug output when `debug`.
+      def initialize: (out: _Output, err: _Output, env: _Environment, debug: bool) -> void
+
+      # Writes `text` to standard output as it is.
+      def write: (String text) -> untyped
+
+      # Writes `message` to standard error as a line that begins with
+      # PREFIX.
+      def say: (String message) -> untyped
+
+      # Whether to write debug output: with --debug, or with DEBUG set to
+      # a value that isn't empty.
+      def debug?: () -> bool
+
+      # Whether to color what goes to standard output: never with a
+      # NO_COLOR that isn't empty, or TERM=dumb; else with a FORCE_COLOR
+      # that isn't empty, or when standard output is a terminal.
+      def color?: () -> bool
+
+      private
+
+      @env: _Environment
+
+      @debug: bool
+    end
+  end
+end

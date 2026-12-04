@@ -24,6 +24,8 @@ module CrossLint
 
     attr_reader :flags
 
+    attr_reader :spec
+
     attr_reader :topic
 
     attr_reader :words
@@ -55,6 +57,10 @@ module CrossLint
     end
 
     def given?(long) = @given.include?(long)
+
+    def start = value("project") || Dir.pwd
+
+    def asks_for_help? = action == :help || command&.name == "help"
 
     def known_flags = base_flags + declared_flags + built_in_flags
 

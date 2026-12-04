@@ -1,0 +1,24 @@
+module CrossLint
+  class CLI
+    # crosslint update: moves each shared plugin in the project's
+    # configuration to the newest tag of its repository.
+    class UpdateCommand
+      # The update the command line `line` asks for, run by `app` and
+      # reported on `console`.
+      def initialize: (CommandLine line, App app, Console console) -> void
+
+      # Moves each shared plugin, or with --dry-run lists what it would
+      # move, and writes a line for each to standard error, none with
+      # --silent. Returns 0.
+      def call: () -> Integer
+
+      private
+
+      @line: CommandLine
+
+      @app: App
+
+      @console: Console
+    end
+  end
+end

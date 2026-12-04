@@ -1,0 +1,36 @@
+module CrossLint
+  class CLI
+    # crosslint init: writes the configuration with the recommended
+    # plugins in the project's folder, or moves the project from ng-nudge,
+    # and says on standard error what it does.
+    class InitCommand
+      # What init says to do next, once it has moved a project from
+      # ng-nudge.
+      NEXT_STEPS: String
+
+      # The init the command line `line` asks for, run by `app` and
+      # reported on `console`.
+      def initialize: (CommandLine line, App app, Console console) -> void
+
+      # Writes the configuration, or with --dry-run lists what it would
+      # write, and says what it wrote, nothing with --silent. With
+      # --from-ng-nudge, moves the project from ng-nudge instead. Returns
+      # 0.
+      def call: () -> Integer
+
+      private
+
+      @line: CommandLine
+
+      @app: App
+
+      @console: Console
+
+      # Moves the project at `start` from ng-nudge, with `force` and
+      # `dry_run` as given: says each change before it makes the first, as
+      # "will" or, with `dry_run`, "would", and says what to do next after
+      # the last, unless `silent`. Returns 0.
+      def move_from_ng_nudge: (String start, force: bool, dry_run: bool, silent: bool) -> Integer
+    end
+  end
+end

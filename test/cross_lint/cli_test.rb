@@ -868,13 +868,13 @@ class CLITest < Minitest::Test
       "crosslint: will move .config/ng-nudge/debt.tsv to .config/crosslint/debt.tsv, byte for byte, with 0 entries\n",
       %(crosslint: will convert srcDir "./app/" to src-dir "app"\n),
       %(crosslint: will set src-dir "app" in the angular plugin\n),
-      "crosslint: #{CrossLint::CLI::NEXT_STEPS}\n",
+      "crosslint: #{CrossLint::CLI::InitCommand::NEXT_STEPS}\n",
 ]
 
     assert_equal ["", lines.join, 0], init("init", "--from-ng-nudge", app:)
     assert_equal [%w[angular debt], false], [configuration.read("#{WORK}/app").plugins.map(&:name), debt_files.exist?("#{WORK}/app", ".config/ng-nudge/debt.tsv")]
     assert_equal "moved from ng-nudge; next, replace ng-nudge's dev dependency and each npx ng-nudge in your scripts and CI with crosslint check, " \
-      "and run crosslint debt update once", CrossLint::CLI::NEXT_STEPS
+      "and run crosslint debt update once", CrossLint::CLI::InitCommand::NEXT_STEPS
   end
 
   def test_init_from_ng_nudge_says_each_file_node_glob_and_crosslint_find_differently_after_the_changes_and_before_what_to_do_next
@@ -887,7 +887,7 @@ class CLITest < Minitest::Test
       "crosslint: node-glob finds src/a.pipe.ts as a pipe, and CrossLint doesn't\n",
       "crosslint: CrossLint finds src/b.pipe.ts as a pipe, and node-glob doesn't\n",
       "crosslint: #{CrossLint::Core::NgNudge::Move::WHY}\n",
-      "crosslint: #{CrossLint::CLI::NEXT_STEPS}\n",
+      "crosslint: #{CrossLint::CLI::InitCommand::NEXT_STEPS}\n",
 ], err.lines
     assert_equal "", init("init", "--from-ng-nudge", "--silent", app: ng_nudge_app({}, globs: { "**/*.pipe.ts" => %w[a.pipe.ts] }).first)[1]
   end

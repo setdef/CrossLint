@@ -1,0 +1,52 @@
+module CrossLint
+  class CLI
+    # crosslint check, and crosslint PLUGIN COMMAND, which runs the check
+    # with the command's name for the plugin's step: checks the project,
+    # writes the report, and returns the exit status.
+    class CheckCommand
+      # Each value of --warnings, as Core::Check takes it.
+      WARNINGS: Hash[String, :all | :none | :error]
+
+      # The check the command line `line` asks for, run by `app` and
+      # reported on `console`.
+      def initialize: (CommandLine line, App app, Console console) -> void
+
+      # Runs crosslint check: checks the project, writes the report, and
+      # returns 1 when the check failed, 0 when it passed, and 2 at a
+      # fault.
+      def call: () -> Integer
+
+      # Runs crosslint PLUGIN COMMAND, as the words of the line say: finds
+      # the plugin and its command among those the project lists, which
+      # `plugins` resolves, and which is a mistake, naming the nearest
+      # spelling, when there is none, and runs the check as the command,
+      # which exits with 0 unless a fault stops a plugin.
+      def plugin: (ProjectPlugins plugins) -> Integer
+
+      private
+
+      @line: CommandLine
+
+      @app: App
+
+      @console: Console
+
+      # Checks `project`, writes the report, and returns the exit status:
+      # 2 at a fault, 1 when the check failed, 0 otherwise. `command` is a
+      # plugin's name and the name of one of its commands, when the check
+      # runs as a plugin's command, and `flags` the command's own flags
+      # given.
+      def check: (Core::Project project, ?[String, String]? command, ?Hash[String, String | true] flags) -> Integer
+
+      # What --warnings asks for, or nil when the line doesn't give it.
+      def warnings: () -> (:all | :none | :error)?
+
+      # What --silent or --quiet asks for, or nil for neither.
+      def verbosity: () -> (:quiet | :silent)?
+
+      # Whether to color the report: never with --no-color, else as the
+      # console says.
+      def color?: () -> bool
+    end
+  end
+end
