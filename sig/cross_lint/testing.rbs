@@ -3,6 +3,15 @@ module CrossLint
   # the in-memory one included. A Minitest test includes a contract and
   # defines the methods its interface lists.
   module Testing
+    # The place `placeless` gives every place, and a test gives the values
+    # it compares with placeless ones.
+    NOWHERE: Core::Place
+
+    # `value` with every place in it, in its arrays, and in the value
+    # objects it holds made NOWHERE, so that values two adapters read
+    # compare equal when they differ only in where each line is.
+    def self.placeless: (untyped value) -> untyped
+
     # What a test of a configuration adapter defines.
     interface _ConfigurationTest
       # A port for the projects in `projects`, each a folder relative to
@@ -126,9 +135,6 @@ module CrossLint
       # A configuration with every kind of line, and strings that need
       # escapes.
       def written_configuration: (String file) -> Core::Configuration
-
-      # `configuration` with every place on line 0 of its file.
-      def without_lines: (Core::Configuration configuration) -> Core::Configuration
     end
 
     # What a test of a plugin-manifest adapter defines.
@@ -218,13 +224,6 @@ module CrossLint
 
       # A condition that the piece exists.
       def exists: (String piece) -> Core::Condition::PieceExists
-
-      # The place of a condition the test makes, which its comparison
-      # leaves out.
-      def nowhere: () -> Core::Place
-
-      # The condition's inspection without its places.
-      def without_lines: (untyped condition) -> String
     end
 
     # What a test of a project-files adapter defines.

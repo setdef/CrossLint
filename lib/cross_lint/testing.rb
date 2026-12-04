@@ -5,6 +5,17 @@ require_relative "core"
 
 module CrossLint
   module Testing
+    NOWHERE = Core::Place.new(file: "nowhere", line: 0)
+
+    def self.placeless(value)
+      case value
+      when Core::Place then NOWHERE
+      when Array then value.map { |each| placeless(each) }
+      when Data then value.with(**value.to_h.transform_values { |each| placeless(each) })
+      else value
+      end
+    end
+
     module ConfigurationContract
       def test_finds_the_root_in_the_folder_it_starts_from
         port = configuration_port({ "app" => ["one"] })
@@ -162,7 +173,7 @@ module CrossLint
 
         assert port.exist?(root)
         assert_equal root, port.find_root(folder("fresh/inner"))
-        assert_equal without_lines(written), without_lines(port.read(root))
+        assert_equal Testing.placeless(written), Testing.placeless(port.read(root))
       end
 
       def test_replaces_the_configuration_it_has_whole
@@ -170,7 +181,7 @@ module CrossLint
         written = written_configuration(port.file).with(plugins: [], policies: [], warnings: nil, verbosity: nil)
         port.write(folder("app"), written)
 
-        assert_equal without_lines(written), without_lines(port.read(folder("app")))
+        assert_equal Testing.placeless(written), Testing.placeless(port.read(folder("app")))
       end
 
       def test_puts_back_the_configuration_a_write_replaced
@@ -219,13 +230,6 @@ module CrossLint
 ],
           warnings: :none, verbosity: :quiet)
       end
-
-      private def without_lines(configuration)
-        place = Core::Place.new(file: configuration.file, line: 0)
-        settings = -> (each) { each.map { |setting| setting.with(place:, children: settings.call(setting.children)) } }
-        configuration.with(plugins: configuration.plugins.map { |plugin| plugin.with(place:, settings: settings.call(plugin.settings)) },
-          policies: configuration.policies.map { |policy| policy.with(place:) })
-      end
     end
 
     module PluginManifestsContract
@@ -256,14 +260,16 @@ module CrossLint
       end
 
       def test_reads_the_when_condition_of_a_policy
-        conditions = signatures_manifest.policies.map { |policy| without_lines(policy.condition) }
-        not_test = Core::Condition::Not.new(condition: exists("test"), place: nowhere)
+        conditions = Testing.placeless(signatures_manifest.policies.map(&:condition))
+        signature = exists("signature")
+        test = exists("test")
+        not_test = Core::Condition::Not.new(condition: test, place: NOWHERE)
 
         assert_equal [
-          without_lines(nil),
-          without_lines(not_test),
-          without_lines(Core::Condition::All.new(conditions: [exists("signature"), exists("test")], place: nowhere)),
-          without_lines(Core::Condition::Any.new(conditions: [exists("signature"), not_test], place: nowhere)),
+          nil,
+          not_test,
+          Core::Condition::All.new(conditions: [signature, test], place: NOWHERE),
+          Core::Condition::Any.new(conditions: [signature, not_test], place: NOWHERE),
 ], conditions
       end
 
@@ -326,12 +332,7 @@ module CrossLint
 
       private def signatures_manifest = read_manifest(manifests_port(example: ["plugins/signatures"]), "plugins/signatures")
 
-      private def exists(piece) = Core::Condition::PieceExists.new(piece:, place: nowhere)
-
-      private def nowhere = Core::Place.new(file: "plugin.kdl", line: 0)
-
-      # Places differ between adapters, so conditions are compared without them.
-      private def without_lines(condition) = condition.inspect.gsub(/,? place=#<data [^>]*>/, "")
+      private def exists(piece) = Core::Condition::PieceExists.new(piece:, place: NOWHERE)
     end
 
     module ProjectFilesContract
