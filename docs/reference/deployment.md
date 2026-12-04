@@ -55,7 +55,7 @@ CrossLint keeps each shared plugin it fetches in a folder of the user's, outside
 | Linux and macOS | `$XDG_CACHE_HOME/crosslint` when `XDG_CACHE_HOME` is an absolute path, and `~/.cache/crosslint` when it is unset, empty, or relative |
 | Windows | `%LOCALAPPDATA%\crosslint\cache`, or `AppData\Local\crosslint\cache` in the user's home folder when `LOCALAPPDATA` is unset or empty |
 
-The home folder is the one Ruby's `Dir.home` finds, which on macOS and Linux is `HOME` when it is set, and the system's record of the user otherwise. When Ruby finds none, CrossLint stops with exit status 2.
+The home folder is the one Ruby's `Dir.home` finds, which on macOS and Linux is `HOME` when it is set, and the system's record of the user otherwise. When Ruby finds none, CrossLint stops with exit status 2, and its message says to set `XDG_CACHE_HOME`, or `LOCALAPPDATA` on Windows.
 
 Each copy is in `plugins/KEY/NAME` below the cache folder, where `KEY` comes from the URL and the ref alone and `NAME` is the plugin's name, so a folder that CI restores between runs gives each check its copies with no request. The layout may change in a minor or patch release ([Versions](../../README.md#versions)), so leave the folder to CrossLint.
 

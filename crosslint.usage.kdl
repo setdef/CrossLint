@@ -62,6 +62,8 @@ The order of the findings never depends on the order the filesystem lists files 
 
 CrossLint runs Git without the GIT_ variables in CrossLint's environment, such as GIT_DIR and GIT_INDEX_FILE, which Git sets for a hook. So crosslint check checks the project when a Git hook runs it, as a pre-commit hook in a linked worktree does, and never the repository those variables name.
 
+Writes nothing in the project, so it runs in a checkout it can't write to. It may fill the plugin cache: when a shared plugin the configuration lists isn't in the cache folder, outside the project, it fetches the plugin there first, and says so on standard error before it does.
+
 A plugin's step can excuse violations, as the debt plugin does for those its debt file lists, and report paid-off entries: an entry no violation matches any more records a debt already paid, and fails the check until crosslint debt update removes it.
 """#
   flag "--warnings <mode>" help="Show warnings, hide them, or let them fail the check" {
@@ -140,7 +142,9 @@ A plugin whose ref isn't a plain vX.Y.Z or X.Y.Z tag, such as a prerelease tag o
 
 Writes one line to standard error for each shared plugin, saying what changed or why nothing did, and each tag it skipped, with that tag's minimum version. When the repository has newer versions that aren't compatible, the line goes on with "newer incompatible versions:", the highest tag of each, the lowest first, and the highest tag, which crosslint update --latest moves to, or, when that tag's minimum version is newer than this CrossLint, to the newest tag below it that this CrossLint reads. Update doesn't fetch that tag, so the line can't say which. That holds whether or not the plugin moved, and with --dry-run too.
 """#
-  flag "-n --dry-run" help="List the changes, and make none"
+  flag "-n --dry-run" help="List the changes, and change nothing in the project" {
+    long_help "Lists the changes, and changes nothing in the project. It still fetches each tag it tries into the plugin cache folder, outside the project."
+  }
   flag "--latest" help="Move to the highest version tag, even when it isn't compatible" {
     long_help "Moves each shared plugin whose ref is a plain version tag to the highest version among its repository's tags, even when that version isn't compatible with the ref and may break the project. It leaves a plugin whose ref isn't a plain version tag, or whose repository has no version tag, where it is, as it does without --latest. Combines with --dry-run."
   }

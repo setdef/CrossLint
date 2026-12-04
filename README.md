@@ -292,7 +292,7 @@ $ gh attestation verify crosslint-VERSION-PLATFORM.tar.gz --repo setdef/CrossLin
 ```
 <!-- SPDX-SnippetEnd -->
 
-To uninstall CrossLint, delete the unpacked folder. If you listed a shared plugin, also delete the cache folder CrossLint fetched it into: `$XDG_CACHE_HOME/crosslint`, or `~/.cache/crosslint` when `XDG_CACHE_HOME` isn't set to an absolute path, or `%LOCALAPPDATA%\crosslint\cache` on Windows.
+To uninstall CrossLint, delete the unpacked folder. If you listed a shared plugin, also delete the [cache folder](docs/reference/deployment.md#the-cache-folder) CrossLint fetched it into.
 
 ## Usage
 
