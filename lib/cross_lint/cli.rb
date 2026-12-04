@@ -98,9 +98,9 @@ module CrossLint
     rescue CommandLine::Error => error
       say(error.message)
     rescue Core::Mistakes => mistakes
-      mistakes.all.map { |mistake| say(text(mistake)) }.max
+      mistakes.all.map { |mistake| say(mistake.text) }.max
     rescue Core::Mistake => mistake
-      say(text(mistake))
+      say(mistake.text)
     rescue StandardError, ScriptError => error
       bug(error)
     end
@@ -147,7 +147,7 @@ module CrossLint
 
     private def help_plugins(found)
       if found.is_a?(Core::Mistake)
-        return Help::Plugins.new(commands: [], notes: ["Not shown, because CrossLint couldn't read the project's plugins: #{text(found)}"])
+        return Help::Plugins.new(commands: [], notes: ["Not shown, because CrossLint couldn't read the project's plugins: #{found.text}"])
       end
 
       commands = found.plugins.flat_map { |plugin| plugin.manifest.commands.map { |command| [plugin.name, command] } } #: Array[[String, Core::CommandDeclaration]]
@@ -172,8 +172,6 @@ module CrossLint
       @out.write(Help.new(spec, plugins: help_plugins(found)).render)
       0
     end
-
-    private def text(mistake) = [mistake.location, mistake.message].reject(&:empty?).join(": ")
 
     private def check(spec, line)
       app = application(spec)

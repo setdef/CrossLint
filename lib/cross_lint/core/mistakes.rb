@@ -13,7 +13,7 @@ module CrossLint
       def self.of(mistakes) = mistakes.one? ? mistakes.fetch(0) : new(mistakes)
 
       def initialize(all)
-        super("#{all.size} mistakes: " + all.map { |mistake| [mistake.location, mistake.message].reject(&:empty?).join(": ") }.join("; "))
+        super("#{all.size} mistakes: " + all.map(&:text).join("; "))
         @all = all
       end
     end

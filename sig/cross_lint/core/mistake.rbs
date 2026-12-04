@@ -8,6 +8,7 @@ module CrossLint
     # place = CrossLint::Core::Place.new(file: "plugin.kdl", line: 2)
     # mistake = CrossLint::Core::Mistake.new("unknown node \"file\"", place:)
     # mistake.location # => "plugin.kdl:2"
+    # mistake.text # => "plugin.kdl:2: unknown node \"file\""
     # ```
     class Mistake < StandardError
       # Where the mistake is, or nil.
@@ -38,6 +39,10 @@ module CrossLint
 
       # The place as a message says it, or "" where there is none.
       def location: () -> String
+
+      # The mistake as a line says it: its place, where it has one, then
+      # its message, as "plugin.kdl:2: unknown node \"file\"".
+      def text: () -> String
     end
   end
 end

@@ -31,6 +31,8 @@ module CrossLint
       end
 
       def location = place.to_s
+
+      def text = [location, message].reject(&:empty?).join(": ")
     end
   end
 end

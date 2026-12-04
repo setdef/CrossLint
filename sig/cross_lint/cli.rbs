@@ -153,9 +153,6 @@ module CrossLint
     # it is not.
     def resolved: (UsageSpec spec, CommandLine line) -> [PluginCommands, Core::PluginListing | Core::Mistake]
 
-    # `mistake` as a line says it: its file and line, then its message.
-    def text: (Core::Mistake mistake) -> String
-
     # Runs crosslint check: checks the project, writes the report, and
     # returns 1 when the check failed, 0 when it passed, and 2 at a fault.
     def check: (UsageSpec spec, CommandLine line) -> Integer
