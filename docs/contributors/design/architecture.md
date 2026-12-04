@@ -9,7 +9,7 @@ How CrossLint's code divides, and which way dependencies point. The decision is 
 | Core | `lib/cross_lint/core/` | The domain's value objects, one use case per command, and `CrossLint::Rule` and `CrossLint::Artifacts`, the classes a helper on CrossLint's Ruby inherits from | Ruby's core and standard library |
 | Ports | `sig/cross_lint/ports.rbs` | One RBS interface for each thing outside the core | Nothing; Ruby never loads them |
 | Adapters | `lib/cross_lint/adapters/` | One implementation of a port per format or system, and an in-memory one of each | The core, and gems |
-| Contract tests | `lib/cross_lint/testing.rb` | For each port, the Minitest tests every adapter of it passes | The core, and Minitest |
+| Contract tests | `lib/cross_lint/testing.rb` and beside it | For each port, the Minitest tests every adapter of it passes | The core, and Minitest |
 | Command line | `lib/cross_lint/cli.rb` and beside it | Reading arguments by `crosslint.usage.kdl` and the commands the project's plugins declare, calling one use case, and turning its result into an exit status | The composition root |
 | Composition root | `lib/cross_lint/app.rb` | Building the adapters and handing them to a use case | Everything above |
 | Built-in plugins | `plugins/angular/`, `plugins/debt/` | Each a folder with a `plugin.kdl`, its helpers, and its tests with their fixtures | Only what any plugin can reach |

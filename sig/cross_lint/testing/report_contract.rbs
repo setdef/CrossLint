@@ -1,0 +1,60 @@
+module CrossLint
+  module Testing
+    # What a report adapter's test defines.
+    interface _ReportTest
+      # A port that writes where `reported` reads.
+      def report_port: () -> _Report
+
+      # What the port wrote: each violation as its path, message, plugin,
+      # policy, and severity; each notice as its file, line, and message;
+      # each fault as its plugin, rule, artifact, and message; each paid-off
+      # entry, one whose message is "is paid off", as its artifact, message,
+      # plugin, and policy; each line a step wrote; and the summary line
+      # without "crosslint: ", or nil for none.
+      def reported: () -> {findings: Array[[String, String, String, String, Core::severity]],
+                           notices: Array[[String, Integer, String]], faults: Array[[String, String, String?, String]],
+                           paid_off: Array[[String, String, String, String]], wrote: Array[String], summary: String?}
+    end
+
+    # The tests every adapter of the report port passes.
+    module ReportContract : _ReportTest, Minitest::Assertions
+      # write reports the violations in the order the result has them.
+      def test_reports_each_violation_in_order: () -> void
+
+      # write reports notices, and none of them as a finding.
+      def test_reports_each_notice_apart_from_the_findings: () -> void
+
+      # start reports no finding, notice, or summary.
+      def test_reports_no_finding_and_no_summary_when_a_check_starts: () -> void
+
+      # write reports the summary at the normal verbosity.
+      def test_reports_the_summary_unless_quiet_or_silent: () -> void
+
+      # write reports the findings and no summary under --quiet.
+      def test_reports_no_summary_when_quiet: () -> void
+
+      # write writes nothing under --silent for a result with no faults.
+      def test_reports_nothing_when_silent: () -> void
+
+      # write reports each paid-off entry, and none of them as a violation.
+      def test_reports_each_paid_off_entry_apart_from_the_violations: () -> void
+
+      # write reports each line a step wrote, except under --silent.
+      def test_reports_each_file_a_step_wrote_unless_silent: () -> void
+
+      # write reports each fault, even under --silent.
+      def test_reports_each_fault_even_when_silent: () -> void
+
+      private
+
+      # A violation of tests/has-test on the ruby-file at `path`.
+      def violation: (String path, String message, ?Core::severity severity) -> Core::Violation
+
+      # A result with these findings, notices, verbosity, faults, and lines
+      # written, and a summary of two ruby-file artifacts with no
+      # violations.
+      def result: (Array[Core::Violation | Core::PaidOffEntry | Core::Artifact] findings, ?notices: Array[Core::Notice],
+                   ?verbosity: (:normal | :quiet | :silent), ?faults: Array[Core::Fault], ?wrote: Array[String]) -> Core::CheckResult
+    end
+  end
+end

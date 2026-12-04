@@ -1,0 +1,29 @@
+module CrossLint
+  module Testing
+    # What a test of an ng-nudge adapter defines.
+    interface _NgNudgeTest
+      # A port for a project in `ng_nudge_root` that has these files, each
+      # by its path relative to the root and its text. No other project
+      # has any.
+      def ng_nudge_port: (Hash[String, String] files) -> _NgNudge
+
+      # The absolute path of the project's root.
+      def ng_nudge_root: () -> String
+    end
+
+    # The tests every adapter of the ng-nudge port passes.
+    module NgNudgeContract : _NgNudgeTest, Minitest::Assertions
+      # settings gives the text of rc.json as it is.
+      def test_reads_the_text_of_rc_json_as_it_is: () -> void
+
+      # settings gives nil when there is no rc.json.
+      def test_reads_no_text_when_there_is_no_rc_json: () -> void
+
+      # extensions lists the files ng-nudge loads, by folder and name.
+      def test_lists_the_files_ng_nudge_loads_in_the_order_of_folder_and_name: () -> void
+
+      # extensions lists no file ng-nudge doesn't load.
+      def test_lists_no_file_ng_nudge_does_not_load: () -> void
+    end
+  end
+end

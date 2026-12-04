@@ -1,0 +1,37 @@
+module CrossLint
+  module Testing
+    # What a test of a CrossLintRuby adapter defines.
+    interface _CrossLintRubyTest
+      # A port that holds `files`, each Ruby source by its path relative
+      # to plugin_base, with `/`.
+      def crosslint_ruby_port: (Hash[String, String] files) -> _CrossLintRuby
+
+      # The absolute path of the folder that holds each plugin's folder.
+      def plugin_base: () -> String
+    end
+
+    # The tests every adapter of the CrossLintRuby port passes.
+    module CrossLintRubyContract : _CrossLintRubyTest, Minitest::Assertions
+      # load defines a file's classes in the namespace, not at the top level.
+      def test_puts_a_files_constants_in_the_namespace_it_is_given: () -> void
+
+      # load keeps classes of one name in two plugins apart.
+      def test_keeps_two_plugins_classes_of_one_name_apart: () -> void
+
+      # load raises a mistake naming the manifest and the line for a file
+      # that isn't there.
+      def test_stops_at_a_file_the_plugins_folder_lacks: () -> void
+
+      # load raises what the file raises.
+      def test_raises_what_the_file_raises: () -> void
+
+      private
+
+      # The place on `line` of the manifest of the plugin named `name`.
+      def manifest_place: (String name, Integer line) -> Core::Place
+
+      # A local plugin named `name`, in that folder of plugin_base.
+      def ruby_plugin: (String name) -> Core::Plugin
+    end
+  end
+end
