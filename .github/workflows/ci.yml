@@ -15,7 +15,9 @@
 # generates, and REUSE), which fast.yml also runs on every push of its
 # own; and on macOS and Windows the tests, each with the Ruby, the Node,
 # and tools mise.toml pins. The macOS and Windows jobs leave out the
-# Gemfile's check group, which only rake check uses.
+# Gemfile's check group, which only rake check uses. Each of the three
+# then runs rake test:quarantined, the tests with the flaky ones
+# test/quarantine.yml lists, which warns when it fails and fails no job.
 #
 # For a tag, and for a run started by hand, the run also builds the app
 # with Fledge on each platform in the README's Compatibility table, packs
@@ -131,6 +133,11 @@ jobs:
       - name: Run every check
         run: bundle exec rake check
 
+      # The tests test/quarantine.yml lists, with the rest. A failure puts a
+      # warning on the run, and the job passes.
+      - name: Run every test, the quarantined ones too
+        run: bundle exec rake test:quarantined || echo "::warning title=Quarantined tests::rake test:quarantined failed on $RUNNER_OS, so a quarantined test is still flaky or another test failed"
+
   test-macos:
     name: Tests (macOS)
     runs-on: macos-15
@@ -164,6 +171,11 @@ jobs:
 
       - name: Run the tests
         run: bundle exec rake test
+
+      # The tests test/quarantine.yml lists, with the rest. A failure puts a
+      # warning on the run, and the job passes.
+      - name: Run every test, the quarantined ones too
+        run: bundle exec rake test:quarantined || echo "::warning title=Quarantined tests::rake test:quarantined failed on $RUNNER_OS, so a quarantined test is still flaky or another test failed"
 
   # Windows' Ruby is RubyInstaller's, with the DLLs and the MSYS2 its gems
   # compile with, all from mise.toml.
@@ -208,6 +220,11 @@ jobs:
 
       - name: Run the tests
         run: bundle exec rake test
+
+      # The tests test/quarantine.yml lists, with the rest. A failure puts a
+      # warning on the run, and the job passes.
+      - name: Run every test, the quarantined ones too
+        run: bundle exec rake test:quarantined || echo "::warning title=Quarantined tests::rake test:quarantined failed on $RUNNER_OS, so a quarantined test is still flaky or another test failed"
 
   # The Linux archive is built on Ubuntu 24.04, not a newer one: two gems
   # with C extensions compile on the build computer, and a newer glibc there
