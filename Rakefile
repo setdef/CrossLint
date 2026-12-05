@@ -152,9 +152,11 @@ task :rubycritic do
   sh "rubycritic"
 end
 
-desc "Check lib/ against sig/ with Steep (Steepfile)"
+# Steep exits with 0 when it logs an error inside its own checking and
+# reports no type error, so tasks/steep_check.rb fails on that log line.
+desc "Check lib/ against sig/ with Steep (Steepfile), and fail when Steep logs an error"
 task :steep do
-  sh "steep", "check"
+  ruby "tasks/steep_check.rb", "steep", "check"
 end
 
 namespace :usage do
