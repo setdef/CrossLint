@@ -21,6 +21,13 @@ module CrossLint
     # that declares no flag of that name.
     VERSION: UsageSpec::Flag
 
+    # How a flag's long name is written on the line, as "--help".
+    LONG: ^(_Flag flag) -> String
+
+    # How a flag's one-letter name is written on the line, as "-h", or
+    # nil for a flag with none.
+    SHORT: ^(_Flag flag) -> String?
+
     # HELP and VERSION, but for each one that `spec` declares a flag of
     # the same long name in place of, with help of its own.
     def self.built_in_flags: (UsageSpec spec) -> Array[UsageSpec::Flag]
@@ -137,6 +144,12 @@ module CrossLint
     # when the letters run out.
     def read_short: (String letters, Array[String] words) -> void
 
+    # The flag that `spelling`, LONG or SHORT, writes as `typed`, or nil
+    # for none while probing or helping, which skip a flag they don't
+    # know. Raises Error, suggesting a flag `spelling` writes, for none
+    # otherwise.
+    def flag_for: (String typed, ^(_Flag) -> String? spelling) -> _Flag?
+
     # Sets `flag` to `value`, or ends the reading at --help or --version.
     def set: (_Flag flag, String? value) -> void
 
@@ -169,8 +182,5 @@ module CrossLint
 
     # `word`, as `CommandLine.shown` quotes it.
     def shown: (String word) -> String
-
-    # Words joined as in a sentence: "a", "a or b", "a, b, or c".
-    def list: (Array[String] words) -> String
   end
 end

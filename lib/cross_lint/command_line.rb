@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "did_you_mean"
+require_relative "core/spelling"
 
 module CrossLint
   class CommandLine
@@ -114,11 +114,14 @@ module CrossLint
       end
     end
 
+    LONG = -> (flag) { "--#{flag.long}" }
+
+    SHORT = -> (flag) { "-#{flag.short}" if flag.short }
+
     private def read_long(word, words)
-      name, value = word.delete_prefix("--").split("=", 2)
-      flag = find_flag { |known| known.long == name }
-      return unless flag || !(@probing || @helping)
-      raise Error, unknown_flag("--#{name}", known_flags.map { |known| "--#{known.long}" }) unless flag
+      typed, value = word.split("=", 2) #: [String, String?]
+      flag = flag_for(typed, LONG)
+      return unless flag
 
       value ||= words.shift if flag.value
       set(flag, value)
@@ -128,14 +131,20 @@ module CrossLint
       until letters.empty? || @action
         letter = letters[0]
         letters = letters[1..]
-        flag = find_flag { |known| known.short == letter }
-        return unless flag || !(@probing || @helping)
-        raise Error, unknown_flag("-#{letter}", known_flags.filter_map(&:short).map { |short| "-#{short}" }) unless flag
+        flag = flag_for("-#{letter}", SHORT)
+        return unless flag
         next set(flag, nil) unless flag.value
 
         set(flag, letters.empty? ? words.shift : letters)
         letters = ""
       end
+    end
+
+    private def flag_for(typed, spelling)
+      flag = find_flag { |known| spelling.call(known) == typed }
+      return flag if flag || @probing || @helping
+
+      raise Error, unknown_flag(typed, known_flags.filter_map(&spelling))
     end
 
     private def set(flag, value)
@@ -158,7 +167,7 @@ module CrossLint
       choices = flag.choices
       return value if choices.nil? || choices.include?(value)
 
-      raise Error, "--#{flag.long} takes #{list(choices)}, not #{shown(value)}"
+      raise Error, "--#{flag.long} takes #{Core::Spelling.list(choices)}, not #{shown(value)}"
     end
 
     # A word that is none of CrossLint's commands may be a plugin's name, or
@@ -187,7 +196,7 @@ module CrossLint
     private def unknown_flag(name, names) = suggest("#{scope} has no flag #{shown(name)}", name, names, scope)
 
     private def suggest(message, typed, names, where)
-      guess = DidYouMean::SpellChecker.new(dictionary: names).correct(typed).first
+      guess = Core::Spelling.nearest(typed, names)
       return "#{message}; did you mean #{guess}?" if guess
 
       "#{message}; #{where} --help lists them"
@@ -199,11 +208,5 @@ module CrossLint
     end
 
     private def shown(word) = self.class.shown(word)
-
-    private def list(words)
-      return words.join(" or ") if words.size < 3
-
-      "#{words.take(words.size - 1).join(', ')}, or #{words.last}"
-    end
   end
 end
