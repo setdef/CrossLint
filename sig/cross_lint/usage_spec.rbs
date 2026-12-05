@@ -258,6 +258,11 @@ module CrossLint
     # Reads a command, with its arguments, flags, and examples.
     def command: (Adapters::KDLDocument::Node node) -> Command
 
+    # The children of `node` with each name in `allowed`, in their order,
+    # by name, in the order of `allowed`. Raises Error at the first child
+    # with any other name.
+    def children: (Adapters::KDLDocument::Node node, Array[String] allowed) -> Hash[String, Array[Adapters::KDLDocument::Node]]
+
     # Reads an argument, which is written [name].
     def argument: (Adapters::KDLDocument::Node node) -> Argument
 

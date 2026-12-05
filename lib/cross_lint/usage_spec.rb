@@ -90,17 +90,11 @@ module CrossLint
       words, = arguments(node, 1)
       properties = properties(node, %w[effect global help])
       short, long, value = self.class.flag_names(words)
-      settings = node.children.to_h do |child|
-        raise Error, unknown(child) unless FLAG_SETTINGS.include?(child.name)
-
-        [child.name, child]
-      end
-      long_help_node, choices_node, default_node = settings.values_at("long_help", "choices", "default")
+      choices_node, default_node, long_help_node = children(node, FLAG_SETTINGS).values.map(&:last)
       long_help = long_help_node && text(long_help_node)
       choices = choices_node && only(choices_node)
       default = default_node && text(default_node)
-      Flag.new(short:, long:, value:, help: help("flag", words, properties), long_help:, choices:, default:,
-        global: properties.fetch("global", false))
+      Flag.new(short:, long:, value:, help: help("flag", words, properties), long_help:, choices:, default:, global: properties.fetch("global", false))
     end
 
     COMMAND_CHILDREN = %w[long_help arg flag example].freeze
@@ -108,12 +102,16 @@ module CrossLint
     private def command(node)
       name, = arguments(node, 1)
       properties = properties(node, %w[effect help])
+      named = children(node, COMMAND_CHILDREN)
+      Command.new(name:, help: help("cmd", name, properties), long_help: named.fetch("long_help").map { |child| text(child) }.last,
+        arguments: named.fetch("arg").map { |child| argument(child) }, flags: named.fetch("flag").map { |child| flag(child) },
+        examples: named.fetch("example").map { |child| example(child) })
+    end
+
+    private def children(node, allowed)
       children = node.children
-      children.each { |child| raise Error, unknown(child) unless COMMAND_CHILDREN.include?(child.name) }
-      Command.new(name:, help: help("cmd", name, properties), long_help: children.select { |child| child.name == "long_help" }.map { |child| text(child) }.last,
-        arguments: children.select { |child| child.name == "arg" }.map { |child| argument(child) },
-        flags: children.select { |child| child.name == "flag" }.map { |child| flag(child) },
-        examples: children.select { |child| child.name == "example" }.map { |child| example(child) })
+      children.each { |child| raise Error, unknown(child) unless allowed.include?(child.name) }
+      allowed.to_h { |name| [name, children.select { |child| child.name == name }] }
     end
 
     private def argument(node)
