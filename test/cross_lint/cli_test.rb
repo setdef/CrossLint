@@ -15,6 +15,10 @@ class CLITest < Minitest::Test
   TOP = File.expand_path("/")
   WORK = File.expand_path("/work")
 
+  # The shipped spec, read once, as CrossLint reads it: reading it takes
+  # longer than most tests here, and they read it some two hundred times.
+  def shipped_spec = CrossLint::UsageSpec.shipped
+
   # A spec that raises +error+ when CrossLint reads its flags.
   class BrokenSpec < CrossLint::UsageSpec
     def initialize(error) = @error = error
@@ -1049,7 +1053,7 @@ class CLITest < Minitest::Test
   def test_update_builds_the_app_it_needs_and_works_from_the_current_folder_unless_it_is_told_otherwise
     Dir.mktmpdir do |base|
       url = "https://example.test/#{SecureRandom.hex(8)}/signatures"
-      origin = repository_at(File.join(base, "origin", "signatures"), { "plugin.kdl" => "" }, tags: %w[v1.0.0 v1.2.0])
+      origin = signatures_origin
       config = write(base, "project/.config/crosslint/config.kdl", %(plugin "#{url}" ref="v1.0.0"\n))
       out, err, status = rewriting(url, origin) { Dir.chdir(File.join(base, "project")) { run_cli("update", spec: shipped_spec) } }
 
@@ -1062,7 +1066,7 @@ class CLITest < Minitest::Test
   def test_update_says_what_it_does_at_each_step_on_standard_error_with_debug_or_debug_set_and_never_changes_standard_output
     Dir.mktmpdir do |base|
       url = "https://example.test/#{SecureRandom.hex(8)}/signatures"
-      origin = repository_at(File.join(base, "origin", "signatures"), { "plugin.kdl" => "" }, tags: %w[v1.0.0 v1.2.0])
+      origin = signatures_origin
       write(base, "project/.config/crosslint/config.kdl", %(plugin "#{url}" ref="v1.0.0"\n))
       project = File.join(base, "project")
       rewriting(url, origin) do
@@ -1083,7 +1087,7 @@ class CLITest < Minitest::Test
   def test_update_prints_debug_output_even_with_silent_since_it_was_asked_for
     Dir.mktmpdir do |base|
       url = "https://example.test/#{SecureRandom.hex(8)}/signatures"
-      origin = repository_at(File.join(base, "origin", "signatures"), { "plugin.kdl" => "" }, tags: %w[v1.0.0 v1.2.0])
+      origin = signatures_origin
       write(base, "project/.config/crosslint/config.kdl", %(plugin "#{url}" ref="v1.0.0"\n))
       out, err, = rewriting(url, origin) { run_cli("update", "--silent", "--debug", "-C", File.join(base, "project"), spec: shipped_spec) }
 
@@ -1134,6 +1138,21 @@ class CLITest < Minitest::Test
       write(project, ".config/crosslint/config.kdl", %(plugin ".config/crosslint/tests"\n))
 
       assert_equal ["", "", 0], run_cli("update", "-C", project, spec: shipped_spec)
+    end
+  end
+
+  class << self
+    attr_accessor :origin
+  end
+
+  # The file URL of a repository of a shared plugin with the tags v1.0.0
+  # and v1.2.0, built once, in a folder of its own: the tests that update
+  # from it only fetch from it, and each fetches by a URL of its own.
+  private def signatures_origin
+    CLITest.origin ||= begin
+      folder = File.join(Dir.mktmpdir("crosslint-origin"), "signatures")
+      Minitest.after_run { FileUtils.rm_rf(File.dirname(folder)) }
+      repository_at(folder, { "plugin.kdl" => "" }, tags: %w[v1.0.0 v1.2.0])
     end
   end
 
