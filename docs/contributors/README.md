@@ -41,7 +41,7 @@ Run `rake check` before every push:
 $ mise exec -- bundle exec rake check
 ```
 
-`bundle exec rake` and `bundle exec rake gate` run the same task. It runs every check that CI's Linux job runs, in three lanes at the same time, so that the gate takes about as long as its slowest check:
+`bundle exec rake` and `bundle exec rake gate` run the same task. It runs every check that CI's Linux job runs, in three lanes at the same time, so that the gate takes as long as its slowest lane:
 
 1. The short checks, one after another, cheapest first:
    1. `usage lint` of `crosslint.usage.kdl`, and a check that `docs/reference/cli.md` is what `usage` generates from it.

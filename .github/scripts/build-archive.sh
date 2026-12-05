@@ -13,8 +13,9 @@
 # BUNDLE_PATH says where. A tracked file may be changed, as set-version.sh
 # changes the files that hold the version in a tag's run. After that
 # check, tasks/release_gems.rb fetches the files of the gems that only a
-# GitHub release holds, for the platform this computer runs, into vendor/cache, which Fledge leaves out of the app, Bundler
-# installs the gems, and rake build installs the packages each built-in plugin runs with
+# GitHub release holds, for the platform this computer runs, into
+# vendor/cache, which Fledge leaves out of the app, Bundler installs the
+# gems, and rake build installs the packages each built-in plugin runs with
 # (rake packages), which the app then carries, and lists them in the
 # archive's notices and SBOM. It stamps the app with the commit Git has
 # checked out and with PLATFORM, which `crosslint --version` prints.
