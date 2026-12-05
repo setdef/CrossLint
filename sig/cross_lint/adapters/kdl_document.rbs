@@ -152,8 +152,9 @@ module CrossLint
       def nodes_called: (String name) -> Array[Node]
 
       # The minimum version of the file, which a `crosslint` node at its
-      # top holds as its `min=`, or nil when it has no such node. Reads the node's `min=` and nothing else of it, so that a
-      # newer CrossLint's line, with more on it, still gives its version.
+      # top holds as its `min=`, or nil when it has no such node. Reads the
+      # node's `min=` and nothing else of it, so that a newer CrossLint's
+      # line, with more on it, still gives its version.
       # Raises Core::Mistake at that node when it isn't the first node, is
       # there twice, or has no `min=` that is a bare version, a string of
       # one to three numbers (Core::Version.parse).
