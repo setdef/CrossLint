@@ -6,7 +6,77 @@ require_relative "kdl_document/text"
 module CrossLint
   module Adapters
     class KDLDocument
-      class Node < Data.define(:name, :place, :arguments, :properties, :children, :property_spans); end
+      class Node < Data.define(:name, :place, :arguments, :properties, :children, :property_spans)
+        def mistake(message) = Core::Mistake.new(message, place:)
+
+        def counted_arguments(usage, count)
+          return arguments if arguments.size == count
+
+          raise mistake("#{name} has #{arguments.size} #{(arguments.size == 1) ? 'argument' : 'arguments'}; write it as #{usage}")
+        end
+
+        def strings(usage, count)
+          counted_arguments(usage, count).each do |value|
+            raise mistake("#{name} has #{value.inspect} where a string goes; write it as #{usage}") unless value.is_a?(String)
+          end
+        end
+
+        def string(usage)
+          strings(usage, 1)
+          arguments.first
+        end
+
+        def allowed_properties(allowed)
+          unknown = properties.keys - allowed
+          return properties if unknown.empty?
+
+          raise mistake(Core::Spelling.unknown("property", unknown.first, allowed, none: "#{name} takes none"))
+        end
+
+        def allowed_children(allowed)
+          children.each do |child|
+            next if allowed.include?(child.name)
+
+            raise child.mistake(Core::Spelling.unknown("node", child.name, allowed, none: "#{name} takes no children"))
+          end
+        end
+
+        def string_property(property)
+          return unless properties.key?(property)
+
+          value = properties.fetch(property)
+          return value if value.is_a?(String)
+
+          raise mistake("#{property}= takes a string, not #{value.inspect}")
+        end
+
+        def boolean_property(property)
+          return unless properties.key?(property)
+
+          value = properties.fetch(property)
+          return value if [true, false].include?(value)
+
+          raise mistake("#{property}= takes #true or #false, not #{value.inspect}")
+        end
+
+        def choice(property, value, choices)
+          return value.to_sym if choices.include?(value)
+
+          raise mistake(Core::Spelling.unknown(property, value, choices))
+        end
+
+        def optional_child(child_name)
+          found = children.select { |child| child.name == child_name }
+          again = found.at(1)
+          raise again.mistake("#{name} has #{child_name} twice; the first is on line #{found.fetch(0).place.line}") if again
+
+          found.first
+        end
+
+        def required_child(child_name)
+          optional_child(child_name) || raise(mistake("#{name} #{arguments.first.dump} has no #{child_name}"))
+        end
+      end
 
       # A property's value with the one type annotation its document allows there.
       class Typed < Data.define(:type, :value); end
@@ -52,27 +122,25 @@ module CrossLint
 
       def plain_string(node, name) = @text.plain_string(node, name)
 
-      def mistake(message, node) = Core::Mistake.new(message, place: node.place)
-
       # Only the line's min= is read, so that a newer CrossLint can add
       # other properties to the line and still have an older one name the
       # version it needs.
       def minimum
         first, again = nodes.select { |node| node.name == CROSSLINT }
         return unless first
-        raise mistake("crosslint is set twice; the first is on line #{first.place.line}", again) if again
+        raise again.mistake("crosslint is set twice; the first is on line #{first.place.line}") if again
 
         top = nodes.fetch(0)
         unless top.equal?(first)
-          raise mistake("crosslint comes after #{top.name} on line #{top.place.line}; write it as the first line, so that a CrossLint too old " \
-            "for the file says so before it reads any other", first)
+          raise first.mistake("crosslint comes after #{top.name} on line #{top.place.line}; write it as the first line, so that a CrossLint too old " \
+            "for the file says so before it reads any other")
         end
-        raise mistake("crosslint has no min=; write it as #{CROSSLINT_USAGE}", first) unless first.properties.key?("min")
+        raise first.mistake("crosslint has no min=; write it as #{CROSSLINT_USAGE}") unless first.properties.key?("min")
 
         text = first.properties.fetch("min")
         found = Core::MinimumVersion.parse(text, place: first.place) if text.is_a?(String)
-        found || raise(mistake("crosslint min= takes a version of one to three numbers in a string, with no operator or pre-release part, " \
-          "such as min=\"1.2\", not #{text.inspect}", first))
+        found || raise(first.mistake("crosslint min= takes a version of one to three numbers in a string, with no operator or pre-release part, " \
+          "such as min=\"1.2\", not #{text.inspect}"))
       end
 
       # The minimum, once the rest of its line is checked too.
@@ -81,79 +149,10 @@ module CrossLint
         return unless found
 
         line = nodes.fetch(0)
-        arguments(line, CROSSLINT_USAGE, 0)
-        properties(line, ["min"])
-        children(line, [])
+        line.counted_arguments(CROSSLINT_USAGE, 0)
+        line.allowed_properties(["min"])
+        line.allowed_children([])
         found
-      end
-
-      def arguments(node, usage, count)
-        values = node.arguments
-        return values if values.size == count
-
-        raise mistake("#{node.name} has #{values.size} #{(values.size == 1) ? 'argument' : 'arguments'}; write it as #{usage}", node)
-      end
-
-      def strings(node, usage, count)
-        arguments(node, usage, count).each do |value|
-          raise mistake("#{node.name} has #{value.inspect} where a string goes; write it as #{usage}", node) unless value.is_a?(String)
-        end
-      end
-
-      def string(node, usage)
-        strings(node, usage, 1)
-        node.arguments.first
-      end
-
-      def properties(node, allowed)
-        unknown = node.properties.keys - allowed
-        return node.properties if unknown.empty?
-
-        raise mistake(Core::Spelling.unknown("property", unknown.first, allowed, none: "#{node.name} takes none"), node)
-      end
-
-      def children(node, allowed)
-        node.children.each do |child|
-          next if allowed.include?(child.name)
-
-          raise mistake(Core::Spelling.unknown("node", child.name, allowed, none: "#{node.name} takes no children"), child)
-        end
-      end
-
-      def string_property(node, name)
-        return unless node.properties.key?(name)
-
-        value = node.properties.fetch(name)
-        return value if value.is_a?(String)
-
-        raise mistake("#{name}= takes a string, not #{value.inspect}", node)
-      end
-
-      def boolean_property(node, name)
-        return unless node.properties.key?(name)
-
-        value = node.properties.fetch(name)
-        return value if [true, false].include?(value)
-
-        raise mistake("#{name}= takes #true or #false, not #{value.inspect}", node)
-      end
-
-      def choice(node, name, value, choices)
-        return value.to_sym if choices.include?(value)
-
-        raise mistake(Core::Spelling.unknown(name, value, choices), node)
-      end
-
-      def optional_child(node, name)
-        found = node.children.select { |child| child.name == name }
-        again = found.at(1)
-        raise mistake("#{node.name} has #{name} twice; the first is on line #{found.fetch(0).place.line}", again) if again
-
-        found.first
-      end
-
-      def required_child(node, name)
-        optional_child(node, name) || raise(mistake("#{node.name} #{node.arguments.first.dump} has no #{name}", node))
       end
     end
   end

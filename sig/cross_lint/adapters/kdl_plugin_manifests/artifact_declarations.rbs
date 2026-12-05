@@ -6,15 +6,10 @@ module CrossLint
       # use only the placeholders the primary gives them. Raises
       # Core::Mistake at the first line it can't read.
       class ArtifactDeclarations
-        # A reader of the artifacts in `document`.
-        def initialize: (KDLDocument document) -> void
-
         # The role the `artifact` node `node` declares.
         def declared: (KDLDocument::Node node) -> Core::ArtifactDeclaration
 
         private
-
-        @document: KDLDocument
 
         # The role `name`, declared at the `artifact` node `artifact`, with
         # the pattern and regex of its `primary` node and no pieces.

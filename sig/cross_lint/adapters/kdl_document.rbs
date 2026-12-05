@@ -1,13 +1,11 @@
 module CrossLint
   module Adapters
-    # A KDL file, parsed into nodes that know their places, with the
-    # checks the KDL adapters make of a node. Every check raises
-    # Core::Mistake at the node's place.
+    # A KDL file, parsed into nodes that know their places.
     #
     # ```ruby
     # document = CrossLint::Adapters::KDLDocument.new("primary \"lib/{path}.rb\"\n", "plugin.kdl")
     # document.nodes.first.place.to_s # => "plugin.kdl:1"
-    # document.strings(document.nodes.first, "primary PATTERN", 1) # => ["lib/{path}.rb"]
+    # document.nodes.first.strings("primary PATTERN", 1) # => ["lib/{path}.rb"]
     # ```
     class KDLDocument
       # A property's value written with a type annotation its document
@@ -27,7 +25,9 @@ module CrossLint
       end
 
       # A node: its name, its place, its arguments and properties as
-      # plain Ruby values, and its children.
+      # plain Ruby values, and its children, with the checks the KDL
+      # adapters make of a node. Every check raises Core::Mistake at the
+      # node's place, except where it says otherwise.
       class Node < Data
         # The node's name.
         attr_reader name: String
@@ -56,6 +56,52 @@ module CrossLint
         # A node with these fields.
         def initialize: (name: String, place: Core::Place, arguments: Array[untyped], properties: Hash[String, untyped],
                          children: Array[Node], property_spans: Hash[String, Range[Integer]]) -> void
+
+        # A mistake in the file, at the node's place.
+        def mistake: (String message) -> Core::Mistake
+
+        # The node's arguments, when there are `count` of them. Otherwise
+        # raises the mistake that says how many it has, with `usage` to
+        # show how to write it.
+        def counted_arguments: (String usage, Integer count) -> Array[untyped]
+
+        # The node's arguments, when there are `count` of them and each is
+        # a string, with `usage` to show how to write the node otherwise.
+        def strings: (String usage, Integer count) -> Array[String]
+
+        # The node's one argument, when it is a string, with `usage` to
+        # show how to write the node otherwise.
+        def string: (String usage) -> String
+
+        # The node's properties, when each of them is one of `allowed`.
+        # Otherwise raises the mistake that names the first one that isn't,
+        # and the one nearest it in `allowed`.
+        def allowed_properties: (Array[String] allowed) -> Hash[String, untyped]
+
+        # Checks that each of the node's children is named one of `allowed`.
+        # Raises the mistake at the place of the first child that isn't.
+        def allowed_children: (Array[String] allowed) -> void
+
+        # The node's property `property` when it is a string, or nil when
+        # the node has none by that name.
+        def string_property: (String property) -> String?
+
+        # The node's property `property` when it is true or false, or nil
+        # when the node has none by that name.
+        def boolean_property: (String property) -> bool?
+
+        # `value` as a symbol, when it is one of `choices`, the values of
+        # the node's `property`. Otherwise raises the mistake that names the
+        # nearest choice.
+        def choice: (String property, String value, Array[String] choices) -> untyped
+
+        # The node's child called `child_name`, or nil when it has none.
+        # Raises the mistake at the place of the second child by that name
+        # when it has more than one.
+        def optional_child: (String child_name) -> Node?
+
+        # The node's child called `child_name`, which it has once exactly.
+        def required_child: (String child_name) -> Node
       end
 
       # The name of the node that holds the file's minimum version:
@@ -101,9 +147,6 @@ module CrossLint
       # quotes.
       def plain_string: (Node node, String name) -> Range[Integer]
 
-      # A mistake in the file, at the node's place.
-      def mistake: (String message, Node node) -> Core::Mistake
-
       # The minimum version of the file, which a `crosslint` node at its
       # top holds as its `min=`, or nil when it has no such node. Reads the node's `min=` and nothing else of it, so that a
       # newer CrossLint's line, with more on it, still gives its version.
@@ -115,38 +158,6 @@ module CrossLint
       # The minimum version, as `minimum` gives it, with the rest of its node
       # checked: no argument, no property but `min=`, and no children.
       def whole_minimum: () -> Core::MinimumVersion?
-
-      # The node's arguments, of which there must be `count`. `usage`
-      # shows how the node is written.
-      def arguments: (Node node, String usage, Integer count) -> Array[untyped]
-
-      # The node's arguments, as for `arguments`, each of them a string.
-      def strings: (Node node, String usage, Integer count) -> Array[String]
-
-      # The node's one argument, a string.
-      def string: (Node node, String usage) -> String
-
-      # The node's properties, each of them one of `allowed`.
-      def properties: (Node node, Array[String] allowed) -> Hash[String, untyped]
-
-      # Checks that each of the node's children is named one of `allowed`.
-      def children: (Node node, Array[String] allowed) -> void
-
-      # The node's property `name`, a string, or nil.
-      def string_property: (Node node, String name) -> String?
-
-      # The node's property `name`, true or false, or nil.
-      def boolean_property: (Node node, String name) -> bool?
-
-      # `value`, as a symbol, when it is one of `choices`, the values of the
-      # node's `name`.
-      def choice: (Node node, String name, String value, Array[String] choices) -> untyped
-
-      # The node's child called `name`, which it has once at most, or nil.
-      def optional_child: (Node node, String name) -> Node?
-
-      # The node's child called `name`, which it has once exactly.
-      def required_child: (Node node, String name) -> Node
 
       private
 

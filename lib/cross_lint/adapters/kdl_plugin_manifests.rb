@@ -44,9 +44,9 @@ module CrossLint
         document.whole_minimum
         document.nodes.each do |node|
           next if NODES.include?(node.name)
-          raise document.mistake(FLAG_MISTAKE, node) if node.name == "flag"
+          raise node.mistake(FLAG_MISTAKE) if node.name == "flag"
 
-          raise document.mistake(Core::Spelling.unknown("node", node.name, NODES), node)
+          raise node.mistake(Core::Spelling.unknown("node", node.name, NODES))
         end
         Reader.new(document).manifest
       end

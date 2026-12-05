@@ -5,15 +5,10 @@ module CrossLint
       # its block, written in the usage spec's syntax. Raises
       # Core::Mistake at the first line it can't read.
       class Commands
-        # A reader of the commands in `document`.
-        def initialize: (KDLDocument document) -> void
-
         # The command the `command` node `node` declares.
         def declared: (KDLDocument::Node node) -> Core::CommandDeclaration
 
         private
-
-        @document: KDLDocument
 
         # Reads a `flag` node in a command's block.
         def flag: (KDLDocument::Node node) -> Core::CommandFlag

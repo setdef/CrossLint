@@ -140,27 +140,27 @@ class KDLDocumentTest < Minitest::Test
     document = Document.new(%(one "a"\ntwo "a" 2\nnone), "a.kdl")
     one, two, none = document.nodes
 
-    assert_equal ["a"], document.strings(one, "one NAME", 1)
-    assert_equal "a", document.string(one, "one NAME")
-    assert_equal ["a", 2], document.arguments(two, "two NAME N", 2)
-    assert_equal [], document.arguments(none, "none", 0)
-    assert_refuses "two has 2 arguments; write it as two NAME", document, two, -> { document.string(two, "two NAME") }
-    assert_refuses "one has 1 argument; write it as one A B", document, one, -> { document.arguments(one, "one A B", 2) }
-    assert_refuses "two has 2 where a string goes; write it as two A B", document, two, -> { document.strings(two, "two A B", 2) }
+    assert_equal ["a"], one.strings("one NAME", 1)
+    assert_equal "a", one.string("one NAME")
+    assert_equal ["a", 2], two.counted_arguments("two NAME N", 2)
+    assert_equal [], none.counted_arguments("none", 0)
+    assert_refuses "two has 2 arguments; write it as two NAME", document, two, -> { two.string("two NAME") }
+    assert_refuses "one has 1 argument; write it as one A B", document, one, -> { one.counted_arguments("one A B", 2) }
+    assert_refuses "two has 2 where a string goes; write it as two A B", document, two, -> { two.strings("two A B", 2) }
     null = Document.new(%(n #null), "a.kdl").nodes.first
 
-    assert_refuses "n has nil where a string goes; write it as n NAME", document, null, -> { document.string(null, "n NAME") }
+    assert_refuses "n has nil where a string goes; write it as n NAME", document, null, -> { null.string("n NAME") }
   end
 
   def test_takes_the_properties_and_children_it_allows
     document = Document.new(%(n a=1 { c; d; }), "a.kdl")
     node = document.nodes.first
 
-    assert_equal({ "a" => 1 }, document.properties(node, ["a"]))
-    document.children(node, %w[c d e])
-    assert_refuses %(unknown property "a"; n takes none), document, node, -> { document.properties(node, []) }
-    assert_refuses %(unknown node "d"; expected "c"), document, node.children.last, -> { document.children(node, ["c"]) }
-    assert_refuses %(unknown node "c"; n takes no children), document, node.children.first, -> { document.children(node, []) }
+    assert_equal({ "a" => 1 }, node.allowed_properties(["a"]))
+    node.allowed_children(%w[c d e])
+    assert_refuses %(unknown property "a"; n takes none), document, node, -> { node.allowed_properties([]) }
+    assert_refuses %(unknown node "d"; expected "c"), document, node.children.last, -> { node.allowed_children(["c"]) }
+    assert_refuses %(unknown node "c"; n takes no children), document, node.children.first, -> { node.allowed_children([]) }
   end
 
   def test_reads_a_string_or_boolean_property
@@ -168,34 +168,34 @@ class KDLDocumentTest < Minitest::Test
     node = document.nodes.first
 
     assert_equal ["x", nil, false, true, nil], [
-      document.string_property(node, "s"),
-      document.string_property(node, "none"),
-      document.boolean_property(node, "b"),
-      document.boolean_property(node, "t"),
-      document.boolean_property(node, "none"),
+      node.string_property("s"),
+      node.string_property("none"),
+      node.boolean_property("b"),
+      node.boolean_property("t"),
+      node.boolean_property("none"),
 ]
-    assert_refuses "i= takes a string, not 1", document, node, -> { document.string_property(node, "i") }
-    assert_refuses "z= takes a string, not nil", document, node, -> { document.string_property(node, "z") }
-    assert_refuses %(s= takes #true or #false, not "x"), document, node, -> { document.boolean_property(node, "s") }
-    assert_refuses "z= takes #true or #false, not nil", document, node, -> { document.boolean_property(node, "z") }
+    assert_refuses "i= takes a string, not 1", document, node, -> { node.string_property("i") }
+    assert_refuses "z= takes a string, not nil", document, node, -> { node.string_property("z") }
+    assert_refuses %(s= takes #true or #false, not "x"), document, node, -> { node.boolean_property("s") }
+    assert_refuses "z= takes #true or #false, not nil", document, node, -> { node.boolean_property("z") }
   end
 
   def test_takes_one_of_the_choices
     document = Document.new(%(n), "a.kdl")
     node = document.nodes.first
 
-    assert_equal :none, document.choice(node, "mode", "none", %w[all none])
-    assert_refuses %(unknown mode "nnoe", did you mean "none"?), document, node, -> { document.choice(node, "mode", "nnoe", %w[all none]) }
+    assert_equal :none, node.choice("mode", "none", %w[all none])
+    assert_refuses %(unknown mode "nnoe", did you mean "none"?), document, node, -> { node.choice("mode", "nnoe", %w[all none]) }
   end
 
   def test_finds_a_child_that_is_there_once
     document = Document.new(%(p "x" {\n  a 1\n  b 2\n  b 3\n}\n), "a.kdl")
     node = document.nodes.first
 
-    assert_equal [[1], nil], [document.optional_child(node, "a").arguments, document.optional_child(node, "c")]
-    assert_equal [1], document.required_child(node, "a").arguments
-    assert_refuses %(p "x" has no c), document, node, -> { document.required_child(node, "c") }
-    assert_refuses "p has b twice; the first is on line 3", document, node.children.last, -> { document.optional_child(node, "b") }
+    assert_equal [[1], nil], [node.optional_child("a").arguments, node.optional_child("c")]
+    assert_equal [1], node.required_child("a").arguments
+    assert_refuses %(p "x" has no c), document, node, -> { node.required_child("c") }
+    assert_refuses "p has b twice; the first is on line 3", document, node.children.last, -> { node.optional_child("b") }
   end
 
   def test_reads_the_minimum_version_on_the_first_line

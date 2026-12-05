@@ -13,9 +13,9 @@ module CrossLint
         def initialize(document)
           @document = document
           @helpers = Helpers.new(document)
-          @artifacts = ArtifactDeclarations.new(document)
-          @policies = Policies.new(document)
-          @commands = Commands.new(document)
+          @artifacts = ArtifactDeclarations.new
+          @policies = Policies.new
+          @commands = Commands.new
         end
 
         def manifest
@@ -39,20 +39,20 @@ module CrossLint
 
         # The name of a node that takes nothing else.
         private def named(node, usage)
-          name = @document.string(node, usage)
-          @document.properties(node, [])
+          name = node.string(usage)
+          node.allowed_properties([])
           no_children(node)
           name
         end
 
         private def rule(node)
-          name = @document.string(node, "rule NAME helper=HELPER")
-          raise @document.mistake(format(GONE, "rule #{name.dump}"), node) if node.properties.key?("ruby")
+          name = node.string("rule NAME helper=HELPER")
+          raise node.mistake(format(GONE, "rule #{name.dump}")) if node.properties.key?("ruby")
 
-          @document.properties(node, %w[helper])
+          node.allowed_properties(%w[helper])
           no_children(node)
-          helper = @document.string_property(node, "helper")
-          raise @document.mistake("rule #{name.dump} has no helper=, the helper that runs it", node) unless helper
+          helper = node.string_property("helper")
+          raise node.mistake("rule #{name.dump} has no helper=, the helper that runs it") unless helper
 
           @helpers.rule(name, helper, node.place)
         end
@@ -60,19 +60,19 @@ module CrossLint
         private def artifacts
           first, again = nodes("artifacts")
           return {} unless first
-          raise @document.mistake("artifacts is declared twice; the first is on line #{first.place.line}", again) if again
-          raise @document.mistake(format(GONE, "artifacts"), first) if first.properties.key?("ruby")
+          raise again.mistake("artifacts is declared twice; the first is on line #{first.place.line}") if again
+          raise first.mistake(format(GONE, "artifacts")) if first.properties.key?("ruby")
 
-          @document.arguments(first, "artifacts helper=HELPER", 0)
-          @document.properties(first, %w[helper])
+          first.counted_arguments("artifacts helper=HELPER", 0)
+          first.allowed_properties(%w[helper])
           no_children(first)
-          helper = @document.string_property(first, "helper")
-          raise @document.mistake("artifacts has no helper=, the helper that declares them", first) unless helper
+          helper = first.string_property("helper")
+          raise first.mistake("artifacts has no helper=, the helper that declares them") unless helper
 
           @helpers.artifacts(helper, first.place)
         end
 
-        private def no_children(node) = @document.children(node, [])
+        private def no_children(node) = node.allowed_children([])
       end
     end
   end

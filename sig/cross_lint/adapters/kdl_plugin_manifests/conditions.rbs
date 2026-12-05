@@ -11,17 +11,12 @@ module CrossLint
         # The keywords of the conditions a policy's `when` can state.
         KEYWORDS: Array[String]
 
-        # A reader of the conditions in `document`.
-        def initialize: (KDLDocument document) -> void
-
         # The condition the `when` node `node` states: its first argument is
         # the condition's keyword, and the rest of the node is the
         # condition's.
         def stated: (KDLDocument::Node node) -> Core::condition
 
         private
-
-        @document: KDLDocument
 
         # Reads a condition, named by the node's name.
         def condition: (KDLDocument::Node node) -> Core::condition

@@ -7,7 +7,6 @@ module CrossLint
         attr_reader :programs
 
         def initialize(document)
-          @document = document
           declared = document.nodes.select { |node| node.name == "helper" }.map { |node| helper(node) }
           once(declared)
           @carried = []
@@ -30,39 +29,39 @@ module CrossLint
         private def ruby(helper) = @carried.find { |each| each.name == helper }&.file
 
         private def helper(node)
-          name = @document.string(node, HELPER)
-          @document.properties(node, %w[command file])
-          @document.children(node, %w[command])
-          file = @document.string_property(node, "file")
-          raise @document.mistake("helper #{name.dump} has no file=, the program's file in the plugin", node) unless file
+          name = node.string(HELPER)
+          node.allowed_properties(%w[command file])
+          node.allowed_children(%w[command])
+          file = node.string_property("file")
+          raise node.mistake("helper #{name.dump} has no file=, the program's file in the plugin") unless file
 
           given = node.properties["command"]
-          block = @document.optional_child(node, "command")
-          raise @document.mistake("helper #{name.dump} has both command= and a command node; write one", node) if given && block
+          block = node.optional_child("command")
+          raise node.mistake("helper #{name.dump} has both command= and a command node; write one") if given && block
           return carried(node, name, given, file) if given.is_a?(KDLDocument::Typed)
 
           words = block ? command_words(block) : [given].compact
-          program, *arguments = words.map { |word| word.is_a?(String) ? word : raise(@document.mistake("command= takes a string, not #{word.inspect}", node)) }
-          raise @document.mistake("helper #{name.dump} has no command=, the program it runs on", node) unless program
+          program, *arguments = words.map { |word| word.is_a?(String) ? word : raise(node.mistake("command= takes a string, not #{word.inspect}")) }
+          raise node.mistake("helper #{name.dump} has no command=, the program it runs on") unless program
 
           Core::HelperDeclaration.new(name:, command: program, arguments:, file:, place: node.place)
         end
 
         private def carried(node, name, given, file)
           unless CARRIED.include?(given.value)
-            raise @document.mistake("command=(crosslint) names a runtime CrossLint runs on, and #{CARRIED.map(&:dump).join(' and ')} is the only one; " \
-              "#{given.value.inspect} isn't", node)
+            raise node.mistake("command=(crosslint) names a runtime CrossLint runs on, and #{CARRIED.map(&:dump).join(' and ')} is the only one; " \
+              "#{given.value.inspect} isn't")
           end
 
           Carried.new(name:, file:, place: node.place)
         end
 
         private def command_words(node)
-          @document.properties(node, [])
-          @document.children(node, [])
+          node.allowed_properties([])
+          node.allowed_children([])
           words = node.arguments
-          raise @document.mistake("command has no words; write it as command PROGRAM ARGUMENT ...", node) if words.empty?
-          raise @document.mistake("command takes strings, as in command \"bundle\" \"exec\" \"ruby\"", node) unless words.all?(String)
+          raise node.mistake("command has no words; write it as command PROGRAM ARGUMENT ...") if words.empty?
+          raise node.mistake("command takes strings, as in command \"bundle\" \"exec\" \"ruby\"") unless words.all?(String)
 
           words
         end

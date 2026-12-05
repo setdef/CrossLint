@@ -5,15 +5,13 @@ module CrossLint
       # applies to, the condition it states, and its rules. Raises
       # Core::Mistake at the first line it can't read.
       class Policies
-        # A reader of the policies in `document`.
-        def initialize: (KDLDocument document) -> void
+        # A reader of policies.
+        def initialize: () -> void
 
         # The policy the `policy` node `node` declares.
         def declared: (KDLDocument::Node node) -> Core::Policy
 
         private
-
-        @document: KDLDocument
 
         @conditions: Conditions
 

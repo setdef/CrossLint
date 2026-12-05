@@ -23,8 +23,6 @@ module CrossLint
 
         private
 
-        @document: KDLDocument
-
         @carried: Array[Carried]
 
         # The file of the helper `helper` when it is on CrossLint's Ruby, or
