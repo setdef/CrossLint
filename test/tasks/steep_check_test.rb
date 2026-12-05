@@ -3,6 +3,7 @@
 require "test_helper"
 require "open3"
 require "rbconfig"
+require_relative "../../tasks/steep_check"
 
 class SteepCheckTaskTest < Minitest::Test
   LOGGED = "2026-12-04 20:36:18.864: ERROR: [Steep 2.1.0] [typecheck:typecheck@1] `T <: instance` doesn't hold generally"
@@ -26,12 +27,16 @@ class SteepCheckTaskTest < Minitest::Test
     assert_includes output, "rake steep: Steep logged 2 errors, shown above\n"
   end
 
+  # Which lines count is asked in this process; the tests above run the
+  # task, and show that a line that counts fails it.
   def test_fails_when_steep_logs_a_fatal_error
-    assert_equal 1, steep(%(warn "#{LOGGED.sub('ERROR', 'FATAL')}"), 0).last
+    fatal = LOGGED.sub("ERROR", "FATAL")
+
+    assert_equal [fatal], SteepCheck.logged("..#{fatal}\n")
   end
 
   def test_passes_a_lower_level_of_the_log
-    assert_equal 0, steep(%(warn "#{LOGGED.sub('ERROR', 'WARN')}"), 0).last
+    assert_empty SteepCheck.logged("#{LOGGED.sub('ERROR', 'WARN')}\n")
   end
 
   def test_fails_when_steep_exits_with_a_status_that_is_not_0
