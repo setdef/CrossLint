@@ -22,7 +22,7 @@ module CrossLint
           listing = listings.fetch(index)
           source = source(listing)
           first = listings.take(index).find { |other| other.name == listing.name && other.path == listing.path }
-          source.fail_at("plugin #{listing.shown.dump} is listed twice; the first is on line #{first.place.line}") if first
+          raise Mistake.twice("plugin #{listing.shown.dump} is listed", again: listing, first:) if first
 
           found = source.base_and_folder
           return unless found

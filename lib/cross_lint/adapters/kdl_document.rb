@@ -68,7 +68,7 @@ module CrossLint
         def optional_child(child_name)
           found = children.select { |child| child.name == child_name }
           again = found.at(1)
-          raise again.mistake("#{name} has #{child_name} twice; the first is on line #{found.fetch(0).place.line}") if again
+          raise Core::Mistake.twice("#{name} has #{child_name}", again:, first: found.fetch(0)) if again
 
           found.first
         end
@@ -121,7 +121,7 @@ module CrossLint
       def minimum
         first, again = nodes_called(CROSSLINT)
         return unless first
-        raise again.mistake("crosslint is set twice; the first is on line #{first.place.line}") if again
+        raise Core::Mistake.twice("crosslint is set", again:, first:) if again
 
         top = nodes.fetch(0)
         unless top.equal?(first)

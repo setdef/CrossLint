@@ -38,7 +38,7 @@ module CrossLint
           settings.each do |setting|
             refuse = -> (message) { raise Mistake.new(message, place: setting.place) }
             first = found[setting.name]
-            refuse.call("#{setting.name} is set twice; the first is on line #{first.place.line}") if first
+            raise Mistake.twice("#{setting.name} is set", again: setting, first:) if first
             refuse.call("#{setting.name} takes no settings inside it") unless setting.children.empty?
             found[setting.name] = setting
           end

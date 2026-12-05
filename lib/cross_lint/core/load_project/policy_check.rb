@@ -30,9 +30,7 @@ module CrossLint
           rules = @policy.rules
           rules.each_with_index do |rule, index|
             first = rules.take(index).find { |other| other.name == rule.name && other.arguments == rule.arguments }
-            next unless first
-
-            fail_at(rule, "rule #{rule.name.dump}#{rule.written_arguments} is declared twice; the first is on line #{first.place.line}")
+            raise Mistake.twice("rule #{rule.name.dump}#{rule.written_arguments} is declared", again: rule, first:) if first
           end
         end
 

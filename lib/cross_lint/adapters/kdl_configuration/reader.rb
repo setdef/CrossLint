@@ -55,7 +55,7 @@ module CrossLint
         private def mode(name, choices)
           found = @document.nodes_called(name)
           again = found.at(1)
-          raise again.mistake("#{name} is set twice; the first is on line #{found.fetch(0).place.line}") if again
+          raise Core::Mistake.twice("#{name} is set", again:, first: found.fetch(0)) if again
 
           node = found.first
           return unless node

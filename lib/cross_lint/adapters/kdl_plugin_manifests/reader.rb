@@ -57,7 +57,7 @@ module CrossLint
         private def artifacts
           first, again = @document.nodes_called("artifacts")
           return {} unless first
-          raise again.mistake("artifacts is declared twice; the first is on line #{first.place.line}") if again
+          raise Core::Mistake.twice("artifacts is declared", again:, first:) if again
           raise first.mistake(format(GONE, "artifacts")) if first.properties.key?("ruby")
 
           first.counted_arguments("artifacts helper=HELPER", 0)

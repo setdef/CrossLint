@@ -69,9 +69,7 @@ module CrossLint
         private def once(helpers)
           helpers.each_with_index do |helper, index|
             first = helpers.take(index).find { |other| other.name == helper.name }
-            next unless first
-
-            raise Core::Mistake.new("helper #{helper.name.dump} is declared twice; the first is on line #{first.place.line}", place: helper.place)
+            raise Core::Mistake.twice("helper #{helper.name.dump} is declared", again: helper, first:) if first
           end
         end
 

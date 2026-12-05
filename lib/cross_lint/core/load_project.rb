@@ -111,7 +111,7 @@ module CrossLint
         settings.each_with_index do |setting, index|
           name = setting.name
           first = settings.take(index).find { |other| other.name == name }
-          fail_at(setting, "policy #{name.dump} is set twice; the first is on line #{first.place.line}") if first
+          raise Mistake.twice("policy #{name.dump} is set", again: setting, first:) if first
           check_policy_setting(setting, plugins)
         end
       end
