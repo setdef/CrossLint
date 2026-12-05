@@ -219,10 +219,13 @@ class GitSharedPluginsTest < Minitest::Test
   # The longest a test waits for an event, in seconds.
   EVENT_LIMIT = 30
 
+  # The fake git and its child each write a file once they have slept,
+  # which neither does when it is ended first.
   HANGS = <<~RUBY
-    child = Process.spawn(RbConfig.ruby, "-e", "sleep 30")
+    child = Process.spawn(RbConfig.ruby, "-e", "sleep 30; File.write(ARGV.fetch(0), '')", File.join(__dir__, "child.slept"))
     File.write(File.join(__dir__, "child.pid"), child.to_s)
     sleep 30
+    File.write(File.join(__dir__, "git.slept"), "")
   RUBY
 
   def setup
@@ -495,11 +498,10 @@ class GitSharedPluginsTest < Minitest::Test
 
   def test_ends_git_and_everything_it_started_at_the_time_limit
     fetching = port(git: fake("hangs.rb", HANGS), time_limit: HANGS_LIMIT, tree: hanging_tree)
-    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     error = assert_raises(Core::FetchError) { fetching.fetch(repository_url, "v1.0.0") }
 
     assert_equal "took more than #{HANGS_LIMIT} seconds, so CrossLint ended git and everything it started", error.message
-    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, HANGS_LIMIT + 10
+    %w[git child].each { |process| refute_path_exists File.join(@base, "fakes", "#{process}.slept") }
     assert_gone File.read(File.join(@base, "fakes", "child.pid")).to_i
     assert_empty Dir.children(File.join(@base, "cache", "plugins"))
   end
