@@ -10,6 +10,8 @@ module CrossLint
       def initialize(paid_off: 0, excused: 0, steps: [], **counts) = super
 
       def self.count(kinds)
+        # A kind with no artifact is left out when another has some, so a
+        # plugin with many kinds that a project may lack reads short.
         found = kinds.reject { |_, count| count.zero? }
         each = (found.empty? ? kinds : found).map { |name, count| "#{count} #{name}" }
         "#{each.empty? ? '0' : Spelling.list(each, 'and')} #{(kinds.sum(&:last) == 1) ? 'artifact' : 'artifacts'}"

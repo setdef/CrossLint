@@ -24,6 +24,8 @@ module CrossLint
           rescue Mistake
             raise
           rescue *RubyRule::FAULTS => error
+            # Whatever the Ruby raises but a mistake stops CrossLint the same
+            # way, since no check can run without the plugin's artifacts.
             raise Mistake.new("fault in plugin #{plugin.name}: #{ruby.ruby} #{Fault.describe(error, plugin.folder)}", place:)
           end
 

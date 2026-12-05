@@ -105,6 +105,7 @@ module CrossLint
           files = File.join(work, "files")
           FileUtils.mkdir_p(File.join(files, name))
           limited { |deadline| clone(url, ref, work, name, deadline) }
+          # Renamed whole, so that a fetch that stops partway leaves no entry.
           save(files, entry)
         end
       end

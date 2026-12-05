@@ -90,7 +90,10 @@ module CrossLint
       []
     end
 
-    private def project = self.class.new(@spec, @argv, probing: true).value("project")
+    private def project
+      # --project can come after the flag that needs it, so the line is read once more.
+      self.class.new(@spec, @argv, probing: true).value("project")
+    end
 
     private def read(words)
       until words.empty? || @action
