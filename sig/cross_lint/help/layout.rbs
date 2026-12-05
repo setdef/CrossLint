@@ -1,0 +1,25 @@
+module CrossLint
+  class Help
+    # How the help lays text out in Help::WIDTH columns, whatever the text
+    # says.
+    module Layout
+      # A heading, and a row for each of `rows`: a name, and the lines that
+      # describe it, which start in the same column in every row. Nil when
+      # there are no rows.
+      #
+      # ```ruby
+      # CrossLint::Help::Layout.section("Flags", [["--json", ["Report as JSON"]], ["-q", ["Say less"]]])
+      # # => "Flags:\n  --json  Report as JSON\n  -q      Say less\n"
+      # ```
+      def self?.section: (String heading, Array[[String, Array[String]]] rows) -> String?
+
+      # `text`, wrapped, ending with a line break.
+      def self?.block: (String text) -> String
+
+      # The lines of `text`, each starting with `indent` and wrapped to
+      # Help::WIDTH, between words, with no space at the end. A line
+      # break in `text` stays.
+      def self?.wrap: (String text, String indent) -> Array[String]
+    end
+  end
+end
