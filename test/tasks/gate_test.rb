@@ -77,6 +77,17 @@ class GateTest < Minitest::Test
     assert_raises(Errno::ESRCH) { Process.kill(0, File.read(pid_file).to_i) }
   end
 
+  def test_ends_a_process_a_step_left_running_when_the_step_exits
+    pid_file = File.join(@folder, "child.pid")
+    child = "File.write(#{pid_file.inspect}, Process.pid.to_s); sleep 60"
+    step = "spawn(#{RbConfig.ruby.inspect}, '-e', #{child.inspect}); require 'timeout'; Timeout.timeout(#{EVENT_LIMIT}) { sleep 0.01 until File.size?(#{pid_file.inspect}) }"
+
+    failed = gate([["leaves"]], { "leaves" => step }).call
+
+    assert_empty failed
+    assert_ended File.read(pid_file).to_i
+  end
+
   # The step starts a process that ignores Ctrl-C only once the step's
   # tree holds the step, as a step that starts one after Ruby has loaded
   # always does, and the gate is interrupted once that process ignores it.
