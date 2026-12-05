@@ -198,6 +198,13 @@ class KDLDocumentTest < Minitest::Test
     assert_refuses "p has b twice; the first is on line 3", document, node.children.last, -> { node.optional_child("b") }
   end
 
+  def test_finds_the_nodes_at_the_top_called_a_name_in_the_order_they_are_written
+    document = Document.new(%(a 1\nb {\n  a 2\n}\na 3\n), "a.kdl")
+
+    assert_equal [[1], [3]], document.nodes_called("a").map(&:arguments)
+    assert_equal [], document.nodes_called("c")
+  end
+
   def test_reads_the_minimum_version_on_the_first_line
     found = Document.new(%(// for CrossLint 1.2\ncrosslint min="1.2"\nplugin "a"\n), "a.kdl").minimum
 

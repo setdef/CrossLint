@@ -24,9 +24,6 @@ module CrossLint
 
         @commands: Commands
 
-        # The nodes at the top of `document` called `name`.
-        def nodes: (String name) -> Array[KDLDocument::Node]
-
         # Each node at the top of `document` called `name` that takes a name
         # alone, read by the block from its name and place.
         def named_nodes: [T] (String name) { (String name, Core::Place place) -> T } -> Array[T]

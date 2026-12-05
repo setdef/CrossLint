@@ -122,11 +122,13 @@ module CrossLint
 
       def plain_string(node, name) = @text.plain_string(node, name)
 
+      def nodes_called(name) = nodes.select { |node| node.name == name }
+
       # Only the line's min= is read, so that a newer CrossLint can add
       # other properties to the line and still have an older one name the
       # version it needs.
       def minimum
-        first, again = nodes.select { |node| node.name == CROSSLINT }
+        first, again = nodes_called(CROSSLINT)
         return unless first
         raise again.mistake("crosslint is set twice; the first is on line #{first.place.line}") if again
 

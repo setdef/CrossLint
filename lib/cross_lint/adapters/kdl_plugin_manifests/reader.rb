@@ -19,22 +19,20 @@ module CrossLint
         end
 
         def manifest
-          blockless, policies = nodes("policy").partition { |node| node.children.empty? }
-          Core::Manifest.new(file: @document.file, artifacts: nodes("artifact").map { |node| @artifacts.declared(node) },
+          blockless, policies = @document.nodes_called("policy").partition { |node| node.children.empty? }
+          Core::Manifest.new(file: @document.file, artifacts: @document.nodes_called("artifact").map { |node| @artifacts.declared(node) },
             policies: policies.map { |node| @policies.declared(node) },
-            rules: nodes("rule").map { |node| rule(node) },
+            rules: @document.nodes_called("rule").map { |node| rule(node) },
             helpers: @helpers.programs,
             step_policies: blockless.map { |node| Core::StepPolicy.new(name: named(node, "policy NAME { ... }"), place: node.place) },
             settings: named_nodes("setting") { |name, place| Core::SettingDeclaration.new(name:, place:) },
-            commands: nodes("command").map { |node| @commands.declared(node) },
+            commands: @document.nodes_called("command").map { |node| @commands.declared(node) },
             steps: named_nodes("step") { |name, place| Core::StepDeclaration.new(name:, place:) },
             **artifacts)
         end
 
-        private def nodes(name) = @document.nodes.select { |node| node.name == name }
-
         private def named_nodes(name)
-          nodes(name).map { |node| yield named(node, "#{name} NAME"), node.place }
+          @document.nodes_called(name).map { |node| yield named(node, "#{name} NAME"), node.place }
         end
 
         # The name of a node that takes nothing else.
@@ -58,7 +56,7 @@ module CrossLint
         end
 
         private def artifacts
-          first, again = nodes("artifacts")
+          first, again = @document.nodes_called("artifacts")
           return {} unless first
           raise again.mistake("artifacts is declared twice; the first is on line #{first.place.line}") if again
           raise first.mistake(format(GONE, "artifacts")) if first.properties.key?("ruby")

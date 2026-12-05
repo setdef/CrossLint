@@ -27,9 +27,6 @@ module CrossLint
 
         @document: KDLDocument
 
-        # The nodes at the top of `document` called `name`.
-        def nodes: (String name) -> Array[KDLDocument::Node]
-
         # Reads a `plugin` node.
         def plugin: (KDLDocument::Node node) -> Core::ListedPlugin
 

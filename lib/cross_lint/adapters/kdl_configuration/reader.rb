@@ -23,12 +23,10 @@ module CrossLint
           stray = @document.nodes.find { |node| !NODES.include?(node.name) }
           raise stray.mistake(Core::Spelling.unknown("node", stray.name, NODES)) if stray
 
-          Core::Configuration.new(file: @document.file, plugins: nodes("plugin").map { |node| plugin(node) },
-            policies: nodes("policy").map { |node| policy(node) },
+          Core::Configuration.new(file: @document.file, plugins: @document.nodes_called("plugin").map { |node| plugin(node) },
+            policies: @document.nodes_called("policy").map { |node| policy(node) },
             warnings: mode("warnings", WARNINGS), verbosity: mode("verbosity", VERBOSITIES))
         end
-
-        private def nodes(name) = @document.nodes.select { |node| node.name == name }
 
         private def plugin(node)
           name = node.string("plugin NAME { ... }")
@@ -55,7 +53,7 @@ module CrossLint
         end
 
         private def mode(name, choices)
-          found = nodes(name)
+          found = @document.nodes_called(name)
           again = found.at(1)
           raise again.mistake("#{name} is set twice; the first is on line #{found.fetch(0).place.line}") if again
 

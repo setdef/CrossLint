@@ -147,6 +147,10 @@ module CrossLint
       # quotes.
       def plain_string: (Node node, String name) -> Range[Integer]
 
+      # The nodes at the top of the file called `name`, in the order they
+      # are written.
+      def nodes_called: (String name) -> Array[Node]
+
       # The minimum version of the file, which a `crosslint` node at its
       # top holds as its `min=`, or nil when it has no such node. Reads the node's `min=` and nothing else of it, so that a
       # newer CrossLint's line, with more on it, still gives its version.

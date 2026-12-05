@@ -7,7 +7,7 @@ module CrossLint
         attr_reader :programs
 
         def initialize(document)
-          declared = document.nodes.select { |node| node.name == "helper" }.map { |node| helper(node) }
+          declared = document.nodes_called("helper").map { |node| helper(node) }
           once(declared)
           @carried = []
           @programs = []
