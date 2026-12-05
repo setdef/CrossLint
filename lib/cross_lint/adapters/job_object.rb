@@ -131,7 +131,10 @@ module CrossLint
         value
       end
 
-      private def exited?(process) = call("WaitForSingleObject", %i[pointer int], :int, process, EXIT_WAIT).to_i.zero?
+      private def exited?(process)
+        # WaitForSingleObject answers WAIT_OBJECT_0, which is 0, once the process has exited.
+        call("WaitForSingleObject", %i[pointer int], :int, process, EXIT_WAIT).to_i.zero?
+      end
 
       private def failed(name) = Core::PluginError.new("couldn't be put in a job object: #{name} failed with Windows error #{@kernel32.last_error}")
 
