@@ -19,6 +19,7 @@ require "digest"
 require "fileutils"
 require "net/http"
 require "openssl"
+require "timeout"
 
 class ReleaseGems
   # The download URL of each such gem's files, by the gem's name, for a
@@ -45,11 +46,18 @@ class ReleaseGems
     OPEN = 10
     READ = 60
 
-    def initialize(err: $stderr)
+    # Seconds for the whole download, redirects included: a server that
+    # sends a little at a time never lets a read time out.
+    TOTAL = 300
+
+    def initialize(err: $stderr, total: TOTAL)
       @err = err
+      @total = total
     end
 
-    def call(url, redirects = REDIRECTS)
+    def call(url) = Timeout.timeout(@total, Failed, "#{url} wasn't all there after #{@total} seconds") { get(url, REDIRECTS) }
+
+    private def get(url, redirects)
       uri = URI(url)
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: OPEN, read_timeout: READ) do |http|
         http.get(uri.request_uri)
@@ -68,7 +76,7 @@ class ReleaseGems
 
       target = URI.join(url, location).to_s
       @err.puts "tasks/release_gems.rb: fetching #{target}"
-      call(target, redirects - 1)
+      get(target, redirects - 1)
     end
   end
 

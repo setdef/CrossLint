@@ -111,6 +111,29 @@ class ReleaseGemsTest < Minitest::Test
     end
   end
 
+  def test_the_download_stops_at_its_time_limit_for_a_server_that_keeps_sending_a_little_at_a_time
+    server = TCPServer.new("127.0.0.1", 0)
+    thread = Thread.new do
+      client = server.accept
+      client.gets("\r\n\r\n")
+      client.write("HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\n")
+      loop do
+        client.write("x")
+        sleep 0.05
+      end
+    rescue SystemCallError, IOError
+      nil
+    end
+    url = "http://127.0.0.1:#{server.addr[1]}/file"
+
+    failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new(err: StringIO.new, total: 0.5).call(url) }
+
+    assert_equal "#{url} wasn't all there after 0.5 seconds", failed.message
+  ensure
+    thread&.kill
+    server&.close
+  end
+
   def test_the_download_stops_at_an_answer_that_is_neither_the_file_nor_a_redirect
     serve(["HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"]) do |url|
       failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new(err: StringIO.new).call(url) }
