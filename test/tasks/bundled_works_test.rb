@@ -25,6 +25,9 @@ class BundledWorksTest < Minitest::Test
     puts "typescript-6.0.2.tgz"
   RUBY
 
+  # A test that isn't about time gives limited a limit that only a hang reaches, well inside a CI job's 20 minutes.
+  HANG_SECONDS = 300
+
   def setup
     @folder = Dir.mktmpdir("bundled-works")
     @script = write(@folder, "pack.rb", PACK)
@@ -104,7 +107,7 @@ class BundledWorksTest < Minitest::Test
   def test_reads_until_the_output_ends_after_npm_exits
     late = [RbConfig.ruby, "-e", %(spawn(#{RbConfig.ruby.dump}, "-e", "sleep 0.3; print 'late'"))]
 
-    _, error = capture_io { BundledWorks.limited(late, 30) }
+    _, error = capture_io { BundledWorks.limited(late, HANG_SECONDS) }
 
     assert_equal "", error
   end
