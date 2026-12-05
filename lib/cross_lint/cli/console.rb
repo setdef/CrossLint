@@ -20,8 +20,6 @@ module CrossLint
 
       def debug? = @debug
 
-      # NO_COLOR and TERM=dumb win over FORCE_COLOR, which only stands in
-      # for a terminal.
       def color?
         env = @env
         return false if !env.fetch("NO_COLOR", "").empty? || env.fetch("TERM", "").casecmp?("dumb")

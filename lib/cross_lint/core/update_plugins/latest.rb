@@ -6,7 +6,6 @@ module CrossLint
       class Latest < Data.define(:current)
         def reachable(versions) = versions
 
-        # No version is out of reach, so none is named as incompatible.
         def newer(_versions) = []
 
         def target(versions) = versions.newest(keep: current)

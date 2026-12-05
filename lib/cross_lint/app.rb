@@ -34,8 +34,6 @@ module CrossLint
       @steps = { "track-debt" => Core::TrackDebt.new(debt_files:, debug: @debug) } #: Hash[String, Core::_Step]
     end
 
-    # How each global flag of `spec`, with --help and --version, is
-    # written on a command line, which no flag of a plugin's command takes.
     def self.global_flag_names(spec)
       CommandLine.global_flags(spec).flat_map { |flag| ["--#{flag.long}", ("-#{flag.short}" if flag.short)].compact }.uniq
     end

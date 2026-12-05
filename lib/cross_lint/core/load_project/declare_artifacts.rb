@@ -14,9 +14,8 @@ module CrossLint
   module Core
     class LoadProject
       class DeclareArtifacts
-        # The place is set before the declarer's own initialize runs, so
-        # that nothing a plugin's class does can leave it unset.
         def self.declarer(declaring, place)
+          # The place is set before the plugin's initialize runs, so that nothing a plugin's class does can leave it unset.
           declarer = declaring.allocate
           declarer.instance_variable_set(:@crosslint_place, place)
           declarer

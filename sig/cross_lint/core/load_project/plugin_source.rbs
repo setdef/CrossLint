@@ -53,7 +53,8 @@ module CrossLint
 
         # The project's root, and the listed path relative to it, with no
         # `.`, no `..` that can go, and no empty segment, such as "x" for
-        # "./a/../x/".
+        # "./a/../x/". A name that starts with / is relative to the root
+        # too.
         def base_and_folder: () -> [String, String]
 
         # "a local plugin", as the debug output says it.
@@ -84,7 +85,9 @@ module CrossLint
         def described: () -> String
       end
 
-      # A plugin fetched from a Git repository into the user's cache.
+      # A plugin fetched from a Git repository into the user's cache. Its
+      # folder in the cache is the base, so that the plugin's name is the
+      # name of that folder, as for any plugin.
       class SharedSource < Data
         include PluginSource
 

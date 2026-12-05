@@ -34,13 +34,13 @@ module CrossLint
         Help::Plugins.new(commands:, notes:)
       end
 
-      # Help never fails for a project that can't be read, so the mistake
-      # is kept in place of the listing. The listing is read once, since
-      # reading it writes debug output.
       private def listing
+        # Read once, since reading it writes debug output.
         @listing ||= begin
           @app.call.listing(@line.start)
         rescue Core::Mistake => mistake
+          # Help never fails for a project that can't be read, so the
+          # mistake is kept in place of the listing.
           mistake
         end
       end

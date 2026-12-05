@@ -61,8 +61,6 @@ module CrossLint
       ]
     end
 
-    # The commands the project's plugins add, and a line for each thing
-    # that keeps one from showing, in a section after CrossLint's commands.
     private def plugin_commands
       rows = @plugins.commands.map { |plugin, command| ["#{plugin} #{command.name}", [command.help]] } #: Array[[String, Array[String]]]
       notes = @plugins.notes

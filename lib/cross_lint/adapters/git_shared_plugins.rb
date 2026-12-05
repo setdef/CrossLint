@@ -93,8 +93,6 @@ module CrossLint
           "letters, digits, and . _ -")
       end
 
-      # Where fetched plugins are kept, a folder for each URL and ref
-      # holding the plugin's folder, which has the plugin's name.
       private def plugins
         File.join(@cache || @cache_folder.path, "plugins")
       rescue ArgumentError => error
@@ -102,8 +100,6 @@ module CrossLint
           "set #{@cache_folder.variable}"
       end
 
-      # Fetches into a folder of its own and renames it to `entry`, so that
-      # a fetch that stops partway leaves no entry.
       private def download(url, ref, entry, name)
         in_work do |work|
           files = File.join(work, "files")
@@ -113,10 +109,6 @@ module CrossLint
         end
       end
 
-      # Runs the block with a folder of its own, deleted after, for each
-      # Git run to start in. Git reads the local configuration of the
-      # repository it starts in, and the folder CrossLint was started in is
-      # the project's.
       private def in_work
         prune
         work = File.join(plugins, ".fetching-#{SecureRandom.hex}")
@@ -130,9 +122,6 @@ module CrossLint
         end
       end
 
-      # Removes the folders of fetches that were killed. Another CrossLint may
-      # remove one first, and one that can't be removed is left for the next
-      # fetch; neither stops this one.
       private def prune
         oldest = @clock.now - STALE
         Dir.glob(".fetching-*", base: plugins) do |name|
@@ -143,11 +132,11 @@ module CrossLint
         end
       end
 
-      # The rename fails when another CrossLint saved the same plugin first,
-      # and its copy is as good as this one.
       private def save(files, entry)
         File.rename(files, entry)
       rescue SystemCallError
+        # The rename fails when another CrossLint saved the same plugin first,
+        # and its copy is as good as this one.
         raise unless File.directory?(entry)
       end
 
@@ -157,28 +146,24 @@ module CrossLint
         raise Core::FetchError, "took more than #{@time_limit} seconds, so CrossLint ended git and everything it started"
       end
 
-      # The commit alone, with no history, in a work tree of its own and a
-      # repository beside it that the caller deletes, so that the plugin's
-      # folder holds no .git.
       private def clone(url, ref, work, name, deadline)
         from = Core::SharedPlugin.sha?(ref) ? ref : tag(url, ref, work, deadline)
+        # The repository is beside the work tree, and the caller deletes it,
+        # so that the plugin's folder holds no .git.
         place = ["--git-dir", File.join(work, "repository"), "--work-tree", File.join(work, "files", name), *SETTINGS]
         git!([*place, "init", "-q"], work, deadline)
         git!([*place, "fetch", "-q", "--depth", "1", "--no-tags", url, from], work, deadline, "couldn't fetch #{ref}")
         git!([*place, "checkout", "-q", "--detach", "FETCH_HEAD"], work, deadline)
       end
 
-      # The ref to fetch for the tag `ref`. A ref that names a branch and
-      # no tag is refused, since a branch moves.
       private def tag(url, ref, work, deadline)
         listed = git!(["ls-remote", url, "refs/tags/#{ref}", "refs/heads/#{ref}"], work, deadline)
         return "refs/tags/#{ref}" if listed.match?(%r{\trefs/tags/#{Regexp.escape(ref)}$})
 
+        # A branch is refused, since a branch moves.
         raise(listed.match?(%r{\trefs/heads/#{Regexp.escape(ref)}$}) ? Core::FetchError.branch(ref) : Core::FetchError.no_tag(ref))
       end
 
-      # What git writes to standard output, or Core::FetchError with what
-      # it wrote to standard error when it fails.
       private def git!(arguments, folder, deadline, what = nil)
         output = @command.run([*PROTOCOLS, *arguments], folder, deadline)
         return output.out if output.success

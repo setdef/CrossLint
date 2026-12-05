@@ -75,7 +75,9 @@ module CrossLint
         # A new entry for each of `identities`, in order, with `comment`.
         def entries: (Array[Identity] identities, String comment) -> Array[DebtEntry]
 
-        # A new entry for `identity`, with `comment`.
+        # A new entry for `identity`, with `comment`. The entry is keyed by
+        # the identity's artifact, or by its artifact and role when another
+        # artifact of the policy has that key.
         def entry: (Identity identity, String comment) -> DebtEntry
       end
     end

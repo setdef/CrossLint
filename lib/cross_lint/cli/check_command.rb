@@ -13,10 +13,6 @@ module CrossLint
 
       def call = check(@app.load_project(@line.start))
 
-      # A project that lists no such plugin is refused before any check
-      # runs: only a word that names a shared plugin not fetched yet
-      # fetches it, and a project that can't be read raises its own
-      # mistake as it loads.
       def plugin(plugins)
         commands = plugins.commands
         line = @line
@@ -27,11 +23,11 @@ module CrossLint
         check(project, [plugin.name, named.name], line.flags.slice(*named.flags.map(&:long)))
       end
 
-      # A plugin's command has flags of its own, which may be named as
-      # check's are, so only a check reads check's.
       private def check(project, command = nil, flags = {})
         line = @line
         console = @console
+        # A plugin's command has flags of its own, which may be named as
+        # check's are, so only a check reads check's.
         own = -> (long) { command.nil? && line.flags.key?(long) }
         report = @app.report(out: console.out, err: console.err, json: own.call("json"), color: color?, debug: console.debug?)
         # Steep reads a lambda's one argument, an array of pairs, as one pair,

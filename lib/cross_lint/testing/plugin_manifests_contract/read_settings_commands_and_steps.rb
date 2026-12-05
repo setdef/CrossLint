@@ -36,13 +36,10 @@ module CrossLint
           assert_operator declarations_after_the_policies(manifest).fetch(0).place.line, :>, manifest.policies.fetch(-1).place.line
         end
 
-        # The example's manifest in "plugins/signatures".
         private def steps_manifest
           manifests_port(example: ["plugins/signatures"]).read(base, "plugins/signatures") || raise(Minitest::Assertion, "plugins/signatures has no manifest")
         end
 
-        # The policies a step reports, the settings, the commands, and the
-        # steps of `manifest`, in that order.
         private def declarations_after_the_policies(manifest) = [*manifest.step_policies, *manifest.settings, *manifest.commands, *manifest.steps]
       end
     end

@@ -5,10 +5,6 @@ require_relative "checking"
 module CrossLint
   module Core
     class LoadProject
-      # crosslint PLUGIN COMMAND must never be read two ways, so a command
-      # can't be named as CrossLint's words are, nor a plugin that adds
-      # commands as CrossLint's commands are; and a command with no step
-      # to tell its name to would do nothing.
       class CommandCheck
         include Checking
 
@@ -48,8 +44,6 @@ module CrossLint
           fail_at(command, "command \"help\" is the name of CrossLint's command help, which a plugin can't take; name the command something else")
         end
 
-        # A flag of a command takes no name a global flag has, --help's, or
-        # another flag of the command's, so a name always means one thing.
         private def check_flags(plugin, command)
           taken = @reserved_flags.to_h { |name| [name, "a global flag of CrossLint"] }
           taken["-h"] = taken["--help"] = "the flag that prints help"

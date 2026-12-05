@@ -26,8 +26,6 @@ module CrossLint
         "path pattern #{source.dump} has a #{brace} that pairs with nothing" if brace
       end
 
-      # Lives here, not in CrossLint::Artifacts, so no name a plugin's
-      # subclass defines can replace it.
       def self.declared(artifact, source)
         raise PluginError, "declared artifact #{artifact.dump} with the pattern #{source.inspect}, which is no string" unless source.is_a?(String)
 
@@ -46,12 +44,13 @@ module CrossLint
 
       def placeholders = source.scan(PLACEHOLDER).flatten.uniq
 
-      # No group in regexp is optional, so every value is a string.
-      def match(path) = regexp.match(path)&.named_captures #: Hash[String, String]?
+      def match(path)
+        # No group in regexp is optional, so every value is a string.
+        regexp.match(path)&.named_captures #: Hash[String, String]?
+      end
 
       def expand(values) = source.gsub(PLACEHOLDER) { |placeholder| values.fetch(placeholder.delete_prefix("{").delete_suffix("}")) }
 
-      # A placeholder that appears twice matches the same text both times.
       private def regexp
         seen = [] #: Array[String]
         body = source.gsub(/#{PLACEHOLDER}|[^{]+/o) do |part|

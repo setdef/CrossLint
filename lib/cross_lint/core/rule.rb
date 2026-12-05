@@ -4,8 +4,6 @@ require_relative "artifact"
 require_relative "fault"
 
 module CrossLint
-  # A rule file names this class CrossLint::Rule, as the plugin
-  # reference does, so it is outside Core though core/ defines it.
   class Rule
     # Rule files run in CrossLint's process, where Bundler is loaded, and
     # bundler/inline would install gems into CrossLint's folder. Ruby
@@ -74,8 +72,6 @@ module CrossLint
       Core::RuleResult.new(path: artifact.path, role: artifact.role, message:, detail:)
     end
 
-    # Whether `path`, followed through . and .., stays in the project's
-    # root, which an absolute path doesn't.
     private def crosslint_inside?(path)
       return false if path.start_with?("/")
 

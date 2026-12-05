@@ -9,10 +9,10 @@ module CrossLint
         @err = err
       end
 
-      # One write for each line, since a helper's standard error is
-      # written from a thread of its own, and puts may write the line and
-      # its newline apart.
       def write(topic)
+        # One write for each line, since a helper's standard error is
+        # written from a thread, and puts may write the line and its
+        # newline apart.
         yield.each_line(chomp: true) { |line| @err.write("#{PREFIX}#{topic} #{line}\n") }
       end
     end

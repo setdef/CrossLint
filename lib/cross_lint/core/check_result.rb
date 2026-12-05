@@ -9,8 +9,6 @@ module CrossLint
     class Summary < Data.define(:kinds, :faults, :errors, :warnings, :warnings_shown, :paid_off, :excused, :steps)
       def initialize(paid_off: 0, excused: 0, steps: [], **counts) = super
 
-      # A kind with no artifact is left out when another has some, so a
-      # plugin with many kinds that a project may lack reads short.
       def self.count(kinds)
         found = kinds.reject { |_, count| count.zero? }
         each = (found.empty? ? kinds : found).map { |name, count| "#{count} #{name}" }

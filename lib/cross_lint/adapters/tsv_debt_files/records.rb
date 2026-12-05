@@ -28,11 +28,11 @@ module CrossLint
 
         def self.of(data, path) = new(data, path).read
 
-        # One line ending at the end of the data ends its last record, and
-        # starts none.
         def initialize(data, path)
           @data = data
           @path = path
+          # One line ending at the end of the data ends its last record, and
+          # starts none.
           @scanner = StringScanner.new(data.chomp)
           @line = 1
           @ended = false
@@ -44,14 +44,14 @@ module CrossLint
           records
         end
 
-        # A record ends at a line ending, which the next record follows,
-        # even when nothing is after it but the line ending removed from
-        # the end of the data; or at the end of the data, which the last
-        # record's source runs to.
         private def record
           start = @scanner.pos
           line = @line
           values = fields
+          # A record ends at a line ending, which the next record follows,
+          # even when nothing is after it but the line ending removed from
+          # the end of the data; or at the end of the data, which the last
+          # record's source runs to.
           @ended = !@scanner.skip(LINE_ENDING)
           source = slice(start, @ended ? @data.bytesize : @scanner.pos)
           @line += breaks(source)

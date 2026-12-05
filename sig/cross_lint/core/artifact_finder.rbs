@@ -69,7 +69,9 @@ module CrossLint
       def inside?: (String path) -> bool
 
       # The piece `piece` declares, for the primary piece whose placeholders
-      # matched `match`.
+      # matched `match`. A piece with a regex exists when its file has a
+      # match, so a piece whose file can't be read, a folder or a link out
+      # of the project, doesn't exist, and says so.
       def piece: (Plugin plugin, ArtifactDeclaration declaration, PieceDeclaration piece, Hash[String, String] match) -> Piece
 
       # The text of the file at `path`, or nil when it can't be read.

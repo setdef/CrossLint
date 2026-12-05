@@ -45,12 +45,8 @@ module CrossLint
           assert_equal port.file, mistake.file
         end
 
-        # A port whose project in `folder("app")` has the minimum version
-        # 1.2.
         private def minimum_port = configuration_port({ "app" => ["one"] }, minimum: { "app" => "1.2" })
 
-        # A port whose project in `folder("app")` has the minimum version 9
-        # and a mistake on line 2.
         private def broken_port = configuration_port({}, broken: "app", minimum: { "app" => "9" })
 
         private def minimum_of(port) = port.minimum(folder("app")) || raise(Minitest::Assertion, "app has no minimum version")

@@ -69,8 +69,6 @@ module CrossLint
 
         private def role_setting = angular_settings.fetch(1)
 
-        # The setting with no properties and no block, and the one inside
-        # a block.
         private def settings_with_none = [angular_settings.fetch(0), role_setting.children.fetch(0)]
       end
     end

@@ -15,15 +15,12 @@ module CrossLint
 
       def captures = regex&.captures.to_a
 
-      # Why a piece's pattern, a regex, or the name can't use `placeholder`.
       def lacking(placeholder)
         return "uses {#{placeholder}}, which the primary pattern #{primary.source.dump} doesn't have" unless regex
 
         "uses {#{placeholder}}, which neither the primary pattern #{primary.source.dump} has nor its regex captures"
       end
 
-      # The captures of the primary's regex that the name, a piece's path,
-      # or a piece's regex uses.
       def used_captures
         used = ([name_pattern] + pieces.map(&:pattern)).compact.flat_map(&:placeholders) + pieces.filter_map(&:regex).flat_map(&:placeholders)
         captures & used
@@ -46,13 +43,12 @@ module CrossLint
     end
 
     class Policy < Data.define(:name, :applies_to, :condition, :rules, :place)
-      # Only a built-in rule takes arguments, and piece= is its only one.
-      def pieces = ((condition&.piece_conditions || []).map(&:piece) + rules.filter_map { |rule| rule.arguments["piece"] }).uniq
+      def pieces
+        # Only a built-in rule takes arguments, and piece= is its only one.
+        ((condition&.piece_conditions || []).map(&:piece) + rules.filter_map { |rule| rule.arguments["piece"] }).uniq
+      end
     end
 
-    # A rule a plugin declares, which a helper runs: `ruby` is the file of
-    # a helper on CrossLint's Ruby, `helper` the name of any
-    # other.
     class RuleDeclaration < Data.define(:name, :ruby, :helper, :place)
       def initialize(ruby: nil, helper: nil, **declared) = super
     end
@@ -70,14 +66,11 @@ module CrossLint
 
     class SettingDeclaration < Data.define(:name, :place); end
 
-    # A flag a command declares, in the usage spec's flag syntax: it has
-    # no long help, choices, or default unless given.
     class CommandFlag < Data.define(:short, :long, :value, :help, :place, :long_help, :choices, :default)
       def initialize(long_help: nil, choices: nil, default: nil, **given) = super
 
       def usage = value ? "--#{long} <#{value}>" : "--#{long}"
 
-      # Every spelling the flag takes, as written on a command line.
       def names = ["--#{long}", ("-#{short}" if short)].compact
     end
 

@@ -36,8 +36,8 @@ module CrossLint
       # rename, as Windows does while another program has the file open.
       def replace: (String full, String path, String contents) -> void
 
-      # The header's columns. Raises Core::Mistake when they aren't a debt
-      # file's.
+      # The header's columns. Raises Core::Mistake when they aren't the
+      # columns COLUMNS has, with Detail after them or not.
       def header_columns: (Record header, String path) -> Array[String]
 
       # The entry of `row`. Raises Core::Mistake for one with more fields

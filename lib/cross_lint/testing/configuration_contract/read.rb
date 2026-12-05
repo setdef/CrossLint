@@ -58,8 +58,6 @@ module CrossLint
           assert_equal port.file, mistake.file
         end
 
-        # A port whose project in `folder("app")` lists three plugins, and
-        # nothing else.
         private def listing_port = configuration_port({ "app" => ["one", ".config/two", "three"] })
 
         private def listing = listing_port.read(folder("app"))

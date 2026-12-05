@@ -33,7 +33,6 @@ module CrossLint
           start...(start + value.bytesize)
         end
 
-        # A KDL value as Ruby's: a String, an Integer, a Float, true, false, or nil.
         def self.plain(value) = value.as_string || value.as_integer || value.as_float || value.as_bool
 
         private def unwritable(name, value, span)
@@ -42,18 +41,16 @@ module CrossLint
             place: @places.at(span.begin))
         end
 
-        # A parse can find several faults, and a mistake has one place, so
-        # the first is the one reported.
         private def parse
           Ferro::Kdl::KdlDocument.parse(@source)
         rescue Ferro::Kdl::KdlError => error
+          # A parse can find several faults, and a mistake has one place, so
+          # the first is the one reported.
           diagnostic = error.diagnostics.first
           raise Core::Mistake.new("isn't valid KDL: #{diagnostic || error.message}",
             place: diagnostic ? @places.at(diagnostic.span.begin) : Core::Place.new(file: @file))
         end
 
-        # Only a node at the top of the file is allowed type annotations, so
-        # its children are converted with none.
         private def convert(node, allowed)
           identifier = node.name
           name = identifier.value
@@ -61,19 +58,21 @@ module CrossLint
           entries = Entries.new(name, place, allowed)
           entries.untyped(node.ty)
           node.entries.each { |entry| entries << entry }
+          # Only a node at the top of the file is allowed type annotations, so
+          # its children are converted with none.
           Node.new(name:, place:, arguments: entries.arguments, properties: entries.properties,
             children: node.children&.nodes.to_a.map { |child| convert(child, NONE) }, property_spans: entries.spans)
         end
 
-        # ferro-kdl gives where each part of a document is as byte offsets,
-        # and a place names a line, so the starts of the lines are found once
-        # for each document.
         class Places
           # Where a line ends, as KDL says.
           NEWLINE = /\r\n|[\n\r\u0085\u000B\u000C\u2028\u2029]/
 
           def initialize(source, file)
             @file = file
+            # ferro-kdl gives where each part of a document is as byte
+            # offsets, and a place names a line, so the starts of the lines
+            # are found once for each document.
             @starts = [0]
             source.scan(NEWLINE) do
               ending = Regexp.last_match #: MatchData
@@ -85,9 +84,6 @@ module CrossLint
           def at(offset) = Core::Place.new(file: @file, line: @starts.bsearch_index { |start| start > offset } || @starts.size)
         end
 
-        # A node's entries, read one at a time into its arguments and its
-        # properties as plain Ruby values, with where each property's value
-        # is written.
         class Entries
           attr_reader :arguments, :properties, :spans
 
@@ -109,7 +105,6 @@ module CrossLint
             @spans[name] = (key.span.end)...(entry.span.end)
           end
 
-          # Raises the mistake for the type annotation `type`, if there is one.
           def untyped(type)
             raise Core::Mistake.new("#{@node} has the type annotation (#{type.value}), which CrossLint doesn't read", place: @place) if type
           end

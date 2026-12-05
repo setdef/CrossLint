@@ -40,12 +40,10 @@ module CrossLint
           assert_equal [[:warning], [nil], [:error], [nil]], policy_rules.map { |rules| rules.map(&:severity) }
         end
 
-        # The policies of the example's manifest in "plugins/signatures".
         private def signatures_policies
           (manifests_port(example: ["plugins/signatures"]).read(base, "plugins/signatures") || raise(Minitest::Assertion, "plugins/signatures has no manifest")).policies
         end
 
-        # The rule lines of each policy of the example, in order.
         private def policy_rules = signatures_policies.map(&:rules)
 
         private def exists(piece) = Core::Condition::PieceExists.new(piece:, place: NOWHERE)

@@ -50,7 +50,9 @@ module CrossLint
 
       # Raises Mistake.credentials or Mistake.query_or_fragment, for the
       # first plugin `configuration` lists whose name is a URL with a user
-      # name or password, or with a query or a fragment.
+      # name or password, or with a query or a fragment. Callers run it
+      # before any request is made, so that no secret is sent, or printed
+      # in a later message.
       def self.refuse_secrets: (Configuration configuration) -> void
     end
   end

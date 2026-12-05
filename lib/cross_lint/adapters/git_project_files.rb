@@ -30,9 +30,9 @@ module CrossLint
         raise Core::Mistake, "CrossLint lists a project's files with Git, and found no #{@git} command on the PATH; install Git"
       end
 
-      # File.exist? ignores case on macOS and Windows, so each segment is
-      # looked for in its folder's listing.
       def exist?(root, path)
+        # File.exist? ignores case on macOS and Windows, so each segment is
+        # looked for in its folder's listing.
         folder = root
         path.split("/").all? do |segment|
           found = %w[. ..].include?(segment) || entries(folder).include?(segment)
@@ -41,13 +41,13 @@ module CrossLint
         end
       end
 
-      # Binary, since Ruby on Windows turns CRLF into LF when it reads text.
       def read(root, path)
         raise Errno::ENOENT, path unless exist?(root, path)
 
         full = File.join(root, path)
         raise Errno::ENOENT, path unless inside?(File.realpath(root), File.realpath(full))
 
+        # Binary, since Ruby on Windows turns CRLF into LF when it reads text.
         File.binread(full).force_encoding(Encoding::UTF_8)
       end
 
@@ -59,12 +59,12 @@ module CrossLint
 
       private def inside?(root, real) = real.start_with?(File.join(root, ""))
 
-      # A folder Git refuses for another reason, such as safe.directory, is
-      # a working tree, so Git's own message says why.
       private def refusal(env, root, error)
         inside, = Open3.capture3(env, @git, "-C", root, "rev-parse", "--is-inside-work-tree")
         return GitProjectFiles.outside(root) unless inside.chomp == "true"
 
+        # Git refused a working tree for another reason, such as
+        # safe.directory, so Git's own message says why.
         "CrossLint lists a project's files with Git, and Git refused #{root}: #{error.chomp}"
       end
 

@@ -72,7 +72,6 @@ module CrossLint
         raise denied("replaced")
       end
 
-      # The path of the configuration of `root`, which has one.
       private def existing(root)
         path = File.join(root, FILE)
         raise Core::Mistake.new("doesn't exist", place: Core::Place.new(file: FILE)) unless File.file?(path)
@@ -90,11 +89,8 @@ module CrossLint
         Core::Mistake.new("couldn't be #{done}, since permission was denied; close any program that has it open, and run again", place: Core::Place.new(file: FILE))
       end
 
-      # What a plugin node is listed as: its name, and its path.
       private def identity(node) = [node.arguments.first, node.properties["path"]]
 
-      # The bytes of the text of the ref of `node`, between its quotes,
-      # which are all that changes.
       private def ref_bytes(document, node)
         unless node.properties["ref"].is_a?(String)
           raise Core::Mistake.new("plugin #{node.arguments.first.dump} has no ref= with a string to rewrite", place: node.place)

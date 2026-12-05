@@ -7,16 +7,8 @@ module CrossLint
 
       def compatible_with(current) = with(tags: tags.select { |tag| current.version.compatible_with?(tag.version) })
 
-      # A repository with a version tag but none compatible with `current`
-      # leaves the project where it is.
       def compatible_update(current) = compatible_with(current).newest(keep: current) || (current unless tags.empty?)
 
-      # `keep` stands in for the other tags of its version, so that v1.2.0
-      # and 1.2.0 on one commit don't send a project from one to the other.
-      # When `keep` is not one of the tied tags, the tie goes to the tag
-      # that has a "v" only when `keep` has one.
-      # A `keep` of a higher version than any tag stays, so that no update
-      # moves a project to a lower version.
       def newest(keep:)
         highest = tags.map(&:version).max
         return unless highest

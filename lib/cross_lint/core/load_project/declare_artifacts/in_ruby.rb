@@ -11,8 +11,6 @@ module CrossLint
             @crosslint_ruby = crosslint_ruby
           end
 
-          # Whatever the Ruby raises but a mistake stops CrossLint the same
-          # way, since no check can run without the plugin's artifacts.
           def call(plugin, ruby)
             place = ruby.place
             declarer = DeclareArtifacts.declarer(declaring(plugin, ruby), place)

@@ -35,7 +35,8 @@ module CrossLint
                      ?debt_files: _DebtFiles, ?ng_nudge: _NgNudge, ?javascript: _JavaScript, ?spec: UsageSpec, ?err: CLI::_Output, ?debug: bool) -> void
 
     # How each global flag of `spec`, with --help and --version, is
-    # written on a command line, such as "--quiet" and "-q".
+    # written on a command line, such as "--quiet" and "-q". No flag of a
+    # plugin's command takes one of these names.
     def self.global_flag_names: (UsageSpec spec) -> Array[String]
 
     # The project whose root is `start` or the nearest folder above it

@@ -86,6 +86,7 @@ module CrossLint
       private
 
       # The regular expression that matches the paths the pattern matches.
+      # A placeholder that appears twice matches the same text both times.
       def regexp: () -> Regexp
     end
   end

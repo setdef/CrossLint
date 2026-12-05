@@ -13,21 +13,11 @@ require_relative "matching"
 module CrossLint
   module Core
     module NgNudge
-      # An rc.json as the configuration CrossLint reads: what each key of
-      # it becomes, the changes to say, and the expression of
-      # `withComment.matching` when one counts. A key or a value that isn't
-      # carried raises a Mistake naming the file and the key, and the fix.
       class Rc
-        # The configuration, the changes to list, the `matching`, or nil,
-        # the folder the Angular plugin looks in, and each role it finds
-        # files for.
         class Result < Data.define(:configuration, :changes, :matching, :src_dir, :roles); end
 
-        # A role, the node-glob pattern ng-nudge finds its files with, and
-        # the path pattern that stands for it.
         class Role < Data.define(:name, :glob, :files); end
 
-        # A `report-entries` setting, and the matching it holds, or nil.
         class Report < Data.define(:setting, :matching); end
 
         FILE = ".config/crosslint/config.kdl"
@@ -94,12 +84,8 @@ module CrossLint
 
         private def refuse(key, message) = raise(mistake(key, message))
 
-        # Keeps a mistake to list with the others, and goes on.
         private def add_mistake(key, message) = @mistakes << mistake(key, message)
 
-        # What the block gives, or nil after keeping the mistakes it
-        # raised, so that every mistake in the file is found before the
-        # conversion stops.
         private def attempt(&) = @mistakes.attempt(&)
 
         private def parse
@@ -108,8 +94,6 @@ module CrossLint
           raise Mistake.new("isn't valid JSON; fix it, as ng-nudge's schema says: #{error.message}", place: Place.new(file: @file))
         end
 
-        # Keeps a mistake for each key of `given` that isn't one of
-        # `known`, with the nearest spelling.
         private def refuse_unknown(given, known, why, within: nil)
           (given.keys - known).each do |key|
             add_mistake([within, key].compact.join("."), "#{Spelling.unknown('key', key, known)}; #{why}, so remove it")
@@ -134,11 +118,9 @@ module CrossLint
 
         private def setting(name, arguments, properties = {}, children = []) = Setting.new(name:, arguments:, properties:, children:, place: PLACE)
 
-        # srcDir or tsConfig: a path in the project, cleaned up, as src-dir
-        # or tsconfig, and left out when it is the default. ng-nudge reads
-        # an empty one as the default.
         private def location(data, key, name, default)
           path = string(data.fetch(key, ""), key, "a path as a string, such as #{default.dump}")
+          # ng-nudge reads an empty path as the default.
           return default if path.empty?
 
           outside = "is #{path.dump}, which is outside the project; write a path inside it, relative to the project's root"
@@ -151,11 +133,8 @@ module CrossLint
           cleaned
         end
 
-        # The setting for a folder, or nil when it is the default.
         private def folder(name, location, default) = (setting(name, [location]) unless location == default)
 
-        # `path` with each ./, //, trailing /, and x/.. taken out, or nil
-        # when a .. leaves the folder the path starts in.
         private def clean(path)
           kept = [] #: Array[String]
           inside = path.split("/").all? do |segment|
@@ -188,7 +167,6 @@ module CrossLint
           setting("role", [name], properties, given.slice("expects").filter_map { |_, value| attempt { expects("#{key}.expects", value) } })
         end
 
-        # Each built-in role and each role the configuration adds or changes.
         private def found_roles
           BUILT_IN.to_h { |role| [role, "**/*.#{role}.ts"] }.merge(@globs).map { |name, glob| Role.new(name:, glob:, files: Glob.convert(glob)) }
         end
@@ -209,8 +187,6 @@ module CrossLint
           setting("expects", given)
         end
 
-        # The policy lines of the rules, and the report-entries setting the
-        # debt rule's withComment gives.
         private def rules(data)
           given = attempt { object(data.fetch("rules", NONE), "rules") } || NONE
           known = RULES + [DEBT_RULE]
@@ -233,8 +209,6 @@ module CrossLint
           [policies, report]
         end
 
-        # The policy line for a rule's enabled and severity, or nil when it
-        # changes nothing.
         private def policy(key, name, body)
           refuse_unknown(body, %w[enabled severity withComment], "ng-nudge reads only these", within: key)
           enabled = body.fetch("enabled", true)
@@ -248,11 +222,9 @@ module CrossLint
           PolicySetting.new(name: "#{(name == DEBT_RULE) ? 'debt' : 'angular'}/#{name}", enabled: (false unless enabled), severity: severity&.to_sym, place: PLACE)
         end
 
-        # What withComment says, as report-entries: ng-nudge reads it as a
-        # ceiling on the severity of an entry that has a comment. Reporting
-        # entries at all is the first thing it does, and a ceiling of
-        # "error" changes no severity.
         private def report_entries(key, given)
+          # ng-nudge reads withComment as a ceiling on the severity of an entry that has a comment,
+          # and a ceiling of "error" changes no severity.
           case given
           when true then report("warning")
           when false then report("error")
@@ -277,9 +249,6 @@ module CrossLint
           refuse(key, "is #{JSON.generate(given)}, and it takes \"none\", \"warning\", or \"error\"")
         end
 
-        # The report-entries setting for a ceiling, with the translation of
-        # the expression, which `key` names, as its matching= unless the
-        # ceiling is "error", which any expression leaves as it is.
         private def report(ceiling, matching = nil)
           properties = {} #: Hash[String, String]
           properties["commented"] = ceiling unless ceiling == "error"
@@ -287,9 +256,6 @@ module CrossLint
           Report.new(setting: setting("report-entries", [], properties), matching:)
         end
 
-        # The translation of the expression, which `key` names, or nil when
-        # there is none, or the ceiling is "error", which any expression
-        # leaves as it is.
         private def matching_of(ceiling, key, expression)
           return if expression.empty?
 

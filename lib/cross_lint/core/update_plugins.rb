@@ -40,12 +40,11 @@ module CrossLint
         "; skipped #{tags.join(', and ')}, as this is CrossLint #{crosslint}"
       end
 
-      # Newer incompatible versions are named whether or not the plugin moved.
-      # No update fetches them, so the line can't say whether the highest
-      # one is a tag this CrossLint reads.
       private def incompatible
         return "" if newer.empty?
 
+        # No update fetches these versions, so the line can't say whether
+        # the highest one is a tag this CrossLint reads.
         highest = newer.last
         "; newer incompatible versions: #{newer.join(', ')}; crosslint update --latest moves to #{highest}, " \
           "or, when #{highest} needs a newer CrossLint, to the newest tag below it that this CrossLint reads"
@@ -95,9 +94,9 @@ module CrossLint
         current ? line : "#{line}, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update asks for no tags"
       end
 
-      # A change always has a newest tag: a plugin with none is untagged.
       private def refs(changes)
         changes.to_h do |change|
+          # A change always has a newest tag: a plugin with none is untagged.
           newest = change.newest #: String
           key = [change.listing.name, change.listing.path] #: [String, String?]
           [key, newest]
@@ -130,8 +129,6 @@ module CrossLint
         raise Mistake.new("couldn't list the tags of shared plugin #{listing.name}: " + error.message, place: listing.place)
       end
 
-      # The ref of `listing`, once its ref= and path= are ones a plugin can
-      # have, so that no path leads out of the plugin's repository.
       private def ref_of(listing)
         ref = listing.ref || raise(Mistake.new("shared plugin #{listing.shown.dump} needs ref=, a tag or a full commit SHA", place: listing.place))
         refusal = SharedPlugin.path_refusal(listing.name, ref, listing.path)
@@ -140,9 +137,6 @@ module CrossLint
         ref
       end
 
-      # Each of `candidates` is fetched in turn, so a tag below the one
-      # found is never fetched, and the one found is in the cache for the
-      # check that follows.
       private def readable(listing, current, candidates)
         skipped = [] #: Array[[String, String]]
         found = candidates.find do |tag|
@@ -161,7 +155,6 @@ module CrossLint
         "#{listing.shown}: skips #{tag.text}, which #{reason}, as this is CrossLint #{@crosslint}"
       end
 
-      # Why this CrossLint can't read the plugin at `tag`, or nil when it can.
       private def unreadable(listing, tag)
         folder = @shared_plugins.fetch(listing.name, tag.text)
         unread(folder, listing.path || "")
@@ -170,11 +163,11 @@ module CrossLint
           place: listing.place)
       end
 
-      # A tag whose crosslint line is a mistake is one this CrossLint can't
-      # read, and not a reason to stop the update of every other plugin.
       private def unread(folder, path)
         minimum = @manifests.minimum(folder, path)
         minimum.requirement unless minimum.nil? || minimum.met_by?(@crosslint)
+      # A tag whose crosslint line is a mistake is one this CrossLint can't
+      # read, and not a reason to stop the update of every other plugin.
       rescue Mistake => mistake
         "has a crosslint line this CrossLint can't read: #{mistake.location}: #{mistake.message}"
       end

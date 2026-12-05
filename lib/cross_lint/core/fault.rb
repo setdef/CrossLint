@@ -19,9 +19,6 @@ module CrossLint
         end
       end
 
-      # A feature by name, such as "rainbow", is a gem's or the standard
-      # library's; one by path is a file of the plugin's, such as a
-      # require_relative names.
       def self.loading(error, folder)
         feature = error.path
         return "raised #{error.class}: #{error}" unless feature

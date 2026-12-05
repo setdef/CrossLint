@@ -39,7 +39,6 @@ module CrossLint
           Report.new(project:, found:, violations:, faults: @faults, steps: run_steps(violations, command, flags), output: @output, command:).result
         end
 
-        # A plugin stops at its first fault, and the other plugins go on.
         private def running?(plugin) = @faults.none? { |fault| fault.plugin == plugin.name }
 
         private def running_plugins = @project.plugins.select { |plugin| running?(plugin) }

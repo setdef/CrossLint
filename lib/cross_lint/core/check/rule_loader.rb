@@ -17,8 +17,6 @@ module CrossLint
           @debug = debug
         end
 
-        # A plugin stops at its first fault, and the rules it loaded before
-        # it are never run, so they are dropped with it.
         def load(policies)
           loaded = {} #: Hash[[String, String], RubyRule | HelperRule]
           faults = [] #: Array[Fault]
@@ -30,7 +28,6 @@ module CrossLint
           [loaded, faults]
         end
 
-        # Each plugin's files run in a namespace of the plugin's own.
         private def rules(plugin, policies)
           namespace = Module.new
           declarations = plugin.manifest.rules.to_h { |rule| [rule.name, rule] }

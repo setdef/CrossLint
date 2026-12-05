@@ -18,8 +18,6 @@ module CrossLint
         @debug = debug
       end
 
-      # Only on a terminal, where someone waits; a log or a script gets the
-      # summary at the end.
       def start(kinds)
         say("checking #{Core::Summary.count(kinds)}") if @err.tty?
       end

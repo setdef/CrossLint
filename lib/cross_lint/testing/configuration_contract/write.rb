@@ -69,17 +69,12 @@ module CrossLint
           assert_equal ["one"], port.read(folder("app")).plugins.map(&:name)
         end
 
-        # A port that has written a configuration in `folder("fresh")`,
-        # where there was none.
         private def fresh_port
           port = configuration_port({})
           port.write(folder("fresh"), written_configuration(port.file))
           port
         end
 
-        # A port that has written a configuration in `folder("fresh")`,
-        # where there was none, beside a project in `folder("app")`, and
-        # then put back what was there.
         private def restored_fresh_port
           port = configuration_port({ "app" => ["one"] })
           root = folder("fresh")
@@ -89,8 +84,6 @@ module CrossLint
           port
         end
 
-        # A configuration with every kind of line, and strings that need
-        # escapes to be written.
         private def written_configuration(file)
           place = Core::Place.new(file:, line: 0)
           plugin = -> (name, ref, settings) { Core::ListedPlugin.new(name:, ref:, settings:, place:) }

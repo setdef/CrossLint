@@ -31,8 +31,6 @@ module CrossLint
       class LocalSource < Data.define(:listing, :root)
         include PluginSource
 
-        # A name that starts with / is relative to the root too, as the
-        # configuration reference says of every local plugin.
         def base_and_folder
           refuse_ref_and_path
           cleaned = Pathname.new(listing.name.sub(%r{\A/+}, "")).cleanpath.to_s
@@ -57,8 +55,6 @@ module CrossLint
         def built_in? = true
       end
 
-      # The shared plugin's folder in the user's cache is the base, so that
-      # the plugin's name is the name of that folder, as for any plugin.
       class SharedSource < Data.define(:listing, :shared_plugins, :fetching)
         include PluginSource
 

@@ -265,7 +265,8 @@ module CrossLint
     # Reads one node at the top of the spec.
     def read_top: (Line line) -> void
 
-    # Reads unknown_flags, which must be "error".
+    # Reads unknown_flags, which must be "error": CrossLint stops at an
+    # unknown flag and can do nothing else.
     def read_unknown_flags: (Line line) -> void
   end
 end

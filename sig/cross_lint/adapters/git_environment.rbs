@@ -1,11 +1,15 @@
 module CrossLint
   module Adapters
     # What CrossLint's Git runs do about the GIT_ variables in
-    # CrossLint's environment.
+    # CrossLint's environment. Inside a Git hook, Git sets GIT_DIR and
+    # others, and a Git run that inherits them reads that repository
+    # instead of the one it is meant for.
     module GitEnvironment
       # Each GIT_ variable in `env`, set to nil so that the Git run has
-      # none. When `windows` is true, a name matches in any case, as
-      # Windows reads it; the default is whether this is Windows.
+      # none. When `windows` is true, a name matches in any case, so that
+      # `git_dir` is GIT_DIR, as Windows reads it; elsewhere `git_dir` is
+      # another variable, which Git doesn't read. The default is whether
+      # this is Windows.
       def self.cleared: (?_Variables env, ?windows: bool) -> Hash[String, String?]
 
       # What the module reads of the environment, as ENV or a hash has it.

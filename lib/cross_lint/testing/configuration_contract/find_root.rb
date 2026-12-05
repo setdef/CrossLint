@@ -24,8 +24,6 @@ module CrossLint
           assert_equal [root_outside], [root]
         end
 
-        # A port with a project in `folder("app")` and another inside it,
-        # in `folder("app/inner")`.
         private def nested_port = configuration_port({ "app" => ["one"], "app/inner" => ["two"] })
       end
     end

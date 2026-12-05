@@ -43,8 +43,6 @@ module CrossLint
         end
       end
 
-      # Waits for git to exit, no later than `deadline`, on the monotonic
-      # clock, and ends it and everything it started when it hasn't.
       private def read(stdout, stderr, wait, tree, deadline)
         [stdout, stderr].each(&:binmode)
         texts = ["".b, "".b]
@@ -66,11 +64,10 @@ module CrossLint
         texts.map { |text| text.force_encoding(Encoding::UTF_8).scrub }
       end
 
-      # The tree git is in. Git is ended when it can't be put in one, since
-      # CrossLint couldn't end what it starts.
       private def contain(wait)
         @tree_class.new(wait.pid)
       rescue Core::PluginError => error
+        # CrossLint couldn't end what git starts, so git is ended now.
         begin
           Process.kill("KILL", wait.pid)
         rescue Errno::ESRCH

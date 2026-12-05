@@ -9,8 +9,6 @@ module CrossLint
     class ListedPlugin < Data.define(:name, :ref, :path, :settings, :place)
       def initialize(name:, ref:, settings:, place:, path: nil) = super
 
-      # What the plugin is called: its repository's name, or, when it is
-      # listed from a folder of the repository, the folder's.
       def plugin_name = path ? File.basename(path) : SharedPlugin.plugin_name(name)
 
       def kind
@@ -22,8 +20,6 @@ module CrossLint
 
       def shared?(shared_plugins) = kind == :shared || (kind == :built_in && shared_plugins.accepts?(name))
 
-      # The plugin as a person reads it in a message: its URL, and its
-      # folder when it has one.
       def shown = path ? "#{name} (#{path})" : name
     end
 

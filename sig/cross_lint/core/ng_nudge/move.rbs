@@ -118,6 +118,7 @@ module CrossLint
         # where it is.
         def setting_lines: (Setting setting, String within) -> Array[String]
 
+        # A value as KDL writes it.
         def kdl: (untyped value) -> String
 
         # Raises a Mistake when JavaScript refuses `matching`, or when it

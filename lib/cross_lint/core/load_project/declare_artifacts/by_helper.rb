@@ -42,7 +42,6 @@ module CrossLint
             raise Mistake.new("fault in plugin #{plugin.name}: #{error.message}", place:)
           end
 
-          # The helper starts for this alone, and stops once it answers.
           private def answer(plugin, name)
             StartedHelpers.around(@helpers, @root, [plugin]) do |running|
               input = { "settings" => plugin.listing.settings.map { |setting| ByHelper.described(setting) } }

@@ -52,8 +52,6 @@ module CrossLint
 
       private def empty(path) = Core::DebtFile.new(file: path, entries: [], header: nil)
 
-      # Every header read has the columns COLUMNS has, with Detail after
-      # them or not.
       private def contents(debt)
         header = debt.header
         detail = debt.entries.any?(&:detail) || header.to_s.include?(DETAIL)
@@ -74,11 +72,11 @@ module CrossLint
 
       private def ended(line, ending) = ending(line) ? line : line + ending
 
-      # Windows refuses to rename over a file another program has open, and
-      # the file is left as it was.
       private def replace(full, path, contents)
         ReplaceFile.call(full, contents)
       rescue Errno::EACCES
+        # Windows refuses to rename over a file another program has open, and
+        # the file is left as it was.
         raise Core::Mistake.new("couldn't be replaced, since permission was denied; close any program that has it open, and run again",
           place: Core::Place.new(file: path))
       end

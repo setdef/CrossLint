@@ -13,7 +13,6 @@ module CrossLint
           Core::CommandDeclaration.new(name:, help: help(node, "command #{name.dump}"), place: node.place, flags: node.children.map { |child| flag(child) })
         end
 
-        # A flag in the usage spec's syntax: its names, then help=TEXT.
         private def flag(node)
           words = node.string("flag NAMES help=TEXT")
           node.allowed_properties(["help"])
@@ -23,10 +22,10 @@ module CrossLint
           Core::CommandFlag.new(short:, long:, value:, help:, place: node.place)
         end
 
-        # An empty help= would leave the command's line in --help blank, so
-        # it is refused as a missing one is.
         private def help(node, shown)
           help = node.string_property("help")
+          # An empty help= would leave the command's line in --help blank, so
+          # it is refused as a missing one is.
           raise node.mistake("#{shown} has no help=, its line in --help") if help.nil? || help.empty?
 
           help

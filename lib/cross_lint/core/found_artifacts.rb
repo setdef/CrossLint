@@ -19,12 +19,12 @@ module CrossLint
         checked.flat_map { |plugin, role| artifacts(plugin, role) }.reject { |artifact| failed.include?([artifact.name, artifact.role]) }
       end
 
-      # An optional artifact is one a project may well not have, so its
-      # pattern is reported only when no artifact of its plugin matches a
-      # file, as when a setting names the wrong folder.
       def unmatched(plugin)
         declarations = plugin.manifest.artifacts
         empty = declarations.select { |declaration| artifacts(plugin.name, declaration.name).empty? }
+        # An optional artifact is one a project may well not have, so its
+        # pattern is reported only when no artifact of its plugin matches a
+        # file, as when a setting names the wrong folder.
         optional = empty.find(&:optional)
         if optional && empty.size == declarations.size
           return [

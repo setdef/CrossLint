@@ -34,7 +34,6 @@ module CrossLint
           assert_equal port.file, mistake.file
         end
 
-        # The example's configuration, read after `refs` are set in it.
         private def example_with_refs(refs)
           port = example_configuration_port
           root = folder("example")

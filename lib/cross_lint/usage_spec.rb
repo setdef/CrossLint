@@ -79,10 +79,6 @@ module CrossLint
 
     def self.shipped = @shipped ||= load
 
-    # The short name, long name, and value of a flag written as -n --name
-    # <value>. A flag that is written wrong goes to `failing` with what is
-    # wrong, which raises Error unless it is given another way to stop; it
-    # must raise.
     def self.flag_names(words, failing: -> (message) { raise Error, message })
       names = words.split.to_h do |word|
         case word
@@ -123,8 +119,6 @@ module CrossLint
       end
     end
 
-    # CrossLint stops at an unknown flag, as "error" means, and can do
-    # nothing else.
     private def read_unknown_flags(line)
       setting = line.text
       raise Error, "unknown_flags is #{setting.dump}, and CrossLint only stops at an unknown flag" unless setting == "error"

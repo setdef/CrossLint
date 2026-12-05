@@ -78,7 +78,6 @@ module CrossLint
         end
       end
 
-      # A property's value with the one type annotation its document allows there.
       class Typed < Data.define(:type, :value); end
 
       CROSSLINT = "crosslint"
@@ -87,15 +86,10 @@ module CrossLint
 
       attr_reader :file, :nodes
 
-      # Read as bytes and taken as UTF-8, so a file reads the same whatever
-      # the system's default encoding.
       def self.source(path) = File.binread(path).force_encoding(Encoding::UTF_8)
 
       def self.load(path, file, typed: {}) = new(source(path), file, typed:)
 
-      # A newer CrossLint may write KDL that this one can't parse, so when
-      # it can't, the fewest lines before the mistake that parse into a
-      # node are read alone, for a crosslint line there.
       def self.minimum(source, file, typed: {})
         new(source, file, typed:).minimum
       rescue Core::Mistake => mistake
@@ -124,9 +118,6 @@ module CrossLint
 
       def nodes_called(name) = nodes.select { |node| node.name == name }
 
-      # Only the line's min= is read, so that a newer CrossLint can add
-      # other properties to the line and still have an older one name the
-      # version it needs.
       def minimum
         first, again = nodes_called(CROSSLINT)
         return unless first
@@ -145,7 +136,6 @@ module CrossLint
           "such as min=\"1.2\", not #{text.inspect}"))
       end
 
-      # The minimum, once the rest of its line is checked too.
       def whole_minimum
         found = minimum
         return unless found

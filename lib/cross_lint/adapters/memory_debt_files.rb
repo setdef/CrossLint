@@ -26,8 +26,6 @@ module CrossLint
         @files[File.join(root, to)] = held.instance_of?(Core::Mistake) ? held : held.with(file: to)
       end
 
-      # Holds each entry as the file would have it once read: on the line
-      # it would start on, with a source.
       def write(root, path, debt)
         entries = debt.entries.each_with_index.map do |entry, index|
           entry.with(line: index + 2, source: entry.source || [entry.rule, entry.artifact, entry.comment, entry.detail].join("\t"))

@@ -9,8 +9,6 @@ module CrossLint
         @console = console
       end
 
-      # --silent leaves out each plugin's line, but not the line before each
-      # request, which tells the person that CrossLint is reaching the network.
       def call
         flags = @line.flags
         result = @app.update(@line.start, dry_run: flags.key?("dry-run"), latest: flags.key?("latest"))

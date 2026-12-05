@@ -31,9 +31,6 @@ module CrossLint
         @commands = CommandCheck.new(reserved:, reserved_flags:)
       end
 
-      # The plugins whose manifests are on disk, for a person who asks what
-      # commands the project's plugins add: nothing is fetched, a shared
-      # plugin not fetched yet is only listed, and no helper runs.
       def listed(start)
         root, configuration = configuration_at(start)
         finder = finder(root, configuration, fetching: false)
@@ -71,9 +68,9 @@ module CrossLint
         [root, read_configuration(root)]
       end
 
-      # A configuration this CrossLint is too old for is never read, since
-      # its other lines may mean what this CrossLint can't know.
       private def read_configuration(root)
+        # A configuration this CrossLint is too old for is never read, since
+        # its other lines may mean what this CrossLint can't know.
         @configuration.minimum(root)&.check(@crosslint)
         @configuration.read(root)
       end
@@ -93,9 +90,9 @@ module CrossLint
         end
       end
 
-      # Every plugin's artifacts before any policy is checked, since a
-      # policy can apply to another plugin's.
       private def declared(root, configuration, plugins)
+        # Every plugin's artifacts are declared before any policy is
+        # checked, since a policy can apply to another plugin's.
         declare = DeclareArtifacts.new(root:, file: configuration.file, crosslint_ruby: @crosslint_ruby, helpers: @helpers, debug: @debug)
         plugins.map do |plugin|
           check_setting_names(plugin)
@@ -103,7 +100,6 @@ module CrossLint
         end
       end
 
-      # Each setting in the plugin's block is one its manifest declares.
       private def check_setting_names(plugin)
         declared = plugin.manifest.settings.map(&:name)
         plugin.listing.settings.each do |setting|

@@ -56,8 +56,6 @@ module CrossLint
           refute port.exist?(debt_root, "debt.tsv")
         end
 
-        # A port that has moved "old/debt.tsv" to "new/folder/debt.tsv", and
-        # the file it read at the old path before the move.
         private def moved_port
           port = debt_files_port
           entries = [

@@ -9,6 +9,9 @@ module CrossLint
   # while it reads the configuration and before it checks anything, and
   # adds the artifacts `declare` returns to those the plugin's manifest
   # declares. A policy with no applies-to applies to these as to any.
+  # The class is outside Core though core/ defines it, since the file of a
+  # helper names it CrossLint::Artifacts, as a Ruby rule's file names
+  # CrossLint::Rule.
   #
   # The file runs on CrossLint's Ruby, as a Ruby rule's does. A mistake from
   # `mistake` stops CrossLint with exit status 2, naming the setting's

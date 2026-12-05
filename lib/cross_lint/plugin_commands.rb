@@ -6,12 +6,6 @@ module CrossLint
       @spec = spec
     end
 
-    # Settles the first word before any plugin is fetched or loaded: the
-    # name of a plugin the configuration lists, whether or not it is
-    # fetched, or else a mistake, which raises. When the configuration
-    # can't be read, it may be a plugin's name, so only a typo of a command
-    # of CrossLint's, or a flag's name, is a mistake, unless `helping`: help
-    # never fails, so it goes on, and anything else raises the configuration's.
     def resolve(words, listing, built_in, helping: false)
       name = words.fetch(0)
       return refuse_unreadable(name, listing, helping) if listing.is_a?(Core::Mistake)
@@ -20,8 +14,6 @@ module CrossLint
       unlisted(name, words.fetch(1, nil), listing, built_in) unless listed.include?(name)
     end
 
-    # The plugin that the first of `words` names, which `resolve` found
-    # among `plugins`, and its command.
     def find(words, plugins)
       name = words.fetch(0)
       word = words.fetch(1, nil)
@@ -38,9 +30,9 @@ module CrossLint
       [plugin, command]
     end
 
-    # A shared plugin's name comes from its URL, so it is known unfetched.
     private def unfetched(listing)
       listing.unfetched.map do |plugin|
+        # A shared plugin's name comes from its URL, so it is known unfetched.
         Core::SharedPlugin.plugin_name(plugin.name) #: String
       end
     end
@@ -68,8 +60,6 @@ module CrossLint
       "#{scope(name)} has no command #{shown(word)}; " + (guess ? "did you mean #{guess}?" : "its commands are #{Core::Spelling.list(commands, 'and')}")
     end
 
-    # The nearest command of CrossLint's and the nearest of `others`, and
-    # the flag the word is the name of, such as --version for version.
     private def guesses(word, others)
       flag = "--#{word}" if flag_names.include?(word)
       [nearest(word, commands), nearest(word, others), flag].compact.uniq

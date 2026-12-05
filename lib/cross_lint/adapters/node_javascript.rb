@@ -64,12 +64,11 @@ module CrossLint
         raise Core::JavaScriptError, "#{@command} answered with something that isn't JSON: #{out.inspect}"
       end
 
-      # What the program wrote to standard output and standard error, and
-      # its status, once it has read `input`. The program answers once it
-      # has read all of its input, so the input is written first. A timer
-      # ends the program when it takes longer than the limit.
       private def run(script, input)
         Open3.popen3(@command, "-e", script) do |stdin, stdout, stderr, wait|
+          # The program answers once it has read all of its input, so the
+          # input is written first, and a timer ends the program when it
+          # takes longer than the limit.
           timer = Thread.new { Process.kill("KILL", wait.pid) unless wait.join(@limit) }
           write(stdin, input)
           out = text(stdout)

@@ -55,10 +55,12 @@ module CrossLint
         # Whether the check lists the artifacts that pass.
         def lists_passed?: () -> bool
       
-        # Whether the check shows its notices about plugins.
+        # Whether the check shows its notices about plugins. Every notice is
+        # a warning, so --quiet shows one only when it fails the check.
         def shows_notices?: () -> bool
       
-        # Whether the check shows the notices its steps give.
+        # Whether the check shows the notices its steps give. A step's
+        # warnings never fail the check.
         def shows_step_notices?: () -> bool
       end
       

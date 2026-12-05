@@ -46,20 +46,18 @@ module CrossLint
       end
     end
 
-    # Says so at once, before anything the signal unwinds ends a helper or
-    # removes a file, and then unwinds as Ruby's default handler does.
     private def stop(name)
+      # Says so before anything the signal unwinds ends a helper or removes a file.
       say_stopping(name)
       raise((name == "INT") ? Interrupt.new : SignalException.new(name))
     end
 
-    # The signal can come in the middle of a write to standard error, or
-    # after whatever reads it has gone, so the line may not make it out;
-    # CrossLint stops all the same.
     private def say_stopping(name)
       @console.say("stopping on SIG#{name}")
       nil
     rescue
+      # The signal can come in the middle of a write to standard error, or
+      # after whatever reads it has gone; CrossLint stops all the same.
       nil
     end
 
@@ -77,8 +75,6 @@ module CrossLint
       bug(error)
     end
 
-    # Words come with no command of CrossLint's but help. A plugin's name
-    # alone, as in crosslint debt, asks what the plugin has.
     private def run_line(line)
       spec = line.spec
       console = @console
@@ -87,6 +83,8 @@ module CrossLint
       command = line.command
       running = line.action == :run
       words = line.words
+      # Words come with no command of CrossLint's but help. A plugin's name
+      # alone, as in crosslint debt, asks what the plugin has.
       unless words.empty?
         return help.plugin if !running || command || words.size == 1
 
@@ -105,18 +103,14 @@ module CrossLint
       end
     end
 
-    # RUBY_DESCRIPTION is what `ruby --version` prints for the Ruby that
-    # runs CrossLint, which in an archive is the Ruby the archive carries.
     private def version(spec)
       stamp = @stamp || Stamp.load
+      # RUBY_DESCRIPTION is what `ruby --version` prints for the Ruby that
+      # runs CrossLint, which in an archive is the Ruby the archive carries.
       @console.write([*stamp.lines(spec.bin, spec.version), RUBY_DESCRIPTION].map { |line| "#{line}\n" }.join)
       0
     end
 
-    # The flags that the command of a plugin the project lists declares, or
-    # none when no plugin or command of the words is listed: the line then
-    # stops at the flag as one CrossLint doesn't have. A project, or a
-    # plugin's manifest, that can't be read stops it with that mistake.
     private def declared_flags(spec, words, project)
       found = application(spec).listing(project || Dir.pwd)
       plugin = found.plugins.find { |listed| listed.name == words.fetch(0) }

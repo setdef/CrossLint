@@ -66,7 +66,9 @@ module CrossLint
       # ```
       def self.tokens: (String source) -> Array[String]
 
-      # Why `token` is refused, or nil.
+      # Why `token` is refused, or nil. A token is refused when Ruby reads
+      # it without an error and PCRE or JavaScript, the dialects most tools
+      # share, reads it another way.
       private def self.refusal: (String token, Array[String] known) -> String?
 
       # Why a placeholder that isn't one of `known` is refused.

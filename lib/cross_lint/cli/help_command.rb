@@ -9,8 +9,6 @@ module CrossLint
         @console = console
       end
 
-      # Only the program's help reads the project, for its plugins'
-      # commands.
       def program(command)
         spec = @line.spec
         show(command ? Help.new(spec).render(command) : Help.new(spec, plugins: @plugins.help).render)

@@ -47,9 +47,11 @@ module CrossLint
         state(input, settings, Matching.new(input, debt), wrote)
       end
 
-      # Keys use / on every system, so an entry written on Windows with \
-      # matches elsewhere, and is written back with /.
-      private def slashed(entry) = entry.artifact.include?("\\") ? entry.with(artifact: entry.artifact.tr("\\", "/"), source: nil) : entry
+      private def slashed(entry)
+        # Keys use / on every system, so an entry written on Windows with \
+        # matches elsewhere, and is written back with /.
+        entry.artifact.include?("\\") ? entry.with(artifact: entry.artifact.tr("\\", "/"), source: nil) : entry
+      end
 
       private def state(input, settings, matching, wrote)
         debt = matching.debt

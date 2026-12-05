@@ -75,8 +75,6 @@ module CrossLint
           policies.each { |policy| PolicyCheck.new(plugin: @plugin, plugins: @plugins, policy:).call }
         end
 
-        # Each step is one CrossLint has, and reports exactly the policies
-        # the manifest declares with no block.
         private def check_steps
           step_policies = @manifest.step_policies
           declared = step_policies.map(&:name)
@@ -97,7 +95,6 @@ module CrossLint
           end
         end
 
-        # Each step reads the settings it takes.
         private def check_settings
           settings = @plugin.listing.settings
           @manifest.steps.each { |declaration| @steps.fetch(declaration.name).check_settings(settings) }

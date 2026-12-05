@@ -44,12 +44,8 @@ module CrossLint
           assert_raises(Core::Mistake) { port.read(base, "plugins/broken") }
         end
 
-        # A port whose manifest in "plugins/signatures" has the minimum
-        # version 1.2.
         private def minimum_port = manifests_port(example: ["plugins/signatures"], minimum: { "plugins/signatures" => "1.2" })
 
-        # A port whose manifest in "plugins/broken" has the minimum version
-        # 9 and a mistake on line 2.
         private def broken_port = manifests_port(broken: ["plugins/broken"], minimum: { "plugins/broken" => "9" })
 
         private def minimum_of(port) = port.minimum(base, "plugins/signatures") || raise(Minitest::Assertion, "plugins/signatures has no minimum version")

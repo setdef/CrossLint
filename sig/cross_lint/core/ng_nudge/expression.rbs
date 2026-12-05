@@ -171,7 +171,8 @@ module CrossLint
         # Raises Unsupported with `message`.
         def refuse: (String message) -> bot
 
-        # The source from the character at `from` on.
+        # The source from the character at `from` on, which is never past
+        # its end.
         def rest: (Integer from) -> String
 
         # Reads one character of the source, and what follows it that it

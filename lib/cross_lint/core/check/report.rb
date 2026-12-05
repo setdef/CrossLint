@@ -29,7 +29,6 @@ module CrossLint
             faults: @faults, wrote: silent ? [] : @steps.wrote)
         end
 
-        # A command is not a judgment of the check: it did what it was asked.
         private def failed?
           output = @output
           @command.nil? && (@shown.any? { |violation| output.fails?(violation) } || !@steps.paid_off.empty? || (output.warnings_fail? && !@notices.empty?))

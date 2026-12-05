@@ -18,8 +18,8 @@ module CrossLint
 
       def block(text) = "#{wrap(text, '').join("\n")}\n"
 
-      # Greedy: each word goes on the line it fits on, or starts the next.
       def wrap(text, indent)
+        # Greedy: each word goes on the line it fits on, or starts the next.
         text.split("\n").flat_map do |line|
           line.split.each_with_object([+""]) do |word, lines|
             if lines.last.empty?

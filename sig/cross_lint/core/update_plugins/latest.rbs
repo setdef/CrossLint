@@ -16,7 +16,8 @@ module CrossLint
         # Every tag of `versions`.
         def reachable: (VersionTags versions) -> VersionTags
 
-        # None.
+        # None: no version is out of reach, so none is named as
+        # incompatible.
         def newer: (VersionTags versions) -> Array[String]
 
         # The newest tag of `versions`, or `current` when none is newer.

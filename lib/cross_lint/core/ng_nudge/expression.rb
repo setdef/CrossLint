@@ -3,14 +3,9 @@
 module CrossLint
   module Core
     module NgNudge
-      # A JavaScript regular expression from ng-nudge's rc.json, as the Ruby
-      # regular expression with the same meaning: its source is rewritten
-      # where Ruby's meaning differs, kept where it doesn't, and refused
-      # (Unsupported, saying why) where the two can't be told to agree.
       class Expression
         class Unsupported < ArgumentError; end
 
-        # The code points from `first` to `last`, both included.
         class Span < Data.define(:first, :last)
           def self.merged(spans)
             spans.sort_by(&:first).each_with_object([]) do |span, merged|
@@ -28,16 +23,10 @@ module CrossLint
           def text = (first == last) ? Expression.written(first) : "#{Expression.written(first)}-#{Expression.written(last)}"
         end
 
-        # What a class member stands for: the Ruby text that says it, the
-        # code points it holds, its code point when it is one character,
-        # and the text of the source it came from.
         class Member < Data.define(:text, :spans, :code, :source); end
 
-        # One code point as \uHHHH, or \u{H...} above U+FFFF.
         def self.written(code) = (code > 0xffff) ? format('\u{%x}', code) : format('\u%04x', code)
 
-        # A character class's contents for the code points and ranges of
-        # code points given, as \uHHHH escapes.
         def self.escapes(codes)
           codes.map do |code|
             case code
@@ -47,11 +36,8 @@ module CrossLint
           end.join
         end
 
-        # The spans of the code points and ranges of code points given.
         def self.spans(codes) = codes.map { |code| code.is_a?(Range) ? Span.new(first: code.begin, last: code.end) : Span.new(first: code, last: code) }
 
-        # The code points that no span of `taken` has, as spans, leaving
-        # out the surrogates, which no Ruby text holds.
         def self.complement(taken)
           from = 0
           gaps = [] #: Array[Span]
@@ -128,8 +114,6 @@ module CrossLint
 
         private def refuse(message) = raise(Unsupported, message)
 
-        # The source from the character at `from` on, which is never past
-        # its end.
         private def rest(from)
           @source[from..] #: String
         end
@@ -156,10 +140,8 @@ module CrossLint
           @out << text
         end
 
-        # A quantifier, and the ? after it that makes it lazy. Another one
-        # after that is a possessive quantifier in Ruby, and an error in
-        # JavaScript.
         private def quantifier(text)
+          # Another quantifier after one is a possessive quantifier in Ruby, and an error in JavaScript.
           refuse("has a quantifier after a quantifier, which JavaScript refuses and Ruby reads as a possessive or nested one") if @quantified
           @out << text
           @quantified = true
@@ -169,9 +151,8 @@ module CrossLint
           @at += 1
         end
 
-        # {n}, {n,}, and {n,m} are quantifiers. JavaScript reads any other {
-        # as itself, and Ruby reads {,m} as a quantifier.
         private def braces
+          # JavaScript reads any other { as itself, and Ruby reads {,m} as a quantifier.
           found = rest(@at - 1)[QUANTIFIER]
           refuse("has a { that isn't a quantifier such as {2} or {2,3}; write a { that stands for itself as \\{") unless found
           @at += found.size - 1
@@ -195,11 +176,9 @@ module CrossLint
           capture([name], "(?<#{name}>")
         end
 
-        # A group that captures, which a backreference can name by its number
-        # or its name, once it is closed. A name is kept in <>, so that no
-        # number is one.
         private def capture(names, text)
           @groups += 1
+          # A name is kept in <>, so that no name is taken for a number.
           @open.push([@groups.to_s, *names.map { |name| "<#{name}>" }])
           atom(text)
         end
@@ -228,8 +207,6 @@ module CrossLint
           end
         end
 
-        # \k<name> or \N, which JavaScript reads in a class as characters, not
-        # as a reference.
         private def back_reference(char, inside)
           refuse("has \\#{char} in a class, where JavaScript reads it as characters and a reference is meant outside one") if inside
           (char == "k") ? named_reference : reference
@@ -240,17 +217,14 @@ module CrossLint
           (char == "b") ? BOUNDARY : NOT_BOUNDARY
         end
 
-        # \xHH and \uHHHH are the character with that code. Ruby reads \xHH
-        # above 7F as a byte, so both are written as \uHHHH.
         private def hex(size)
           digits = @source[@at, size] #: String
           refuse("has \\#{(size == 2) ? 'x' : 'u'} without #{size} hexadecimal digits after it") unless digits.match?(/\A\h{#{size}}\z/)
           @at += size
+          # Ruby reads \xHH above 7F as a byte, so both forms are written as \uHHHH.
           format('\u%04x', digits.hex)
         end
 
-        # \N, with every digit after the first, since JavaScript reads
-        # \10 as group 10 when there is one.
         private def reference
           digits = rest(@at - 1)[/\A[1-9]\d*/] #: String
           @at += digits.size - 1
@@ -267,8 +241,6 @@ module CrossLint
           "\\k<#{name}>"
         end
 
-        # A class. JavaScript and Ruby read [], [^], a [ inside one, and &&
-        # in one differently.
         private def set
           @out << "["
           if @source[@at] == "^"
@@ -296,8 +268,6 @@ module CrossLint
           Member.new(text: char, spans: [Span.new(first: char.ord, last: char.ord)], code: char.ord, source: char)
         end
 
-        # The member a backslash in a class starts: a set of characters, or
-        # one.
         private def class_escape
           start = @at - 1
           text = escaped(inside: true)
@@ -314,12 +284,11 @@ module CrossLint
           Member.new(text:, spans:, code:, source:)
         end
 
-        # The members with each a-b as one, where both ends are one
-        # character. JavaScript reads the - in any other place as itself.
         private def ranged(members)
           found = [] #: Array[Member]
           index = 0
           while index < members.size
+            # JavaScript reads a - in any other place as itself.
             from = members.fetch(index)
             dash = members[index + 1]
             to = members[index + 2]
@@ -337,13 +306,10 @@ module CrossLint
           found
         end
 
-        # What goes between [ and ]: the members as they are, or, when two
-        # of them hold the same code point, which Ruby warns of, the
-        # code points they hold, each range written once. The members hold
-        # a code point twice exactly when their spans, merged, hold fewer.
         private def contents(members)
           spans = members.flat_map(&:spans)
           merged = Span.merged(spans)
+          # Ruby warns of a code point held twice, which is so exactly when the merged spans hold fewer.
           return members.map(&:text).join if merged.sum(&:size) == spans.sum(&:size)
 
           merged.map(&:text).join

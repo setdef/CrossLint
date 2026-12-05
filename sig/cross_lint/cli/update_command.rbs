@@ -9,7 +9,8 @@ module CrossLint
 
       # Moves each shared plugin, or with --dry-run lists what it would
       # move, and writes a line for each to standard error, none with
-      # --silent. Returns 0.
+      # --silent, which still writes the line before each request, so that
+      # the person knows CrossLint is reaching the network. Returns 0.
       def call: () -> Integer
 
       private

@@ -65,7 +65,8 @@ module CrossLint
       def skips: (Version crosslint) -> String
 
       # What the line says of the newer incompatible versions, or an
-      # empty string when there are none.
+      # empty string when there are none. It names them whether or not the
+      # plugin moved.
       def incompatible: () -> String
     end
 
@@ -210,7 +211,9 @@ module CrossLint
       # The first of `candidates`, the tags above `current` that the
       # update may move to, highest first, that this CrossLint reads, or
       # `current` when it reads none, and each one before it, with why it
-      # can't read it.
+      # can't read it. It fetches the candidates in turn, so a tag below
+      # the one found is never fetched, and the one found is in the cache
+      # for the check that follows.
       def readable: (ListedPlugin listing, VersionTag current, Array[VersionTag] candidates) -> [VersionTag, Array[[String, String]]]
 
       # Why this CrossLint can't read `listing` at `tag`, which it

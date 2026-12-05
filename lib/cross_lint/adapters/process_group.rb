@@ -19,11 +19,11 @@ module CrossLint
         # The process has exited, and left nothing to end.
       end
 
-      # The group outlives its first process while any process in it is
-      # running, and is gone, so Ruby raises ESRCH, once none is.
       def kill
         @posix.kill_group(@pid)
       rescue Errno::ESRCH, Errno::EPERM
+        # The group outlives its first process while any process in it is
+        # running, and is gone, so Ruby raises ESRCH, once none is.
         nil
       end
     end

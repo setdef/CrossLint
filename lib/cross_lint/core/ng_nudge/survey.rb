@@ -15,12 +15,11 @@ module CrossLint
           ["treat #{SETTINGS_FILE}, which isn't there, as #{Move::EMPTY}, since ng-nudge then runs on its defaults"]
         end
 
-        # The debt file is read whenever it moves, or the move stops before
-        # it says what it writes.
         def writes(configuration_file, plugins)
           lines = ["#{replaced ? 'replace' : 'write'} #{configuration_file}, with the plugins #{plugins.join(' and ')}"]
           return lines unless moves
 
+          # The debt file is read whenever it moves, or the move stops before it says what it writes.
           read = debt #: DebtFile
           lines << "move #{DEBT_FILE} to #{TrackDebt::FILE}, byte for byte, with #{entries(read)}#{', and replace the debt file that is there' if replaces}"
         end

@@ -20,7 +20,10 @@ module CrossLint
       # the plugin and its command among those the project lists, which
       # `plugins` resolves, and which is a mistake, naming the nearest
       # spelling, when there is none, and runs the check as the command,
-      # which exits with 0 unless a fault stops a plugin.
+      # which exits with 0 unless a fault stops a plugin. A project that
+      # lists no such plugin is refused before any check runs: only a word
+      # that names a shared plugin not fetched yet fetches it, and a
+      # project that can't be read raises its mistake as it loads.
       def plugin: (ProjectPlugins plugins) -> Integer
 
       private

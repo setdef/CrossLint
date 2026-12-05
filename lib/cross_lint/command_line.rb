@@ -15,7 +15,6 @@ module CrossLint
 
     def self.global_flags(spec) = spec.global_flags + built_in_flags(spec)
 
-    # Quoting keeps every message ASCII.
     def self.shown(word) = word.match?(/\A[!-~]+\z/) ? word : word.dump
 
     attr_reader :action
@@ -64,26 +63,23 @@ module CrossLint
 
     def known_flags = base_flags + declared_flags + built_in_flags
 
-    # Whether --help or -h is a flag of the line, not an argument after --.
     private def helping?(argv) = argv.take_while { |word| word != "--" }.any? { |word| ["--help", "-h"].include?(word) }
 
-    # The flags the spec gives where the reading is, without those of a
-    # plugin's command, which the project says.
     private def base_flags
       command = @command
       command ? command.flags + @spec.global_flags : @spec.flags
     end
 
-    # The flag a block finds, among the spec's flags first, so the project
-    # is read for a plugin's flags only when a flag isn't one of them.
-    private def find_flag(&matches) = (base_flags + built_in_flags).find(&matches) || declared_flags.find(&matches)
+    private def find_flag(&matches)
+      # The spec's flags come first, so the project is read for a plugin's
+      # flags only when a flag isn't one of them.
+      (base_flags + built_in_flags).find(&matches) || declared_flags.find(&matches)
+    end
 
     private def built_in_flags = self.class.built_in_flags(@spec)
 
-    # The flags that the plugin's command, named by the first two words,
-    # declares, once both are read, which the project's plugins say. Only the
-    # first reading asks, since the one for --project has no plugin_flags.
     private def declared_flags
+      # Only the first reading asks, since the one for --project has no plugin_flags.
       asking = @plugin_flags
       return [] unless asking && @command.nil? && @words.size >= 2
 
@@ -94,9 +90,6 @@ module CrossLint
       []
     end
 
-    # The project given with --project, which can come after the flag that
-    # needs it, so the line is read once more, skipping every flag the spec
-    # doesn't give.
     private def project = self.class.new(@spec, @argv, probing: true).value("project")
 
     private def read(words)
@@ -170,11 +163,11 @@ module CrossLint
       raise Error, "--#{flag.long} takes #{Core::Spelling.list(choices)}, not #{shown(value)}"
     end
 
-    # A word that is none of CrossLint's commands may be a plugin's name, or
-    # its command's, which the plugins the project lists say, so it is kept
-    # for the caller, with the words after it.
     private def read_argument(word)
       return read_topic(word) if @command&.name == "help"
+      # A word that is none of CrossLint's commands may be a plugin's name, or
+      # its command's, which the plugins the project lists say, so it is kept
+      # for the caller, with the words after it.
       return @words << word if @command.nil? && (@words.any? || spec_command(word).nil?)
       raise Error, "#{scope} takes no arguments; remove #{shown(word)}" if @command
 

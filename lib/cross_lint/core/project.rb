@@ -3,8 +3,6 @@
 module CrossLint
   module Core
     class Plugin < Data.define(:name, :folder, :listing, :manifest)
-      # Without applies-to, every artifact of the plugin's own that has each
-      # piece the policy names.
       def targets(policy)
         applies_to = policy.applies_to
         unless applies_to

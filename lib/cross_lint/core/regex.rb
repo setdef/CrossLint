@@ -43,9 +43,6 @@ module CrossLint
 
       def self.tokens(source) = source.scan(TOKEN) #: Array[String]
 
-      # What a token is that Ruby reads without an error and PCRE or
-      # JavaScript, the dialects most tools share, reads another way, or
-      # nil.
       def self.refusal(token, known)
         placeholder = token[PLACEHOLDER, 1]
         return unknown(placeholder, known) if placeholder && !known.include?(placeholder)
@@ -86,8 +83,6 @@ module CrossLint
 
       def captures = regexp({}).names
 
-      # Each match, with what each capture matched, nil for one that took
-      # no part, and the line the match starts on.
       def matches(text, values)
         normal = lines(text)
         found = [] #: Array[[Hash[String, String?], Integer]]
@@ -114,11 +109,12 @@ module CrossLint
 
       private def placeholders_of(text) = Regex.tokens(text).filter_map { |token| token[PLACEHOLDER, 1] }.uniq
 
-      # Every system's line endings as \n, so ^, $, and . read the same on
-      # each, and a leading byte order mark dropped, as editors do.
       private def lines(text)
         raise NotText, "isn't UTF-8" unless text.valid_encoding?
 
+        # Every system's line endings become \n, so ^, $, and . read the
+        # same on each, and a leading byte order mark is dropped, as
+        # editors do.
         text.delete_prefix("\uFEFF").gsub(/\r\n?/, "\n")
       end
 

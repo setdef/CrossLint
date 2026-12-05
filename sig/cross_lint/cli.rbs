@@ -111,7 +111,8 @@ module CrossLint
 
     # The flags that the command of a plugin the project lists declares,
     # named by `words`, with `project` as --project gave it, or none when
-    # no plugin or command of the words is listed. A project, or a
+    # no plugin or command of the words is listed, so that the line then
+    # stops at the flag as one CrossLint doesn't have. A project, or a
     # plugin's manifest, that can't be read raises its mistake.
     def declared_flags: (UsageSpec spec, Array[String] words, String? project) -> Array[Core::CommandFlag]
 

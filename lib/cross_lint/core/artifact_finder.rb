@@ -40,10 +40,10 @@ module CrossLint
         @debug&.write("role") { "#{plugin.name}/#{declaration.name}: #{yield}" }
       end
 
-      # A violation's identity is its artifact's name, so two artifacts of
-      # one role with one name couldn't be told apart in a debt file.
       private def named_once(plugin, declaration)
         found = find(plugin, declaration)
+        # A violation's identity is its artifact's name, so two artifacts of
+        # one role with one name couldn't be told apart in a debt file.
         found.group_by(&:name).each do |name, same|
           next if same.one?
 
@@ -70,9 +70,6 @@ module CrossLint
         end
       end
 
-      # What each artifact in the primary piece's file at `path` matched,
-      # with the line where its regex matched: one artifact with no line,
-      # for a primary with no regex.
       private def primary_matches(plugin, declaration, path, match)
         regex = declaration.regex
         return [[match, nil]] unless regex
@@ -95,9 +92,6 @@ module CrossLint
         end
       end
 
-      # A piece with a regex exists when its file has a match, so a piece
-      # whose file can't be read, a folder or a link out of the project,
-      # doesn't, and says so.
       private def piece(plugin, declaration, piece, match)
         path = piece.pattern.expand(match)
         exists = inside?(path) && @project_files.exist?(@root, path)
@@ -111,8 +105,10 @@ module CrossLint
         Piece.new(name: piece.name, path:, exists: !line.nil?, line:, readable: true)
       end
 
-      # A capture's value comes from a file's text, so it can hold `..`.
-      private def inside?(path) = path.split("/", -1).none? { |segment| segment.empty? || %w[. ..].include?(segment) }
+      private def inside?(path)
+        # A capture's value comes from a file's text, so it can hold `..`.
+        path.split("/", -1).none? { |segment| segment.empty? || %w[. ..].include?(segment) }
+      end
 
       private def text(path)
         @texts.fetch(path) do

@@ -25,8 +25,6 @@ module CrossLint
         0
       end
 
-      # Lists every change before it makes the first, so the person can
-      # stop it before anything changes.
       private def move_from_ng_nudge(start, force:, dry_run:, silent:)
         console = @console
         tense = dry_run ? "would" : "will"

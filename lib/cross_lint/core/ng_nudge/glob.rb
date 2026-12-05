@@ -3,10 +3,6 @@
 module CrossLint
   module Core
     module NgNudge
-      # A node-glob pattern from ng-nudge's rc.json, as the path pattern that
-      # finds the same files. A pattern is converted only in the forms
-      # whose matches were compared with node-glob 11 and are the same:
-      # anything else raises Unsupported, saying why.
       class Glob
         class Unsupported < ArgumentError; end
 
@@ -33,7 +29,6 @@ module CrossLint
 
         private def refuse(message) = raise(Unsupported, message)
 
-        # The segments with each ./ and // and `x/..` taken out.
         private def cleaned
           @source.split("/").each_with_object([]) do |segment, kept|
             next if segment.empty? || segment == "."
@@ -45,10 +40,6 @@ module CrossLint
           end
         end
 
-        # The path pattern for the last segment, and how many {name} it
-        # has: a file name stays, `**/*S` is {path}S, and `*S` is {name}S,
-        # for a suffix S that starts with . and ends with .ts. A `**` before
-        # it is taken out of `segments`.
         private def tail(last, segments)
           refuse("ends with **; write the files it finds, as in **/*.store.ts") if last == "**"
           unless last.include?("*")
@@ -69,7 +60,6 @@ module CrossLint
           ["{path}#{suffix}", 0]
         end
 
-        # A folder: its name, or {name} for a whole name that is *.
         private def folder(segment)
           return "{name}" if segment == "*"
 

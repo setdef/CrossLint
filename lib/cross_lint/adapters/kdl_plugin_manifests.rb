@@ -51,7 +51,6 @@ module CrossLint
         Reader.new(document).manifest
       end
 
-      # The manifest's path, as messages name it: relative to `root`.
       private def shown(folder) = folder.empty? ? FILE : "#{folder}/#{FILE}"
     end
   end

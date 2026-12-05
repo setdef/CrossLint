@@ -35,7 +35,6 @@ module CrossLint
           @document.nodes_called(name).map { |node| yield named(node, "#{name} NAME"), node.place }
         end
 
-        # The name of a node that takes nothing else.
         private def named(node, usage)
           name = node.string(usage)
           node.allowed_properties([])

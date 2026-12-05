@@ -19,9 +19,8 @@ module CrossLint
       class Unix < Data.define(:env, :home)
         def variable = "XDG_CACHE_HOME"
 
-        # An XDG_CACHE_HOME that isn't an absolute path is unset, as the
-        # XDG specification says.
         def path
+          # The XDG specification says to read a relative XDG_CACHE_HOME as unset.
           xdg = env.fetch(variable, "")
           File.join(File.absolute_path?(xdg) ? xdg : File.join(home.call, ".cache"), "crosslint")
         end

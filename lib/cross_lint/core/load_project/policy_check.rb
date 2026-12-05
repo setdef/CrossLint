@@ -26,8 +26,6 @@ module CrossLint
           @policy.rules.each { |rule| check_rule(artifact, rule) }
         end
 
-        # A repeated rule would report each violation twice, under one
-        # identity, which one debt entry excuses.
         private def check_repeats
           rules = @policy.rules
           rules.each_with_index do |rule, index|

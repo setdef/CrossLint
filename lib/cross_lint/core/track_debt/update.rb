@@ -6,8 +6,6 @@ module CrossLint
   module Core
     class TrackDebt
       class Change < Data.define(:entry, :written, :kind)
-        # The entry as it was read, or, when it wasn't read as it is
-        # written, rewritten as it now is.
         def self.keep(entry) = new(entry:, written: [entry], kind: entry.source ? :kept : :rewritten)
 
         def self.replace(entry, written) = new(entry:, written:, kind: :rewritten)
@@ -63,8 +61,6 @@ module CrossLint
 
         private def entries(identities, comment) = identities.sort_by(&:deconstruct).map { |identity| entry(identity, comment) }
 
-        # An entry is keyed by its artifact, or by its artifact and role
-        # when another artifact of the policy has that key.
         private def entry(identity, comment)
           roles = @identities.select { |other| [other.plugin, other.policy, other.artifact] == [identity.plugin, identity.policy, identity.artifact] }
             .map(&:role).uniq

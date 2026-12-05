@@ -5,7 +5,9 @@ module CrossLint
     # standard error, beginning with "crosslint: ". The words CrossLint
     # writes are ASCII. A path or other text from the project is written
     # as it is, in UTF-8, and the bytes of text that isn't valid UTF-8 are
-    # written unchanged.
+    # written unchanged. When standard error is a terminal, where someone
+    # waits, the report says what the check is checking as it starts; a log
+    # or a script gets the summary at the end alone.
     #
     # A violation's line is its path, with the line a primary's regex
     # found its artifact on, its artifact's name when that differs from

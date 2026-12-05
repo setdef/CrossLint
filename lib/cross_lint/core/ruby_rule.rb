@@ -27,23 +27,23 @@ module CrossLint
 
       def self.class_name(name) = name.split(/[-_]/).map { |part| part.sub(/\A[a-z]/, &:upcase) }.join
 
-      # SystemExit too, since a rule that calls exit would otherwise end
-      # the check with a status that says nothing of the rule, and
-      # SystemStackError, which a rule that recurses without end raises
-      # and which is no StandardError.
       def self.load(crosslint_ruby, plugin, declaration, namespace, helpers, files, read)
         file = declaration.ruby #: String
         crosslint_ruby.load(plugin, file, declaration.place, namespace)
         new(plugin:, name: declaration.name, rule: make(find(declaration, namespace), helpers, files, read))
       rescue Mistake
         raise
+      # FAULTS has SystemExit, since a rule that calls exit would otherwise
+      # end the check with a status that says nothing of the rule, and
+      # SystemStackError, which a rule that recurses without end raises and
+      # which is no StandardError.
       rescue *FAULTS => error
         raise Stopped, Fault.of(error, plugin:, rule: declaration.name)
       end
 
-      # A rule's class may define initialize, and helper, project_files and
-      # read work there too, so the instance has them before initialize runs.
       def self.make(rule_class, helpers, files, read)
+        # A rule's class may define initialize, and helper, project_files and
+        # read work there too, so the instance has them before initialize runs.
         rule = rule_class.allocate
         rule.instance_variable_set(:@crosslint_helpers, helpers)
         rule.instance_variable_set(:@crosslint_files, files)
@@ -70,10 +70,10 @@ module CrossLint
 
       def severity = :error
 
-      # Timeout given no class ends the block with an exception that is no
-      # StandardError and no Timeout::Error, so a rule can't rescue it and
-      # run on, and raises Timeout::Error only from the call.
       def results(artifact, _arguments, read)
+        # Timeout given no class ends the block with an exception that is no
+        # StandardError and no Timeout::Error, so a rule can't rescue it and
+        # run on, and raises Timeout::Error only from the call.
         results = Timeout.timeout(@time_limit) { check(artifact, read) }
         raise PluginError, "returned #{results.class} from check, where check returns an array of violations" unless results.instance_of?(Array)
 
@@ -91,10 +91,10 @@ module CrossLint
         stop(artifact, error)
       end
 
-      # A Timeout::Error that leaves the rule is one the rule set itself,
-      # and a fault like any other.
       private def check(artifact, read)
         @rule.check(Rule::Artifact.new(artifact, read))
+      # A Timeout::Error that leaves the rule is one the rule set itself,
+      # and a fault like any other.
       rescue Timeout::Error => error
         stop(artifact, error)
       end

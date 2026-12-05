@@ -60,11 +60,11 @@ module CrossLint
         end
       end
 
-      # Binary, or Windows' Ruby turns each "\n" written to the helper
-      # into "\r\n".
       def self.popen3(command, root, environment)
         env = environment #: untyped
         Open3.popen3(env, *command, chdir: root).tap do |input, _, _, wait|
+          # Binary, or Windows' Ruby turns each "\n" written to the helper
+          # into "\r\n".
           input.binmode
           # After the spawn, not before: Windows rounds a creation time
           # down to its clock's tick, so a time before the spawn could
@@ -80,7 +80,6 @@ module CrossLint
         # flush raise EPIPE, which ends nothing.
       end
 
-      # Ends the job's processes, and closes the job, once.
       def kill
         job = @job
         return unless job
@@ -90,10 +89,6 @@ module CrossLint
         call("CloseHandle", %i[pointer], :int, job)
       end
 
-      # Puts the process `pid` in the job, unless it was created after
-      # `spawned`, when the child that had the pid has exited and been
-      # reaped and another process took it: that process is no child's,
-      # and the child has nothing to hold.
       private def hold(pid, spawned)
         process = call("OpenProcess", %i[int int int], :pointer, ASSIGN, 0, pid)
         if process.to_i.zero?
@@ -104,6 +99,9 @@ module CrossLint
           raise failed("OpenProcess")
         end
         begin
+          # A process created after `spawned` took the pid of a child that
+          # has exited and been reaped: it is no child's, and the child has
+          # nothing to hold.
           return if spawned && created(process) > spawned
 
           checked("AssignProcessToJobObject", %i[pointer pointer], :int, @job, process)
@@ -116,7 +114,6 @@ module CrossLint
         end
       end
 
-      # When the process that `process` is a handle of was created.
       private def created(process)
         # Windows writes the process's creation, exit, kernel, and user
         # times, in that order.
@@ -127,8 +124,6 @@ module CrossLint
 
       private def filetime = "\0" * 8
 
-      # What the call `name` returns, or an error when Windows returns
-      # zero, which is how each of these calls fails.
       private def checked(name, arguments, result, *values)
         value = call(name, arguments, result, *values)
         raise failed(name) if value.to_i.zero?
@@ -136,8 +131,6 @@ module CrossLint
         value
       end
 
-      # Whether the process that `process` is a handle of has exited,
-      # which WAIT_OBJECT_0, 0, answers.
       private def exited?(process) = call("WaitForSingleObject", %i[pointer int], :int, process, EXIT_WAIT).to_i.zero?
 
       private def failed(name) = Core::PluginError.new("couldn't be put in a job object: #{name} failed with Windows error #{@kernel32.last_error}")

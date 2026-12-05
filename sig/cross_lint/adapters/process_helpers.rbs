@@ -87,8 +87,8 @@ module CrossLint
       # separated by File::PATH_SEPARATOR, that has one, the file named
       # `command` with one of PATHEXT's extensions, separated by ";", or
       # else with none, that is a file Ruby can run. Windows sets PATHEXT,
-      # as ".COM;.EXE;.BAT;.CMD" and more; elsewhere it is unset. nil when
-      # there is none.
+      # as ".COM;.EXE;.BAT;.CMD" and more; elsewhere it is unset. An empty
+      # entry of the PATH is skipped. nil when there is none.
       def find: (String command) -> String?
 
       private

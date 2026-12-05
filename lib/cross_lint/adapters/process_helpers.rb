@@ -40,14 +40,14 @@ module CrossLint
           environment: @environment.changes)
       end
 
-      # On Windows, node is node.exe or node.cmd, and a file with no
-      # extension beside them, such as a shim for MSYS2's shell, is no
-      # program Windows can start, so PATHEXT's extensions come first;
-      # elsewhere PATHEXT is unset. An empty entry of the PATH, which
-      # shells take for the current folder, is skipped, so that a
-      # project's own files never stand in for a command.
       def find(command)
+        # On Windows, node is node.exe or node.cmd, and a file with no
+        # extension beside them, such as a shim for MSYS2's shell, is no
+        # program Windows can start, so PATHEXT's extensions come first.
         extensions = @environment.fetch("PATHEXT", "").split(";").reject(&:empty?) + [""]
+        # An empty entry of the PATH, which shells take for the current
+        # folder, is skipped, so that a project's own files never stand in
+        # for a command.
         @environment.fetch("PATH", "").split(File::PATH_SEPARATOR).reject(&:empty?).each do |folder|
           extensions.each do |extension|
             candidate = File.expand_path(command + extension, folder)
@@ -84,12 +84,12 @@ module CrossLint
           process.call(input)
         end
 
-        # Each helper ends in a thread of its own, so that the waits for
-        # several helpers overlap. A signal, such as Ctrl-C or SIGTERM, ends
-        # every tree at once.
         def stop
+          # Each helper ends in a thread, so that the waits for several
+          # helpers overlap.
           @processes.each_value.map { |process| Thread.new { process.stop } }.each(&:join)
         rescue SignalException
+          # A signal, such as Ctrl-C or SIGTERM, ends every tree at once.
           kill
           raise
         end
@@ -133,19 +133,18 @@ module CrossLint
           finish
         end
 
-        # Nothing is left to read after the tree is killed, and a signal
-        # means CrossLint is ending.
         def kill
+          # Nothing is left to read after the tree is killed, and a signal
+          # means CrossLint is ending.
           @killed = true
           @tree.kill
         end
 
-        # The tree the helper is in. A helper that can't be put in one is
-        # ended, since CrossLint couldn't end what it starts, and is a
-        # fault.
         private def contain(stderr)
           @tree_class.new(@wait.pid)
         rescue Core::PluginError => error
+          # CrossLint couldn't end what the helper starts, so the helper is
+          # ended and is a fault.
           begin
             Process.kill("KILL", @wait.pid)
           rescue Errno::ESRCH
@@ -174,9 +173,6 @@ module CrossLint
           fail!("answered with a line that isn't JSON: #{format('%.80s', line.chomp).dump}")
         end
 
-        # Ends what the helper left running, and the helper itself if it
-        # is still running, and returns how it ended and what it wrote to
-        # standard error.
         private def finish
           @tree.kill
           status = @wait.value
@@ -186,9 +182,9 @@ module CrossLint
           [status, @written]
         end
 
-        # A helper's output closes before it has exited, so ending its tree
-        # at once would give the status that ending it gives, not its own.
         private def fail_after_exit
+          # A helper's output closes before it has exited, so ending its tree
+          # at once would give the status that ending it gives, not its own.
           @wait.join(@stop_limit)
           fail!
         end

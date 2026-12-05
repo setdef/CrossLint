@@ -42,14 +42,12 @@ module CrossLint
           refute kept_port.exist?(debt_root, "elsewhere/debt.tsv")
         end
 
-        # A file read back after it was written with no entries.
         private def empty_debt
           port = debt_files_port
           port.write(debt_root, "debt.tsv", Core::DebtFile.new(file: "debt.tsv", entries: [], header: nil))
           port.read(debt_root, "debt.tsv")
         end
 
-        # A port that has written a file with no entries to "kept/debt.tsv".
         private def kept_port
           port = debt_files_port
           port.write(debt_root, "kept/debt.tsv", Core::DebtFile.new(file: "kept/debt.tsv", entries: [], header: nil))

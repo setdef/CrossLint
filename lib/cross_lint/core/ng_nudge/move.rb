@@ -12,14 +12,8 @@ require_relative "survey"
 module CrossLint
   module Core
     module NgNudge
-      # What `crosslint init --from-ng-nudge` did, or would do: each change,
-      # as a verb and what it acts on, and each note: a file that node-glob
-      # and CrossLint would find differently, or why they weren't compared.
       class MoveResult < Data.define(:changes, :notes, :dry_run); end
 
-      # Moves a project from ng-nudge: writes the configuration its rc.json
-      # converts to, and moves its debt file. Every key is checked, and each
-      # change listed to `planned`, before the first one is made.
       class Move
         # The folders, relative to the project's root, that the glob
         # package ng-nudge finds its files with is looked for from: ng-nudge's
@@ -77,12 +71,11 @@ module CrossLint
           [survey, converted]
         end
 
-        # Moving the debt file is one step, and the last, so that the
-        # project is moved once it has moved, and until then, a failure or
-        # a signal, whenever it comes, puts the configuration back.
         private def make(root, configuration, moves)
           return @configuration.write(root, configuration) unless moves
 
+          # Moving the debt file is one step, and the last, so that the project is moved once it
+          # has moved, and until then a failure or a signal, whenever it comes, puts the configuration back.
           restore = @configuration.restore_point(root)
           begin
             @configuration.write(root, configuration)
@@ -93,8 +86,6 @@ module CrossLint
           end
         end
 
-        # What the debug output says of each setting the converted
-        # configuration carries, and of each file it writes or moves.
         private def said(converted, files, carried, dry_run)
           tense = dry_run ? "would" : "will"
           @debug&.write("setting") do
@@ -103,10 +94,6 @@ module CrossLint
           @debug&.write("write") { files.map { |line| "#{tense} #{line}" }.join("\n") }
         end
 
-        # The files the project's own glob finds for each role's pattern,
-        # and the files CrossLint finds for the pattern it was converted
-        # to, compared: a line for each file only one of them finds. It
-        # refuses nothing: it says why when it can't compare.
         private def compare(root, converted)
           src_dir = converted.src_dir
           found = @javascript.glob(root, src_dir, converted.roles.map(&:glob).uniq, PACKAGES)
@@ -125,9 +112,6 @@ module CrossLint
           raise Mistake.new("already exists, and crosslint init --from-ng-nudge changes nothing in #{what}; crosslint init --from-ng-nudge --force replaces it", place: Place.new(file:))
         end
 
-        # A mistake for each file of artifacts or policies, which ng-nudge
-        # loads to change what it checks, and CrossLint carries no code of
-        # ng-nudge's.
         private def code_files(paths)
           paths.reject { |each| each.include?("/rules/") }.map do |path|
             Mistake.new("is a file ng-nudge loads to change what it checks, which CrossLint can't run; declare the same check in a local plugin " \
@@ -135,9 +119,6 @@ module CrossLint
           end
         end
 
-        # A line for each setting the configuration holds, in the order the
-        # file holds them: the settings of each plugin, and of a role in it,
-        # then the policy lines, then the modes.
         private def settings(configuration)
           plugins = configuration.plugins.flat_map { |plugin| plugin.settings.flat_map { |each| setting_lines(each, "the #{plugin.name} plugin") } }
           policies = configuration.policies.map do |policy|
@@ -148,23 +129,17 @@ module CrossLint
           [*plugins, *policies, *modes]
         end
 
-        # The line for a setting, and for each setting inside it, saying
-        # where it is.
         private def setting_lines(setting, within)
           words = [setting.name, *setting.arguments.map { |each| kdl(each) }, *setting.properties.map { |name, value| "#{name}=#{kdl(value)}" }]
           inside = "#{setting.name} #{kdl(setting.arguments.first)} of #{within}"
           ["set #{words.join(' ')} in #{within}", *setting.children.flat_map { |child| setting_lines(child, inside) }]
         end
 
-        # A value as KDL writes it: the only boolean the configuration
-        # gets is #false.
-        private def kdl(value) = (value == false) ? "#false" : value.to_s.dump
+        private def kdl(value)
+          # The only boolean the configuration gets is #false.
+          (value == false) ? "#false" : value.to_s.dump
+        end
 
-        # ng-nudge compiles `withComment.matching` with JavaScript, which
-        # can refuse what the translation reads, and tests it on each
-        # comment with JavaScript, and CrossLint with the translation, so
-        # the two are tested on each comment the debt file has, if it has
-        # one: the translation is trusted only where they agree.
         private def agree(matching, debt)
           entries = (debt&.entries || []).reject { |entry| entry.comment.empty? }.uniq(&:comment)
           entry, javascript = matching.disagreement(entries) { |comments| @javascript.matches(matching.source, comments) }

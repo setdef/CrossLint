@@ -12,9 +12,6 @@ module CrossLint
 
         def rule = "#{plugin}/#{policy}"
 
-        # What an entry's Artifact column can hold for it: its name or its
-        # key, such as the base path ng-nudge writes, each alone or with
-        # its role.
         def artifacts = [artifact, key].compact.flat_map { |name| [name, "#{name}.#{role}"] }
       end
 
@@ -65,11 +62,6 @@ module CrossLint
           Match.new(entry:, plugin:, policy:, identities: matched)
         end
 
-        # An entry with no detail matches every detail of a violation a
-        # built-in rule reported, which gave none before it did, unless an
-        # entry has its detail, as the identities in `named` do; one
-        # ng-nudge wrote, with a policy's name alone, matches every detail
-        # of any violation.
         private def detail_matches?(entry, identity, named)
           detail = entry.detail
           return identity.detail == detail if detail

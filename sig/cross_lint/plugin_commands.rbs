@@ -47,7 +47,8 @@ module CrossLint
     def missing: (String name, String word, Array[String] commands) -> String
 
     # The names `word` may be a mistake for: the nearest command of
-    # CrossLint's, the nearest of `others`, and the flag it is the name of.
+    # CrossLint's, the nearest of `others`, and the flag it is the name of,
+    # such as --version for version.
     def guesses: (String word, Array[String] others) -> Array[String]
 
     # The names of the flags every command takes, as the program's help

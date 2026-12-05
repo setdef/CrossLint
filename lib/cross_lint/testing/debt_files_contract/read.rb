@@ -50,8 +50,6 @@ module CrossLint
 
         private def missing_debt = debt_files_port.read(debt_root, "missing/debt.tsv")
 
-        # Entries whose fields have tabs, quotes, line endings, text beyond
-        # ASCII, and a detail.
         private def written_entries
           [
             Core::DebtEntry.fresh(rule: "tests/has-test", artifact: "lib/b.rb", comment: "a\ttab, a \"quote\",\r\nand lines"),
@@ -60,7 +58,6 @@ module CrossLint
 ]
         end
 
-        # The file read back after `written_entries` are written to it.
         private def written_debt
           port = debt_files_port
           port.write(debt_root, "debt.tsv", Core::DebtFile.new(file: "debt.tsv", entries: written_entries, header: nil))

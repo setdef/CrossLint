@@ -23,11 +23,8 @@ module CrossLint
 
         def lists_passed? = all && normal?
 
-        # Every notice is a warning, so --quiet reports one only when it
-        # fails the check.
         def shows_notices? = warnings_shown? && (normal? || (verbosity == :quiet && warnings_fail?))
 
-        # A step's warnings never fail the check.
         def shows_step_notices? = warnings_shown? && normal?
       end
 
