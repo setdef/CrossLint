@@ -13,7 +13,8 @@
 #
 # tasks/setup.rb and .github/scripts/build-archive.sh run it before
 # bundle install. It says on standard error which URL it is about to
-# fetch, and gives each request a time limit.
+# fetch, with no query or fragment (a redirect's holds signed tokens), and
+# gives each request a time limit.
 
 require "digest"
 require "fileutils"
@@ -55,7 +56,7 @@ class ReleaseGems
       @total = total
     end
 
-    def call(url) = Timeout.timeout(@total, Failed, "#{url} wasn't all there after #{@total} seconds") { get(url, REDIRECTS) }
+    def call(url) = Timeout.timeout(@total, Failed, "#{shown(url)} wasn't all there after #{@total} seconds") { get(url, REDIRECTS) }
 
     private def get(url, redirects)
       uri = URI(url)
@@ -65,22 +66,32 @@ class ReleaseGems
       case response
       when Net::HTTPSuccess then response.body
       when Net::HTTPRedirection then redirect(url, response.fetch("location"), redirects)
-      else raise Failed, "#{url} answered #{response.code} #{response.message}"
+      else raise Failed, "#{shown(url)} answered #{response.code} #{response.message}"
       end
     rescue SystemCallError, IOError, SocketError, Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError => error
-      raise Failed, "couldn't fetch #{url}: #{error.message}"
+      raise Failed, "couldn't fetch #{shown(url)}: #{error.message}"
     end
 
     private def redirect(url, location, redirects)
-      raise Failed, "#{url} redirects more than #{REDIRECTS} times" if redirects.zero?
+      raise Failed, "#{shown(url)} redirects more than #{REDIRECTS} times" if redirects.zero?
 
       target = URI.join(url, location).to_s
       # The SHA-256 would catch a changed file, but a download that leaves
       # https is one the script never says it started.
-      raise Failed, "#{url} redirects to #{target}, which isn't https" if url.start_with?("https:") && !target.start_with?("https:")
+      raise Failed, "#{shown(url)} redirects to #{shown(target)}, which isn't https" if url.start_with?("https:") && !target.start_with?("https:")
 
-      @err.puts "tasks/release_gems.rb: fetching #{target}"
+      @err.puts "tasks/release_gems.rb: fetching #{shown(target)}"
       get(target, redirects - 1)
+    end
+
+    # The URL as standard error shows it. GitHub redirects a release
+    # download to a storage URL whose query holds signed, short-lived
+    # tokens, so the host and path stay and the query and fragment go.
+    private def shown(url)
+      uri = URI(url)
+      uri.query = nil
+      uri.fragment = nil
+      uri.to_s
     end
   end
 

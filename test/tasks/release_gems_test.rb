@@ -111,6 +111,37 @@ class ReleaseGemsTest < Minitest::Test
     end
   end
 
+  def test_the_download_leaves_the_query_and_fragment_of_a_redirect_off_standard_error
+    err = StringIO.new
+    location = "/storage?sig=SECRETSIG&jwt=SECRETJWT#part"
+    serve(["HTTP/1.1 302 Found\r\nLocation: #{location}\r\nContent-Length: 0\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ngems"]) do |url|
+      ReleaseGems::Download.new(err:).call(url)
+
+      assert_equal ["tasks/release_gems.rb: fetching #{url.sub('/file', '/storage')}"], err.string.lines(chomp: true)
+    end
+  end
+
+  def test_the_download_leaves_the_query_of_a_redirect_off_the_message_of_a_failure_after_it
+    serve(["HTTP/1.1 302 Found\r\nLocation: /storage?sig=SECRETSIG\r\nContent-Length: 0\r\n\r\n", "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"]) do |url|
+      failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new(err: StringIO.new).call(url) }
+
+      assert_equal "#{url.sub('/file', '/storage')} answered 404 Not Found", failed.message
+    end
+  end
+
+  def test_the_download_leaves_the_query_of_a_redirect_off_the_message_of_a_refused_downgrade
+    answer = Net::HTTPFound.new("1.1", "302", "Found")
+    answer["location"] = "http://example.com/plain?sig=SECRETSIG"
+    original = Net::HTTP.method(:start)
+    Net::HTTP.define_singleton_method(:start) { |*, **, &_block| answer }
+
+    failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new(err: StringIO.new).call("https://example.com/file?jwt=SECRETJWT") }
+
+    assert_equal "https://example.com/file redirects to http://example.com/plain, which isn't https", failed.message
+  ensure
+    Net::HTTP.define_singleton_method(:start, original)
+  end
+
   def test_the_download_refuses_a_redirect_from_https_to_plain_http_and_names_both_urls
     fetched = []
     original = Net::HTTP.method(:start)
