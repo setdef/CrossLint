@@ -429,7 +429,7 @@ class AppTest < Minitest::Test
     dry = app.move_from_ng_nudge("/app", dry_run: true, planned: -> (changes, _notes) { seen << changes })
 
     assert_equal [dry.changes, true, false], [seen.first, dry.dry_run, configuration.exist?("/app")]
-    assert_equal ["node-glob finds src/a.pipe.ts as a pipe, and CrossLint doesn't", Core::NgNudge::Move::WHY], dry.notes
+    assert_equal ["node-glob finds src/a.pipe.ts as a pipe, and CrossLint doesn't", Core::NgNudge::Comparison::WHY], dry.notes
     assert_equal [false, ["angular", "debt"]], [app.move_from_ng_nudge("/app").dry_run, configuration.read("/app").plugins.map(&:name)]
     assert_equal [false, true], [debt_files.exist?("/app", ".config/ng-nudge/debt.tsv"), debt_files.exist?("/app", ".config/crosslint/debt.tsv")]
     assert_raises(Mistake) { app.move_from_ng_nudge("/app") }

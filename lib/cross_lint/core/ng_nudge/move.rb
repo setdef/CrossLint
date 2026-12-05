@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "../javascript_error"
 require_relative "../mistake"
 require_relative "../mistakes"
 require_relative "../track_debt"
-require_relative "differences"
+require_relative "carried"
+require_relative "comparison"
 require_relative "files"
 require_relative "rc"
 require_relative "survey"
@@ -15,11 +15,7 @@ module CrossLint
       class MoveResult < Data.define(:changes, :notes, :dry_run); end
 
       class Move
-        PACKAGES = ["node_modules/@overthetopmarketing/ng-nudge", ""].freeze
-
         EMPTY = "{}"
-
-        WHY = "node-glob also returns folders, ignores case on macOS and Windows, finds files Git ignores, and follows a symlinked folder, which CrossLint doesn't"
 
         def initialize(configuration:, ng_nudge:, debt_files:, javascript:, project_files:, debug: nil)
           @debug = debug
@@ -34,10 +30,10 @@ module CrossLint
           survey, converted = check(root, force)
           configuration = converted.configuration
           files = survey.writes(@configuration.file, configuration.plugins.map(&:name))
-          carried = settings(configuration)
+          carried = Carried.new(configuration:).lines
           said(converted, files, carried, dry_run)
           changes = [*survey.assumed, *files, *converted.changes, *carried, *survey.left]
-          notes = compare(root, converted)
+          notes = Comparison.new(javascript: @javascript, project_files: @project_files).notes(root, converted)
           planned&.call(changes, notes)
           make(root, configuration, survey.moves) unless dry_run
           MoveResult.new(changes:, notes:, dry_run:)
@@ -56,7 +52,7 @@ module CrossLint
           replaces = moves && @debt_files.exist?(root, TrackDebt::FILE)
           mistakes.attempt { refuse_existing(TrackDebt::FILE, "the debt file") } if replaces && !force
           matching = found&.matching
-          mistakes.attempt { agree(matching, debt) } if matching
+          mistakes.attempt { matching.agree(debt) { |source, comments| @javascript.matches(source, comments) } } if matching
           survey = Survey.new(text:, paths:, replaced:, debt:, moves:, replaces:)
           @debug&.write("read") { survey.read(@configuration.file) }
           mistakes.raise_any
@@ -88,20 +84,6 @@ module CrossLint
           @debug&.write("write") { files.map { |line| "#{tense} #{line}" }.join("\n") }
         end
 
-        private def compare(root, converted)
-          src_dir = converted.src_dir
-          found = @javascript.glob(root, src_dir, converted.roles.map(&:glob).uniq, PACKAGES)
-          return ["couldn't compare the files node-glob finds with the files CrossLint finds, since the project has no glob package"] unless found
-
-          files = @project_files.files(root)
-          lines = converted.roles.flat_map do |role|
-            Differences.new(role: role.name, src_dir:).lines(found.fetch(role.glob), Differences.found(files, src_dir, role.files))
-          end
-          lines.empty? ? lines : [*lines, WHY]
-        rescue JavaScriptError, Mistake => error
-          ["couldn't compare the files node-glob finds with the files CrossLint finds: #{error.message}"]
-        end
-
         private def refuse_existing(file, what)
           raise Mistake.new("already exists, and crosslint init --from-ng-nudge changes nothing in #{what}; crosslint init --from-ng-nudge --force replaces it", place: Place.new(file:))
         end
@@ -112,42 +94,6 @@ module CrossLint
               "(docs/reference/plugin.md), then move the file out of .config/ng-nudge", place: Place.new(file: path))
           end
         end
-
-        private def settings(configuration)
-          plugins = configuration.plugins.flat_map { |plugin| plugin.settings.flat_map { |each| setting_lines(each, "the #{plugin.name} plugin") } }
-          policies = configuration.policies.map do |policy|
-            properties = { "enabled" => policy.enabled, "severity" => policy.severity&.to_s }.compact
-            ["set policy #{policy.name.dump}", *properties.map { |name, value| "#{name}=#{kdl(value)}" }].join(" ")
-          end
-          modes = { "warnings" => configuration.warnings, "verbosity" => configuration.verbosity }.filter_map { |name, mode| "set #{name} #{mode.to_s.dump}" if mode }
-          [*plugins, *policies, *modes]
-        end
-
-        private def setting_lines(setting, within)
-          words = [setting.name, *setting.arguments.map { |each| kdl(each) }, *setting.properties.map { |name, value| "#{name}=#{kdl(value)}" }]
-          inside = "#{setting.name} #{kdl(setting.arguments.first)} of #{within}"
-          ["set #{words.join(' ')} in #{within}", *setting.children.flat_map { |child| setting_lines(child, inside) }]
-        end
-
-        private def kdl(value)
-          # The only boolean the configuration gets is #false.
-          (value == false) ? "#false" : value.to_s.dump
-        end
-
-        private def agree(matching, debt)
-          entries = (debt&.entries || []).reject { |entry| entry.comment.empty? }.uniq(&:comment)
-          entry, javascript = matching.disagreement(entries) { |comments| @javascript.matches(matching.source, comments) }
-          return unless entry
-
-          raise expression_mistake(matching, "JavaScript #{javascript ? 'matches' : "doesn't match"} the comment #{entry.comment.dump} of line #{entry.line} " \
-            "of the debt file, and its translation, #{matching.translated.dump}, #{javascript ? "doesn't" : 'does'}; write the expression another way, or remove it")
-        rescue InvalidExpression => error
-          raise expression_mistake(matching, "is #{matching.source.dump}, which JavaScript refuses: #{error.message}; write it another way, or remove it")
-        rescue JavaScriptError => error
-          raise expression_mistake(matching, "CrossLint tests the expression, #{matching.source.dump}, with JavaScript on each comment of the debt file, and #{error.message}")
-        end
-
-        private def expression_mistake(matching, message) = Mistake.new("#{matching.key}: #{message}", place: Place.new(file: SETTINGS_FILE))
       end
     end
   end

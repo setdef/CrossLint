@@ -470,7 +470,7 @@ class NgNudgeMoveTest < Minitest::Test
     assert_equal [
       "node-glob finds app/ignored.component.ts as a component, and CrossLint doesn't",
       "CrossLint finds app/b.component.ts as a component, and node-glob doesn't",
-      Core::NgNudge::Move::WHY,
+      Core::NgNudge::Comparison::WHY,
 ], result.notes
     assert_equal [[result.changes, result.notes, false]], seen
     assert world.configuration.exist?(APP)

@@ -886,7 +886,7 @@ class CLITest < Minitest::Test
       "crosslint: will move .config/ng-nudge/debt.tsv to .config/crosslint/debt.tsv, byte for byte, with 0 entries\n",
       "crosslint: node-glob finds src/a.pipe.ts as a pipe, and CrossLint doesn't\n",
       "crosslint: CrossLint finds src/b.pipe.ts as a pipe, and node-glob doesn't\n",
-      "crosslint: #{CrossLint::Core::NgNudge::Move::WHY}\n",
+      "crosslint: #{CrossLint::Core::NgNudge::Comparison::WHY}\n",
       "crosslint: #{CrossLint::CLI::InitCommand::NEXT_STEPS}\n",
 ], err.lines
     assert_equal "", init("init", "--from-ng-nudge", "--silent", app: ng_nudge_app({}, globs: { "**/*.pipe.ts" => %w[a.pipe.ts] }).first)[1]
@@ -904,7 +904,7 @@ class CLITest < Minitest::Test
       assert_equal ["", 0], [out, status]
       assert_includes err, "crosslint: node-glob finds src/app/.x/b.pipe.ts as a pipe, and CrossLint doesn't\n"
       assert_includes err, "crosslint: node-glob finds src/app/c.pipe.ts as a pipe, and CrossLint doesn't\n"
-      assert_includes err, "crosslint: #{CrossLint::Core::NgNudge::Move::WHY}\n"
+      assert_includes err, "crosslint: #{CrossLint::Core::NgNudge::Comparison::WHY}\n"
       refute_includes err, "src/app/a.pipe.ts"
       assert File.file?(File.join(project, ".config/crosslint/config.kdl"))
     end

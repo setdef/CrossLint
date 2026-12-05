@@ -19,12 +19,25 @@ module CrossLint
         # A matching with these fields.
         def initialize: (key: String, source: String, translated: String) -> void
 
+        # Raises a Mistake in rc.json, naming the key, when JavaScript
+        # refuses the expression, or when it and the translation don't
+        # agree on a comment of `debt`, which is nil when it can't be read.
+        # The block gives JavaScript's answers for the expression, `source`,
+        # on the comments, in order: true for each comment it matches. It
+        # raises InvalidExpression when JavaScript refuses the expression,
+        # and JavaScriptError when JavaScript can't answer.
+        def agree: (DebtFile? debt) { (String source, Array[String] comments) -> Array[bool] } -> void
+
+        private
+
         # The first of `entries` whose comment the translation and
         # JavaScript answer differently, with whether JavaScript's
         # expression matches it, or nil when they agree on every comment.
-        # The block gives JavaScript's answers for the comments, in order:
-        # true for each comment the expression matches.
+        # The block gives JavaScript's answers for the comments, in order.
         def disagreement: (Array[DebtEntry] entries) { (Array[String] comments) -> Array[bool] } -> [DebtEntry, bool]?
+
+        # A Mistake in rc.json that names the key and says `message`.
+        def mistake: (String message) -> Mistake
       end
     end
   end

@@ -1,0 +1,44 @@
+module CrossLint
+  module Core
+    module NgNudge
+      # What a configuration converted from rc.json carries, as
+      # `crosslint init --from-ng-nudge` says it under "setting".
+      #
+      # ```ruby
+      # configuration = CrossLint::Core::Configuration.new(file: ".config/crosslint/config.kdl", plugins: [], policies: [],
+      #   warnings: :error, verbosity: nil)
+      # CrossLint::Core::NgNudge::Carried.new(configuration:).lines # => ["set warnings \"error\""]
+      # ```
+      class Carried < Data
+        # The configuration rc.json converts to.
+        attr_reader configuration: Configuration
+
+        # What `configuration` carries.
+        def self.new: (configuration: Configuration) -> instance
+
+        # What `configuration` carries.
+        def initialize: (configuration: Configuration) -> void
+
+        # A line for each setting the configuration holds, in the order its
+        # file holds them: the settings of each plugin, and of a role in it,
+        # then the policy lines, then the modes.
+        def lines: () -> Array[String]
+
+        private
+
+        # The line for each of `policies`, with its properties.
+        def policy_lines: (Array[PolicySetting] policies) -> Array[String]
+
+        # The line for each mode the configuration sets.
+        def mode_lines: () -> Array[String]
+
+        # The line for `setting`, and for each setting inside it, saying
+        # where it is: `within`.
+        def setting_lines: (Setting setting, String within) -> Array[String]
+
+        # A value as KDL writes it.
+        def kdl: (untyped value) -> String
+      end
+    end
+  end
+end
