@@ -101,8 +101,8 @@ module CrossLint
         text = exists ? text(path) : nil
         return Piece.new(name: piece.name, path:, exists: false, readable: false) unless text
 
-        line = search(plugin, declaration, "piece #{piece.name.dump}", path, regex) { regex.first_line(text, match) }
-        Piece.new(name: piece.name, path:, exists: !line.nil?, line:, readable: true)
+        lines = search(plugin, declaration, "piece #{piece.name.dump}", path, regex) { regex.match_lines(text, match) }
+        Piece.new(name: piece.name, path:, exists: !lines.empty?, lines:, readable: true)
       end
 
       private def inside?(path)

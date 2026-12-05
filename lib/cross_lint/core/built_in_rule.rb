@@ -37,7 +37,7 @@ module CrossLint
       end
 
       def message(piece)
-        return "#{piece.name} at #{piece.path}:#{piece.line}" if piece.exist? && piece.line
+        return "#{piece.name} at #{piece.path}:#{piece.lines.join(', ')}" if piece.exist? && piece.line
         return "#{piece.name} file exists at #{piece.path}" if piece.exist?
         return "no #{piece.name} file at #{piece.path}" if piece.readable.nil?
 

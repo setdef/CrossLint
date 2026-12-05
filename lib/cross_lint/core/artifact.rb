@@ -2,12 +2,14 @@
 
 module CrossLint
   module Core
-    class Piece < Data.define(:name, :path, :exists, :line, :readable)
+    class Piece < Data.define(:name, :path, :exists, :lines, :readable)
       PRIMARY = "primary"
 
-      def initialize(line: nil, readable: nil, **fields) = super
+      def initialize(lines: [], readable: nil, **fields) = super
 
       def exist? = exists
+
+      def line = lines.first
 
       def explanation
         return %(piece #{name.dump} at #{[path, line].compact.join(':')} exists) if exists

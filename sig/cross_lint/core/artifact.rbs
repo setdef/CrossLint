@@ -18,21 +18,24 @@ module CrossLint
       # for a piece with a regex, whether the file there has a match.
       attr_reader exists: bool
 
-      # For a piece with a regex, the line of the first match in its file,
-      # from 1, or nil when there is none; nil for any other piece.
-      attr_reader line: Integer?
+      # For a piece with a regex, the line of each match in its file, from
+      # 1, in order; empty when there is none, and for any other piece.
+      attr_reader lines: Array[Integer]
+
+      # The line of the first match in `lines`, or nil when there is none.
+      def line: () -> Integer?
 
       # For a piece with a regex, whether its file could be read: false
       # for no file, a folder, or a link out of the project. Nil for any
       # other piece.
       attr_reader readable: bool?
 
-      # A piece with these fields, with no line and no readable unless
+      # A piece with these fields, with no lines and no readable unless
       # given.
-      def self.new: (name: String, path: String, exists: bool, ?line: Integer?, ?readable: bool?) -> instance
+      def self.new: (name: String, path: String, exists: bool, ?lines: Array[Integer], ?readable: bool?) -> instance
 
       # A piece with these fields, as for `new`.
-      def initialize: (name: String, path: String, exists: bool, ?line: Integer?, ?readable: bool?) -> void
+      def initialize: (name: String, path: String, exists: bool, ?lines: Array[Integer], ?readable: bool?) -> void
 
       # Whether the piece exists.
       def exist?: () -> bool

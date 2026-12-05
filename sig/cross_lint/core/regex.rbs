@@ -11,7 +11,7 @@ module CrossLint
     # ```ruby
     # regex = CrossLint::Core::Regex.new(source: "def (?<action>\\w+)")
     # regex.matches("class A\r\n  def show\nend\n", {}) # => [[{"action" => "show"}, 2]]
-    # regex.first_line("end\n", {}) # => nil
+    # regex.match_lines("end\n", {}) # => []
     # ```
     class Regex < Data
       # How long one search for a match may run, in seconds, before it
@@ -100,10 +100,10 @@ module CrossLint
       # limit.
       def matches: (String text, Hash[String, String] values) -> Array[[Hash[String, String?], Integer]]
 
-      # The line of the first match in `text`, with `values` for the
-      # placeholders, from 1, or nil when there is none. Raises as
+      # The line each match in `text` starts on, in order, from 1, with
+      # `values` for the placeholders; empty when there is none. Raises as
       # `matches` does.
-      def first_line: (String text, Hash[String, String] values) -> Integer?
+      def match_lines: (String text, Hash[String, String] values) -> Array[Integer]
 
       private
 

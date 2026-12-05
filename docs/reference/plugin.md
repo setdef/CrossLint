@@ -111,9 +111,46 @@ Write a regex as a KDL raw string, `#"..."#`, so that its backslashes and quotes
 | Rule | The file has a match | The file has none | No file is at the path |
 | --- | --- | --- | --- |
 | `piece-exists` | Passes. | `no exports in src/a.d.ts` | `no exports in src/a.d.ts, which isn't a file` |
-| `piece-absent` | `exports at src/a.d.ts:3`, the line of the first match | Passes. | Passes. |
+| `piece-absent` | `exports at src/a.d.ts:3`, the line of the match; with several, one message with every line, as `exports at src/a.d.ts:3, 9, 21` | Passes. | Passes. |
 
 The same holds for `when piece-exists` and for every helper: the piece exists only when its file has a match.
+
+`piece-absent` reports one violation for each artifact, however many matches its file has, and its message names the piece and lists the line of every match, in order. Here no module may keep a `TODO`:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```kdl
+artifact "module" {
+  primary "src/{path}.js"
+  piece "todo" "src/{path}.js" regex=#"TODO"#
+}
+
+policy "no-todo" {
+  applies-to "module"
+  rule "piece-absent" piece="todo"
+}
+```
+<!-- SPDX-SnippetEnd -->
+
+`src/cart/tax.js` has a `TODO` on line 2 and `src/cart/total.js` has one on each of lines 2, 10, and 16:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```console
+$ crosslint check
+src/cart/tax.js: todo at src/cart/tax.js:2 (modules/no-todo)
+src/cart/total.js: todo at src/cart/total.js:2, 10, 16 (modules/no-todo)
+crosslint: checked 2 module artifacts: 2 errors
+```
+<!-- SPDX-SnippetEnd -->
+
+A debt entry for the violation stays valid when the lines change, because the lines are in its message and not in its identity.
 
 A regex on `primary` finds artifacts inside files. Each match in a file the primary pattern matches is one artifact, on the line where the match starts, and a file with no match has none. Each named capture, such as `(?<function>...)`, is a placeholder that the name, the path of each piece, and each piece's regex can use. Here each function a module exports needs a test named after it:
 
@@ -217,7 +254,7 @@ A rule is built into CrossLint, or run by one of the plugin's [helpers](#helpers
 | Rule | Arguments | Reports | Default severity |
 | --- | --- | --- | --- |
 | `piece-exists` | `piece=NAME` | The artifact's piece doesn't exist, with its path. For a piece with a regex, whether its file has no match or isn't a file. | error |
-| `piece-absent` | `piece=NAME` | The artifact's piece exists, with its path. For a file that shouldn't be there, such as a `.scss` beside a `.css`, or, with a regex, a part that shouldn't be in a file, with the line of its first match. | error |
+| `piece-absent` | `piece=NAME` | The artifact's piece exists, with its path. For a file that shouldn't be there, such as a `.scss` beside a `.css`, or, with a regex, a part that shouldn't be in a file, with the line of each match, in order, as `NAME at PATH:7, 15, 33`; it is one violation for each artifact, however many matches the file has. | error |
 
 ## Helpers
 

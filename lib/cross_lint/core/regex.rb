@@ -96,14 +96,7 @@ module CrossLint
         found
       end
 
-      def first_line(text, values)
-        normal = lines(text)
-        match = regexp(values).match(normal)
-        return unless match
-
-        start = match.byteoffset(0).fetch(0) #: Integer
-        normal.byteslice(0, start).to_s.count("\n") + 1
-      end
+      def match_lines(text, values) = matches(text, values).map(&:last)
 
       private def placeholders_of(text) = Regex.tokens(text).filter_map { |token| token[PLACEHOLDER, 1] }.uniq
 

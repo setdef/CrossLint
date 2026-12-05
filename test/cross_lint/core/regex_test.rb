@@ -23,31 +23,31 @@ class RegexTest < Minitest::Test
     assert_equal [[{ "a" => nil, "b" => "x" }, 1]], Regex.new(source: "(?<a>y)?(?<b>x)").matches("x", {})
   end
 
-  def test_gives_the_line_of_the_first_match_or_nil
+  def test_gives_the_line_of_each_match_in_order_or_none
     regex = Regex.new(source: "def show")
 
-    assert_equal [3, nil], [regex.first_line("class A\n\n  def show\n  def show\n", {}), regex.first_line("def index", {})]
+    assert_equal [[3, 4], []], [regex.match_lines("class A\n\n  def show\n  def show\n", {}), regex.match_lines("def index", {})]
   end
 
   def test_puts_in_each_placeholders_value_as_literal_text
     regex = Regex.new(source: 'def {action}\b')
 
-    assert_equal [1, nil], [regex.first_line("  def show.all\n", { "action" => "show.all" }), regex.first_line("  def showXall\n", { "action" => "show.all" })]
-    assert_equal 1, Regex.new(source: "^x{2}$").first_line("xx", {})
+    assert_equal [[1], []], [regex.match_lines("  def show.all\n", { "action" => "show.all" }), regex.match_lines("  def showXall\n", { "action" => "show.all" })]
+    assert_equal [1], Regex.new(source: "^x{2}$").match_lines("xx", {})
     assert_equal ["action"], regex.placeholders
   end
 
   def test_reads_a_brace_after_a_backslash_as_a_brace_and_never_as_a_placeholder
-    assert_equal 1, Regex.new(source: '\{action}').first_line("{action}", {})
+    assert_equal [1], Regex.new(source: '\{action}').match_lines("{action}", {})
     assert_empty Regex.new(source: '\{action}').placeholders
   end
 
   def test_reads_every_systems_line_endings_as_a_newline_and_skips_a_byte_order_mark
     regex = Regex.new(source: "^b$")
 
-    assert_equal [2, 2, 3], ["a\r\nb\r\n", "a\rb", "a\n\r\nb"].map { |text| regex.first_line(text, {}) }
-    assert_equal 1, Regex.new(source: "^a").first_line("\uFEFFa", {})
-    assert_nil Regex.new(source: "a.b").first_line("a\nb", {})
+    assert_equal [[2], [2], [3]], ["a\r\nb\r\n", "a\rb", "a\n\r\nb"].map { |text| regex.match_lines(text, {}) }
+    assert_equal [1], Regex.new(source: "^a").match_lines("\uFEFFa", {})
+    assert_empty Regex.new(source: "a.b").match_lines("a\nb", {})
   end
 
   def test_says_what_makes_a_source_no_regex
@@ -82,12 +82,12 @@ class RegexTest < Minitest::Test
   def test_ends_a_search_that_runs_longer_than_its_time_limit
     regex = Regex.new(source: '^(a+)+\1$', time_limit: 0.01)
 
-    assert_raises(Regexp::TimeoutError) { regex.first_line("#{'a' * 32}c", {}) }
+    assert_raises(Regexp::TimeoutError) { regex.match_lines("#{'a' * 32}c", {}) }
     assert_equal 1, Regex::TIME_LIMIT
   end
 
   def test_refuses_text_that_isnt_utf_8
-    error = assert_raises(Regex::NotText) { Regex.new(source: "a").first_line("caf\xE9".b.force_encoding(Encoding::UTF_8), {}) }
+    error = assert_raises(Regex::NotText) { Regex.new(source: "a").match_lines("caf\xE9".b.force_encoding(Encoding::UTF_8), {}) }
 
     assert_equal "isn't UTF-8", error.message
   end

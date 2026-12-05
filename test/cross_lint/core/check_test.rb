@@ -75,14 +75,25 @@ class CheckTest < Minitest::Test
     assert_equal [["lib/a.rb", "lib/a.rb"]], [[violation.path, violation.artifact]]
   end
 
-  def test_reports_a_piece_that_is_a_match_in_a_file_by_the_line_of_its_first_match
+  def test_reports_a_piece_that_is_a_match_in_a_file_by_the_line_of_its_match
+    contents = { "src/a.vue" => "<template/>\r\n<style>\n</style>\n", "src/b.vue" => "<style scoped>\n</style>\n", "src/c.vue" => "" }
+
+    assert_equal [["src/a.vue", "unscoped-style at src/a.vue:2"]], check(unscoped_styles, files: [], contents:).findings.map { [it.artifact, it.message] }
+  end
+
+  def test_reports_a_piece_with_several_matches_once_with_the_line_of_each_in_order
+    contents = { "src/a.vue" => "<template/>\r\n<style>\n</style>\n<style>\n\n<style lang=\"scss\">\n" }
+    findings = check(unscoped_styles, files: [], contents:).findings
+
+    assert_equal [["src/a.vue", "unscoped-style at src/a.vue:2, 4, 6", "unscoped-style"]], findings.map { [it.artifact, it.message, it.detail] }
+  end
+
+  private def unscoped_styles
     style = PieceDeclaration.new(name: "unscoped-style", pattern: PathPattern.new(source: "src/{path}.vue"), place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
       regex: Regex.new(source: '<style(?![^>]*\bscoped)[^>]*>'))
     vue = plugin("vue", artifacts: [ArtifactDeclaration.new(name: "vue-component", primary: PathPattern.new(source: "src/{path}.vue"), pieces: [style], place: Place.new(file: ".config/tests/plugin.kdl", line: 1))],
       policies: [policy("scoped-styles", rules: [rule("piece-absent", piece: "unscoped-style")], applies_to: "vue-component")])
-    contents = { "src/a.vue" => "<template/>\r\n<style>\n</style>\n<style>\n", "src/b.vue" => "<style scoped>\n</style>\n", "src/c.vue" => "" }
-
-    assert_equal [["src/a.vue", "unscoped-style at src/a.vue:2"]], check(project(vue), files: [], contents:).findings.map { [it.artifact, it.message] }
+    project(vue)
   end
 
   def test_tells_a_piece_whose_file_has_no_match_from_one_with_no_file

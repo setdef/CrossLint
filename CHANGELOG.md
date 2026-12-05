@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A `piece-absent` rule on a piece found by a regex lists the line of every match in its message, in order, as `todo at src/cart/total.js:2, 10, 16`, and `--json`'s "message" says the same. It is still one violation for each artifact, so a debt entry written for it still matches. Before, the message gave only the line of the first match, so the other matches showed only as each was fixed.
+
 ## [0.4.5] - 2026-12-05
 
 ### Changed
