@@ -41,7 +41,11 @@ module TestHelper
 
   def fixture_spec = CrossLint::UsageSpec.load(File.join(__dir__, "fixtures", "tool.usage.kdl"))
 
-  def shipped_spec = CrossLint::UsageSpec.load
+  # The shipped spec, read once, as CrossLint reads it: reading it takes
+  # longer than most tests, and tests ask for it hundreds of times. A spec
+  # is built whole and only appended to while it is built, so sharing it
+  # is safe.
+  def shipped_spec = CrossLint::UsageSpec.shipped
 
   # What crosslint --version prints when run from this clone, which no
   # build stamped.

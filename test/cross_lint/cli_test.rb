@@ -15,10 +15,6 @@ class CLITest < Minitest::Test
   TOP = File.expand_path("/")
   WORK = File.expand_path("/work")
 
-  # The shipped spec, read once, as CrossLint reads it: reading it takes
-  # longer than most tests here, and they read it some two hundred times.
-  def shipped_spec = CrossLint::UsageSpec.shipped
-
   # A spec that raises +error+ when CrossLint reads its flags.
   class BrokenSpec < CrossLint::UsageSpec
     def initialize(error) = @error = error
