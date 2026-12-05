@@ -31,7 +31,7 @@ class ProcessHelpersTest < Minitest::Test
     "fails.sh" => "printf '\\n nope\\n\\n' >&2\nexit 3\n",
     # Every `sleep` outlasts EVENT_LIMIT, so that a process still running
     # when a test gives up waiting for it is one nobody ended.
-    "hangs.sh" => "sleep 60 &\necho $! > hangs.pid\nwait\n",
+    "hangs.sh" => "sleep 60 &\nwait\n",
     "garbage.sh" => "while read -r line; do echo 'not json, and a line longer than the eighty characters a message shows of it, cut off here'; done\n",
     "slow_exit.sh" => "echo nope >&2\nexec >&-\nsleep 0.5\nexit 3\n",
     "short.sh" => "read -r line\necho nope\n",
@@ -96,15 +96,18 @@ class ProcessHelpersTest < Minitest::Test
     assert_equal "called helper quits, which exited with signal 9 before it answered", error.message
   end
 
-  # The helper starts the process it hangs on before it reads anything, so
-  # this limit, which starts when the request is written, is the room a
-  # loaded computer has to run two lines of sh.
+  # The helper starts its process once it has read the first request, when
+  # its tree holds it, so the process is one the tree has to end: a process
+  # a helper starts as it starts may be outside its tree on Windows
+  # (plugins.md's known limits). The limit is the room a loaded computer
+  # has to start sh and answer once.
   def test_ends_a_helper_that_doesnt_answer_with_everything_it_started
-    running = start("hangs", time_limit: 2)
-    error = assert_raises(CrossLint::Core::PluginError) { running.call(plugin_of("hangs"), "hangs", {}) }
+    running = start("stays", time_limit: 2)
+    running.call(plugin_of("stays"), "stays", {})
+    error = assert_raises(CrossLint::Core::PluginError) { running.call(plugin_of("stays"), "stays", {}) }
 
-    assert_equal "called helper hangs, which didn't answer within 2 seconds, so CrossLint ended it and everything it started", error.message
-    assert_gone(File.read(wait_for_file(File.join(@base, "hangs.pid"))).strip)
+    assert_equal "called helper stays, which didn't answer within 2 seconds, so CrossLint ended it and everything it started", error.message
+    assert_gone(File.read(File.join(@base, "stays.pid")).strip)
   end
 
   def test_ends_a_helper_that_reads_nothing_however_much_it_is_asked

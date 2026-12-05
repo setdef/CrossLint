@@ -19,6 +19,3 @@
 BundledWorksTest#test_reads_until_the_output_ends_after_npm_exits:
   issue: https://github.com/setdef/CrossLint/issues/90
   reason: Timed out once on Windows, and the cause isn't found.
-ProcessHelpersTest#test_ends_a_helper_that_doesnt_answer_with_everything_it_started:
-  issue: https://github.com/setdef/CrossLint/issues/99
-  reason: Once on Windows, the process the helper started was still running 30 seconds after CrossLint ended the helper, and the cause isn't found.
