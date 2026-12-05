@@ -1,0 +1,31 @@
+module CrossLint
+  module Core
+    module NgNudge
+      # The JavaScript expression of an rc.json's `withComment.matching`,
+      # and the Ruby expression it was translated to.
+      class Matching < Data
+        # The key it came from, as messages name it.
+        attr_reader key: String
+
+        # The expression as rc.json has it.
+        attr_reader source: String
+
+        # The Ruby expression, as source text (Expression.translate).
+        attr_reader translated: String
+
+        # A matching with these fields.
+        def self.new: (key: String, source: String, translated: String) -> instance
+
+        # A matching with these fields.
+        def initialize: (key: String, source: String, translated: String) -> void
+
+        # The first of `entries` whose comment the translation and
+        # JavaScript answer differently, with whether JavaScript's
+        # expression matches it, or nil when they agree on every comment.
+        # The block gives JavaScript's answers for the comments, in order:
+        # true for each comment the expression matches.
+        def disagreement: (Array[DebtEntry] entries) { (Array[String] comments) -> Array[bool] } -> [DebtEntry, bool]?
+      end
+    end
+  end
+end

@@ -142,6 +142,10 @@ module CrossLint
         # `matching` don't agree on a comment of `debt`, which is nil when
         # it can't be read.
         def agree: (Matching matching, DebtFile? debt) -> void
+
+        # A Mistake in rc.json that names the key of `matching` and says
+        # `message`.
+        def expression_mistake: (Matching matching, String message) -> Mistake
       end
     end
   end

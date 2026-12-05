@@ -1,25 +1,6 @@
 module CrossLint
   module Core
     module NgNudge
-      # The JavaScript expression of an rc.json's `withComment.matching`,
-      # and the Ruby expression it was translated to.
-      class Matching < Data
-        # The key it came from, as messages name it.
-        attr_reader key: String
-
-        # The expression as rc.json has it.
-        attr_reader source: String
-
-        # The Ruby expression, as source text (Expression.translate).
-        attr_reader translated: String
-
-        # A matching with these fields.
-        def self.new: (key: String, source: String, translated: String) -> instance
-
-        # A matching with these fields.
-        def initialize: (key: String, source: String, translated: String) -> void
-      end
-
       # An ng-nudge 0.3.0 rc.json, as the configuration CrossLint reads.
       # Each key becomes what the issue that decided the conversion says:
       # `srcDir` and `tsConfig` become `src-dir` and `tsconfig` of the

@@ -204,20 +204,18 @@ module CrossLint
         # one: the translation is trusted only where they agree.
         private def agree(matching, debt)
           entries = (debt&.entries || []).reject { |entry| entry.comment.empty? }.uniq(&:comment)
-          ruby = Regexp.new(matching.translated)
-          answers = @javascript.matches(matching.source, entries.map(&:comment))
-          entry, javascript = entries.zip(answers).reject { |each, answer| ruby.match?(each.comment) == answer }.first
+          entry, javascript = matching.disagreement(entries) { |comments| @javascript.matches(matching.source, comments) }
           return unless entry
 
-          raise Mistake.new("#{matching.key}: JavaScript #{javascript ? 'matches' : "doesn't match"} the comment #{entry.comment.dump} " \
-            "of line #{entry.line} of the debt file, and its translation, #{matching.translated.dump}, #{javascript ? "doesn't" : 'does'}; " \
-            "write the expression another way, or remove it", place: Place.new(file: SETTINGS_FILE))
+          raise expression_mistake(matching, "JavaScript #{javascript ? 'matches' : "doesn't match"} the comment #{entry.comment.dump} of line #{entry.line} " \
+            "of the debt file, and its translation, #{matching.translated.dump}, #{javascript ? "doesn't" : 'does'}; write the expression another way, or remove it")
         rescue InvalidExpression => error
-          raise Mistake.new("#{matching.key}: is #{matching.source.dump}, which JavaScript refuses: #{error.message}; write it another way, or remove it", place: Place.new(file: SETTINGS_FILE))
+          raise expression_mistake(matching, "is #{matching.source.dump}, which JavaScript refuses: #{error.message}; write it another way, or remove it")
         rescue JavaScriptError => error
-          raise Mistake.new("#{matching.key}: CrossLint tests the expression, #{matching.source.dump}, with JavaScript on each comment of the debt file, " \
-            "and " + error.message, place: Place.new(file: SETTINGS_FILE))
+          raise expression_mistake(matching, "CrossLint tests the expression, #{matching.source.dump}, with JavaScript on each comment of the debt file, and #{error.message}")
         end
+
+        private def expression_mistake(matching, message) = Mistake.new("#{matching.key}: #{message}", place: Place.new(file: SETTINGS_FILE))
       end
     end
   end

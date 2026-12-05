@@ -8,14 +8,11 @@ require_relative "../spelling"
 require_relative "files"
 require_relative "glob"
 require_relative "expression"
+require_relative "matching"
 
 module CrossLint
   module Core
     module NgNudge
-      # The JavaScript expression of `withComment.matching`, and the Ruby
-      # expression CrossLint translated it to.
-      class Matching < Data.define(:key, :source, :translated); end
-
       # An rc.json as the configuration CrossLint reads: what each key of
       # it becomes, the changes to say, and the expression of
       # `withComment.matching` when one counts. A key or a value that isn't
