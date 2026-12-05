@@ -53,16 +53,18 @@ class ReleaseGems
     # sends a little at a time never lets a read time out.
     TOTAL = 300
 
-    def initialize(err: $stderr, total: TOTAL)
+    # `http` is what starts each request, as Net::HTTP does.
+    def initialize(err: $stderr, total: TOTAL, http: Net::HTTP)
       @err = err
       @total = total
+      @http = http
     end
 
     def call(url) = Timeout.timeout(@total, Failed, "#{shown(url)} wasn't all there after #{@total} seconds") { get(url, REDIRECTS) }
 
     private def get(url, redirects)
       uri = URI(url)
-      response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: OPEN, read_timeout: READ) do |http|
+      response = @http.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: OPEN, read_timeout: READ) do |http|
         http.get(uri.request_uri)
       end
       case response
