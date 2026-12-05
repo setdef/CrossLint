@@ -39,13 +39,6 @@ task "test:oldest_node" do
   end
 end
 
-# The packages each built-in plugin needs when it runs, which its
-# package-lock.json locks, installed with npm ci and no dev dependencies.
-# The app carries them: Fledge copies the plugin's node_modules with the
-# rest of the project, and leaves out only a folder a CACHEDIR.TAG marks.
-# The build (rake build) runs this task before it builds; setup runs it
-# with the fixtures. A plugin installed
-# from the same lockfile is left as it is.
 # Every test, the flaky ones test/quarantine.yml lists included, which
 # every other run of the tests leaves out, so that a fix shows. It isn't
 # part of rake check. With nothing in quarantine, it runs no test.
@@ -58,6 +51,13 @@ task "test:quarantined" do
   Rake::Task[:test].execute
 end
 
+# The packages each built-in plugin needs when it runs, which its
+# package-lock.json locks, installed with npm ci and no dev dependencies.
+# The app carries them: Fledge copies the plugin's node_modules with the
+# rest of the project, and leaves out only a folder a CACHEDIR.TAG marks.
+# The build (rake build) runs this task before it builds; setup runs it
+# with the fixtures. A plugin installed from the same lockfile is left as
+# it is.
 desc "Install the packages each built-in plugin runs with, with npm ci"
 task :packages do
   Dir.glob("plugins/*/package-lock.json").each do |lock|
