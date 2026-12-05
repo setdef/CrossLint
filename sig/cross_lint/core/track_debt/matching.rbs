@@ -105,15 +105,19 @@ module CrossLint
         @input: StepInput
 
         # What `entry` matches, or nil when it isn't checked: the
-        # identities with its detail, and, when it has none, those of a
-        # built-in rule's violations whatever their detail unless `named`
-        # has them, and, for a policy's name alone, every detail.
+        # identities of its policy and artifact whose detail it matches.
         def match: (DebtEntry entry, Array[Identity] named) -> Match?
 
-        # The plugin and policy `entry` is for, or nil when it isn't
-        # checked. Raises Mistake for a policy's name alone that two listed
-        # plugins have.
-        def resolve: (DebtEntry entry) -> [String, String]?
+        # Whether `entry` matches the detail of `identity`: its own detail,
+        # and, when it has none, an identity with none, any detail of a
+        # built-in rule's violation unless `named` has it, and, for a
+        # policy's name alone, any detail.
+        def detail_matches?: (DebtEntry entry, Identity identity, Array[Identity] named) -> bool
+
+        # The name of the plugin `entry` is for, nil when no listed plugin
+        # has its policy, and the policy's name. Raises Mistake for a
+        # policy's name alone that two listed plugins have.
+        def policy_of: (DebtEntry entry) -> [String?, String]
       end
     end
   end

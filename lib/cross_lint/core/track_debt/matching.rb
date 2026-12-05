@@ -54,42 +54,40 @@ module CrossLint
           @input.violations.select { |violation| identities.include?(Identity.of(violation)) }
         end
 
+        private def match(entry, named)
+          plugin, policy = policy_of(entry)
+          return unless plugin && @input.checked?(plugin, policy)
+
+          matched = identities.select do |identity|
+            [identity.plugin, identity.policy] == [plugin, policy] && identity.artifacts.include?(entry.artifact) &&
+              detail_matches?(entry, identity, named)
+          end
+          Match.new(entry:, plugin:, policy:, identities: matched)
+        end
+
         # An entry with no detail matches every detail of a violation a
         # built-in rule reported, which gave none before it did, unless an
         # entry has its detail, as the identities in `named` do; one
         # ng-nudge wrote, with a policy's name alone, matches every detail
         # of any violation.
-        private def match(entry, named)
-          plugin, policy = resolve(entry)
-          return unless plugin && policy
+        private def detail_matches?(entry, identity, named)
+          detail = entry.detail
+          return identity.detail == detail if detail
 
-          legacy = !entry.rule.include?("/") && entry.detail.nil?
-          undetailed = entry.detail.nil?
-          matched = identities.select do |identity|
-            [identity.plugin, identity.policy] == [plugin, policy] && identity.artifacts.include?(entry.artifact) &&
-              (legacy || (undetailed && identity.built_in && !named.include?(identity)) || identity.detail == entry.detail.to_s)
-          end
-          Match.new(entry:, plugin:, policy:, identities: matched)
+          identity.detail.empty? || !entry.rule.include?("/") || (identity.built_in && !named.include?(identity))
         end
 
-        private def resolve(entry)
-          project = @input.project
+        private def policy_of(entry)
           rule = entry.rule
-          name, slash, policy = rule.partition("/")
-          if slash.empty?
-            owners = project.plugins.select { |plugin| plugin.manifest.policies.any? { |each| each.name == rule } }
-            if owners.size > 1
-              raise Mistake.new("has an entry for #{rule.dump}, a policy of #{Spelling.list(owners.map(&:name), 'and')}; " \
-                "write it as PLUGIN/POLICY", place: Place.new(file: debt.file, line: entry.line))
-            end
-            owner = owners.first
-            return unless owner
+          plugin, slash, policy = rule.partition("/")
+          return [plugin, policy] unless slash.empty?
 
-            name = owner.name
-            policy = rule
+          plugins = @input.project.plugins_with_policy(rule)
+          if plugins.size > 1
+            raise Mistake.new("has an entry for #{rule.dump}, a policy of #{Spelling.list(plugins.map(&:name), 'and')}; " \
+              "write it as PLUGIN/POLICY", place: Place.new(file: debt.file, line: entry.line))
           end
-          listed = project.plugins.any? { |plugin| plugin.name == name }
-          [name, policy] if listed && !project.configuration.off?(name, policy) && !@input.faulted.include?(name)
+          [plugins.first&.name, rule]
         end
       end
     end

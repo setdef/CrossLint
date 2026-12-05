@@ -4,7 +4,11 @@ module CrossLint
   module Core
     class PaidOffEntry < Data.define(:plugin, :policy, :artifact, :file, :line, :message); end
 
-    class StepInput < Data.define(:project, :plugin, :violations, :faulted, :command, :flags); end
+    class StepInput < Data.define(:project, :plugin, :violations, :faulted, :command, :flags)
+      def checked?(plugin, policy)
+        project.plugins.any? { |listed| listed.name == plugin } && !faulted.include?(plugin) && !project.configuration.off?(plugin, policy)
+      end
+    end
 
     class StepResult < Data.define(:excused, :violations, :paid_off, :notices, :wrote, :excused_as)
       def summary(checked)

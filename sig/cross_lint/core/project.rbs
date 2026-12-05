@@ -67,6 +67,10 @@ module CrossLint
       # A project with these fields.
       def initialize: (root: String, configuration: Configuration, plugins: Array[Plugin]) -> void
 
+      # The listed plugins that have a policy named `name`, in the order
+      # they are listed.
+      def plugins_with_policy: (String name) -> Array[Plugin]
+
       # Each Ruby rule that no policy of its plugin runs, with
       # its plugin, so it is reported and never loaded.
       def unused_rules: () -> Array[[Plugin, RuleDeclaration]]

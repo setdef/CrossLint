@@ -80,6 +80,11 @@ module CrossLint
       # A step's input with these fields.
       def initialize: (project: Project, plugin: Plugin, violations: Array[Violation], faulted: Array[String],
                        command: String?, flags: Hash[String, String | true]) -> void
+
+      # Whether the check ran the policy named `policy` of the plugin
+      # named `plugin`: the project lists the plugin, the plugin stopped at
+      # no fault, and the policy isn't off.
+      def checked?: (String plugin, String policy) -> bool
     end
 
     # What a step did: the violations it excuses, those it adds, the

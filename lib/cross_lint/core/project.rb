@@ -20,6 +20,8 @@ module CrossLint
     class PluginListing < Data.define(:file, :plugins, :unfetched); end
 
     class Project < Data.define(:root, :configuration, :plugins)
+      def plugins_with_policy(name) = plugins.select { |plugin| plugin.manifest.policies.any? { |policy| policy.name == name } }
+
       def unused_rules
         plugins.flat_map do |plugin|
           used = plugin.manifest.policies.flat_map(&:rules).map(&:name)
