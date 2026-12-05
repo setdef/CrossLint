@@ -120,7 +120,7 @@ crosslint: debug: artifact modules/module src/money.js: piece "declaration" at s
 Each module is there once, and each piece's path is the one you meant. [The command reference](../reference/cli.md#global-flags) lists every kind of debug line, under `--debug`.
 
 > [!WARNING]
-> **A pattern with a typo passes the check.** With `primary "scr/{path}.js"`, CrossLint finds no module, so no policy reports anything, and `crosslint check` exits with 0. It warns on standard error, though: `crosslint: .config/crosslint/modules/plugin.kdl:1: warning: no file matches "scr/{path}.js", the primary pattern of role "module"`, and its summary says `checked 0 module artifacts`. Read the summary's count of artifacts whenever you change a pattern.
+> **A pattern with a typo passes the check.** With `primary "scr/{path}.js"`, CrossLint finds no module, so no policy reports anything, and `crosslint check` exits with 0. It warns on standard error, though: `crosslint: .config/crosslint/modules/plugin.kdl:2: warning: no file matches "scr/{path}.js", the primary pattern of role "module"`, and its summary says `checked 0 module artifacts`. Read the summary's count of artifacts whenever you change a pattern.
 
 ## Write a rule a helper runs
 
@@ -389,7 +389,7 @@ $ node --test .config/crosslint/modules/test/plugin.test.js
 <!-- SPDX-SnippetEnd -->
 
 > [!WARNING]
-> **Name the test file, not its folder.** `node --test .config/crosslint/modules/test/` also runs every `*.test.js` under the folder, which includes the fixture's tests: files the helper reads, not tests. And `node --test` with no path runs no test under `.config/`. Add the command, with the test file's path, to the project's `test` script.
+> **Name the test file, not its folder.** `node --test .config/crosslint/modules/test/` fails with `Cannot find module`, since Node reads each path as a file or a glob and never searches a folder. A glob such as `'.config/crosslint/modules/test/**/*.test.js'` runs the fixture's tests too: files the helper reads, not tests. And `node --test` with no path runs no test under `.config/`. Add the command, with the test file's path, to the project's `test` script.
 
 Break the helper, such as by making it answer no violations, and both tests fail, which shows they test it.
 
