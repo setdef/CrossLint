@@ -206,6 +206,14 @@ class ReleaseGemsTest < Minitest::Test
     assert_equal "https://example.com/storage redirects more than 5 times", failed.message
   end
 
+  def test_the_download_stops_at_a_redirect_that_says_no_where_to
+    http = FakeHTTP.new(Net::HTTPFound.new("1.1", "302", "Found"))
+
+    failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new(err: StringIO.new, http:).call("https://example.com/file") }
+
+    assert_equal "https://example.com/file redirects without saying where to", failed.message
+  end
+
   def test_the_download_refuses_a_redirect_from_https_to_plain_http_and_names_both_urls
     http = FakeHTTP.new(redirect("http://example.com/plain"))
     err = StringIO.new

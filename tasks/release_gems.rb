@@ -70,7 +70,7 @@ class ReleaseGems
       end
       case response
       when Net::HTTPSuccess then response.body
-      when Net::HTTPRedirection then redirect(url, response.fetch("location"), redirects)
+      when Net::HTTPRedirection then redirect(url, response["location"], redirects)
       else raise Failed, "#{shown(url)} answered #{response.code} #{response.message}"
       end
     rescue SystemCallError, IOError, SocketError, Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError => error
@@ -78,6 +78,7 @@ class ReleaseGems
     end
 
     private def redirect(url, location, redirects)
+      raise Failed, "#{shown(url)} redirects without saying where to" unless location
       raise Failed, "#{shown(url)} redirects more than #{REDIRECTS} times" if redirects.zero?
 
       target = URI.join(url, location).to_s
