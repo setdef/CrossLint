@@ -18,7 +18,9 @@ module CrossLint
       # raises Regexp::TimeoutError.
       TIME_LIMIT: Integer
 
-      # One unit of a source, read from the left.
+      # One unit of a source, read from the left: an escape, a placeholder,
+      # an inline option group, a POSIX bracket, a `{,n}` quantifier, or any
+      # other character.
       TOKEN: Regexp
 
       # A token that is a placeholder, with its name.

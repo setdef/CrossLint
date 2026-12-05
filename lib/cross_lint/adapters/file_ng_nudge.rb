@@ -7,7 +7,6 @@ module CrossLint
     class FileNgNudge
       FOLDER = ".config/ng-nudge"
 
-      # The folder of each kind of extension, and what ng-nudge reads in it.
       SUFFIXES = { "artifacts" => ".artifact.js", "policies" => ".policy.js", "rules" => ".rule.js" }.freeze
 
       def settings(root)

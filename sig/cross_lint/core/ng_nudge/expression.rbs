@@ -97,7 +97,8 @@ module CrossLint
         # What JavaScript's `\s` is, as code points and ranges of them.
         SPACE_CODES: Array[Integer | Range[Integer]]
 
-        # What JavaScript's `\s` stands for, as the contents of a class.
+        # What JavaScript's `\s` stands for, white space and line
+        # terminators, as the contents of a class.
         SPACE: String
 
         # What JavaScript's `\s` holds.
@@ -127,10 +128,13 @@ module CrossLint
         # JavaScript's `\B`, as a Ruby expression.
         NOT_BOUNDARY: String
 
-        # The characters a backslash before them makes stand for themselves.
+        # The characters a backslash before them makes stand for themselves:
+        # the characters that mean something in a regular expression, and
+        # `/`.
         LITERAL: String
 
-        # What can follow a `(` for a group that doesn't capture.
+        # What can follow a `(` for a group that doesn't capture, longest
+        # last.
         LOOKAROUND: Array[String]
 
         # `{n}`, `{n,}`, and `{n,m}`, where JavaScript and Ruby agree.

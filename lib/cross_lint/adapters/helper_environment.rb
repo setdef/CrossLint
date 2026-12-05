@@ -19,8 +19,7 @@ module CrossLint
       # macOS and Linux and two above it on Windows; where the Ruby is the
       # project's own, as under bundle exec in a checkout, its folder is
       # on the PATH the user started CrossLint with and stays.
-      # How two paths compare equal: Windows folds case. A table, not a
-      # branch, since each system takes only its own.
+      # A table, not a branch, since each system takes only its own.
       COMPARING = { nil => :== }.fetch(File::ALT_SEPARATOR, :casecmp?)
 
       def self.app_folder

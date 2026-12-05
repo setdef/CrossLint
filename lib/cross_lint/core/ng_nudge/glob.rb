@@ -6,8 +6,6 @@ module CrossLint
       class Glob
         class Unsupported < ArgumentError; end
 
-        # A character that makes a segment more than a name: a wildcard, a
-        # class, a brace list, an extglob or a negation, or an escape.
         SPECIAL = /[*?\[\]{}()!\\]/
 
         def self.convert(source) = new(source).converted

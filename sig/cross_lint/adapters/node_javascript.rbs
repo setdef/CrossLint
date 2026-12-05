@@ -13,7 +13,7 @@ module CrossLint
 
       # The JavaScript program that reads `{"root": ..., "cwd": ..., "patterns": [...], "packages": [...]}`
       # from standard input, finds the glob package from the first folder
-      # of `packages` that has one, and writes `{"found": {PATTERN: [...]}}`,
+      # of `packages` that has one, as `require` does, and writes `{"found": {PATTERN: [...]}}`,
       # `{"missing": true}`, or `{"error": MESSAGE}`.
       GLOB_SCRIPT: String
 

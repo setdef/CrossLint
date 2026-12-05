@@ -8,14 +8,14 @@ module CrossLint
     # CrossLint::Core::SharedPlugin.ref?("main:other") # => false
     # ```
     module SharedPlugin
-      # A plugin's name: letters, digits, and . _ -.
+      # A plugin's name: letters, digits, and . _ -, but not "." or "..".
       NAME: Regexp
 
       # A full commit SHA, 40 hexadecimal digits.
       SHA: Regexp
 
       # A tag name, such as "v1.2.0": no character Git reads as part of a
-      # refspec.
+      # refspec. A full SHA passes too.
       TAG: Regexp
 
       # The name of the plugin at `url`: the last path segment of the URL without

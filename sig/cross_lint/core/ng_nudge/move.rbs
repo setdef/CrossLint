@@ -37,13 +37,15 @@ module CrossLint
       # note, which stops nothing.
       class Move
         # The folders, relative to the project's root, that the glob
-        # package ng-nudge finds its files with is looked for from.
+        # package ng-nudge finds its files with is looked for from:
+        # ng-nudge's own, and then the project's.
         PACKAGES: Array[String]
 
         # What a project with no rc.json is moved as if it held.
         EMPTY: String
 
-        # What node-glob does that CrossLint doesn't.
+        # What node-glob does that CrossLint doesn't, which is why a file
+        # can be found by one and not the other.
         WHY: String
 
         # A use case that reads rc.json and the extension files through

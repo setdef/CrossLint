@@ -7,18 +7,13 @@ require_relative "../core"
 module CrossLint
   module Adapters
     class NodeJavaScript
-      # Reads {source, texts} from standard input, and writes {matches} or
-      # {error}. A script on one line, with no double quote, since
-      # Windows passes a program's arguments as one string.
+      # A script on one line, with no double quote, since Windows passes a
+      # program's arguments as one string.
       SCRIPT = "const chunks = []; process.stdin.on('data', (chunk) => chunks.push(chunk)); " \
         "process.stdin.on('end', () => { const input = JSON.parse(Buffer.concat(chunks).toString('utf8')); let answer; " \
         "try { const expression = new RegExp(input.source); answer = { matches: input.texts.map((text) => expression.test(text)) }; } " \
         "catch (error) { answer = { error: error.message }; } process.stdout.write(JSON.stringify(answer)); });"
 
-      # Reads {root, cwd, patterns, packages}, finds the glob package from
-      # the first of the folders in packages that has it, as require does,
-      # and writes {found}, with the files of each pattern, or {missing}
-      # when no folder has it, or {error}.
       GLOB_SCRIPT = "const path = require('path'); const { createRequire } = require('module'); const chunks = []; " \
         "process.stdin.on('data', (chunk) => chunks.push(chunk)); " \
         "process.stdin.on('end', async () => { const input = JSON.parse(Buffer.concat(chunks).toString('utf8')); let glob = null; " \

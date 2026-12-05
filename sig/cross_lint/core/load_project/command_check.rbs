@@ -6,7 +6,8 @@ module CrossLint
       class CommandCheck
         include Checking
 
-        # What the name of a plugin's command is made of.
+        # What the name of a plugin's command is made of: lowercase letters,
+        # digits, and `-`.
         COMMAND: Regexp
 
         # A check for which `reserved` has the name of each command of

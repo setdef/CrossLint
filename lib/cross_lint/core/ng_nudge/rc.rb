@@ -22,7 +22,6 @@ module CrossLint
 
         FILE = ".config/crosslint/config.kdl"
 
-        # The roles ng-nudge has, each found by **/*.ROLE.ts.
         BUILT_IN = %w[component directive pipe service guard resolver interceptor].freeze
 
         KEYS = %w[$schema srcDir tsConfig artifacts rules options].freeze
@@ -39,14 +38,10 @@ module CrossLint
 
         ROLE = /\A[A-Za-z0-9_-]+\z/
 
-        # The lists an `expects` can be, as the Angular plugin reads them.
         EXPECTS = [Array.new, %w[spec]].freeze
 
-        # Where each line of the configuration is: on no line yet, since
-        # CrossLint writes it.
         PLACE = Place.new(file: FILE, line: 0)
 
-        # For a key that isn't there.
         NONE = Hash.new.freeze
 
         def initialize(text, file: SETTINGS_FILE)

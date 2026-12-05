@@ -21,9 +21,8 @@ module CrossLint
 
       SCHEMES = ["https://"].freeze
 
-      # The transports Git may use, whatever the user's settings say. A
-      # URL in a configuration is https, so file is reachable only through
-      # the user's own setting, such as url.BASE.insteadOf.
+      # A URL in a configuration is https, so file is reachable only through
+      # the user's setting, such as url.BASE.insteadOf.
       PROTOCOLS = %w[-c protocol.allow=never -c protocol.https.allow=always -c protocol.file.allow=always].freeze
 
       # Git on Windows keeps no file past 260 characters unless it is

@@ -7,16 +7,14 @@ module CrossLint
     class Regex < Data.define(:source, :time_limit)
       TIME_LIMIT = 1
 
-      # One unit of a source, read left to right, so that a backslash
-      # always takes the character after it: an escape, a placeholder, an
-      # inline option group, a POSIX bracket, a {,n} quantifier, or any
-      # other character.
+      # Read left to right, so that a backslash always takes the character
+      # after it.
       TOKEN = /\\(?:[pP]\{[^}]*\}|.)|\{[A-Za-z_]\w*\}|\(\?[A-Za-z]*(?:-[A-Za-z]*)?[:)]|\[:\^?[A-Za-z]+:\]|\{,\d+\}|./m
 
       PLACEHOLDER = /\A\{([A-Za-z_]\w*)\}\z/
 
-      # The letters whose escapes Ruby and PCRE read alike. Ruby reads an
-      # escape of any other letter as the letter alone, with no error.
+      # Ruby reads an escape of any other letter as the letter alone, with
+      # no error.
       ESCAPES = "aAbBcdDefgGkKnprRsStuwWxXzZ"
 
       REASONS = {

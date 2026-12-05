@@ -18,11 +18,13 @@ module CrossLint
       # CrossLint read.
       FLAG_MISTAKE: String
 
-      # The type annotations a manifest allows, by node and property: a
-      # helper's command=(crosslint).
+      # The type annotations a manifest allows, by node and property: the
+      # one a manifest reads is a helper's command=(crosslint), written
+      # (crosslint)"ruby", which runs the helper on CrossLint's Ruby.
       TYPED: Hash[String, Hash[String, Array[String]]]
 
-      # The runtimes a helper's command=(crosslint) may name.
+      # The runtimes CrossLint carries, which a helper's
+      # command=(crosslint) may name.
       CARRIED: Array[String]
 
       # How a helper is written.

@@ -5,7 +5,6 @@ require_relative "../core"
 module CrossLint
   module Adapters
     class MemoryJavaScript
-      # What glob finds for a pattern the port holds no files for.
       NONE = Array.new.freeze
 
       def initialize(expressions = {}, globs: nil)

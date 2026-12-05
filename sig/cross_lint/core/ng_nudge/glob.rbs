@@ -26,7 +26,8 @@ module CrossLint
         class Unsupported < ArgumentError
         end
 
-        # What makes a segment more than a name.
+        # A character that makes a segment more than a name: a wildcard, a
+        # class, a brace list, an extglob or a negation, or an escape.
         SPECIAL: Regexp
 
         # The path pattern that finds the files `source` finds. Raises

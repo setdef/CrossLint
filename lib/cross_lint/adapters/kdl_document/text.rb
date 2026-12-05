@@ -6,8 +6,6 @@ module CrossLint
   module Adapters
     class KDLDocument
       class Text
-        # A string's text between its quotes, when it is all a property's
-        # value has after its name and `=`.
         PLAIN = /\A[^"#]*(#*)"([^"\n\r]*)"\1\z/
 
         NONE = {} #: Hash[String, Array[String]]
@@ -65,7 +63,6 @@ module CrossLint
         end
 
         class Places
-          # Where a line ends, as KDL says.
           NEWLINE = /\r\n|[\n\r\u0085\u000B\u000C\u2028\u2029]/
 
           def initialize(source, file)

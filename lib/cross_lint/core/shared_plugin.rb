@@ -3,13 +3,13 @@
 module CrossLint
   module Core
     module SharedPlugin
-      # Not "." or "..", which would leave the cache's folder.
+      # A name of "." or ".." would leave the cache's folder.
       NAME = /\A(?!\.{1,2}\z)[\w.-]+\z/
 
       SHA = /\A\h{40}\z/
 
       # Git reads ":" and "*" in a ref as part of a refspec, so only the
-      # characters a tag name usually has pass. A full SHA passes too.
+      # characters a tag name usually has pass.
       TAG = %r{\A[A-Za-z0-9][A-Za-z0-9._/+-]*\z}
 
       def self.plugin_name(url)

@@ -48,28 +48,20 @@ module CrossLint
           (from > 0x10ffff) ? gaps : [*gaps, Span.new(first: from, last: 0x10ffff)]
         end
 
-        # What JavaScript's \s is, as code points and ranges of them.
         SPACE_CODES = [0x09..0x0d, 0x20, 0xa0, 0x1680, 0x2000..0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff].freeze
 
-        # What JavaScript's \s is: white space and line terminators.
         SPACE = escapes(SPACE_CODES)
 
-        # What JavaScript's \s holds.
         SPACE_SPANS = spans(SPACE_CODES).freeze
 
-        # What JavaScript's \S holds.
         NOT_SPACE_SPANS = complement(SPACE_SPANS).freeze
 
-        # What JavaScript's \d holds.
         DIGIT_SPANS = spans([0x30..0x39]).freeze
 
-        # What JavaScript's \w holds.
         WORD_SPANS = spans([0x30..0x39, 0x41..0x5a, 0x5f, 0x61..0x7a]).freeze
 
-        # What each escape that stands for a set of characters holds.
         SETS = { "d" => DIGIT_SPANS, "w" => WORD_SPANS, "s" => SPACE_SPANS, "S" => NOT_SPACE_SPANS }.freeze
 
-        # What JavaScript's . is not.
         LINE_END = escapes([0x0a, 0x0d, 0x2028, 0x2029])
 
         # JavaScript's \b and \B know only ASCII word characters.
@@ -79,11 +71,8 @@ module CrossLint
 
         NOT_BOUNDARY = "(?:(?<![#{WORD}])(?![#{WORD}])|(?<=[#{WORD}])(?=[#{WORD}]))"
 
-        # What a backslash can make a character stand for itself before: the
-        # characters that mean something in a regular expression, and /.
         LITERAL = "^$\\.*+?()[]{}|/-"
 
-        # What can follow a ( for a group that doesn't capture, longest last.
         LOOKAROUND = %w[?: ?= ?! ?<= ?<!].freeze
 
         QUANTIFIER = /\A\{\d+(?:,\d*)?\}/

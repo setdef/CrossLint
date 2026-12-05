@@ -8,7 +8,6 @@ module CrossLint
       class CommandCheck
         include Checking
 
-        # What a command of a plugin is called: lowercase letters, digits, and -.
         COMMAND = /\A[a-z0-9-]+\z/
 
         def initialize(reserved:, reserved_flags:)

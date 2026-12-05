@@ -7,8 +7,6 @@ module CrossLint
   class App
     PLUGINS = File.expand_path("../../plugins", File.dirname(__FILE__))
 
-    # The other folders of PLUGINS are shared plugins, which a project lists
-    # by URL and path=, so a folder there is built in only by name.
     BUILT_IN = %w[angular debt].freeze
 
     def initialize(configuration: Adapters::KDLConfiguration.new, manifests: Adapters::KDLPluginManifests.new,

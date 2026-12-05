@@ -7,7 +7,6 @@ module CrossLint
   module Adapters
     class TSVDebtFiles
       class Record < Data.define(:fields, :line, :source)
-        # Each of these makes d3-dsv quote a field when it writes one.
         NEEDS_QUOTES = /["\t\n\r]/
 
         def self.written(fields) = fields.map { |field| field.match?(NEEDS_QUOTES) ? %("#{field.gsub('"', '""')}") : field }.join("\t")

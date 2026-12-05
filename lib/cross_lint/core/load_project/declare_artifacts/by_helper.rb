@@ -5,12 +5,9 @@ module CrossLint
     class LoadProject
       class DeclareArtifacts
         class ByHelper
-          # What a helper that declares artifacts answers when its answer is
-          # neither, and when an artifact in it isn't one.
           ANSWER = %(answered neither {"artifacts": [...]} nor {"mistake": {"message": TEXT, "line": LINE}})
           ARTIFACT = %(declared an artifact that isn't {"name": NAME, "primary": PATTERN, ...})
 
-          # The fields an artifact a helper declares can have.
           FIELDS = %w[name primary pieces key optional dotfiles].freeze
 
           def self.described(setting)

@@ -15,16 +15,10 @@ module CrossLint
       class MoveResult < Data.define(:changes, :notes, :dry_run); end
 
       class Move
-        # The folders, relative to the project's root, that the glob
-        # package ng-nudge finds its files with is looked for from: ng-nudge's
-        # own, and then the project's.
         PACKAGES = ["node_modules/@overthetopmarketing/ng-nudge", ""].freeze
 
-        # What a project with no rc.json is moved as if it held.
         EMPTY = "{}"
 
-        # What node-glob does that CrossLint doesn't, which is why a file
-        # can be found by one and not the other.
         WHY = "node-glob also returns folders, ignores case on macOS and Windows, finds files Git ignores, and follows a symlinked folder, which CrossLint doesn't"
 
         def initialize(configuration:, ng_nudge:, debt_files:, javascript:, project_files:, debug: nil)

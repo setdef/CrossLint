@@ -12,13 +12,10 @@ module CrossLint
 
       SEVERITIES = %w[error warning].freeze
 
-      # The one type annotation a manifest reads: a helper's command=,
-      # written (crosslint)"ruby", runs the helper on CrossLint's
-      # Ruby, where no project command could ever be found.
+      # No project command could ever be found on CrossLint's Ruby, so a
+      # helper needs this annotation to run there.
       TYPED = { "helper" => { "command" => ["crosslint"] } }.freeze
 
-      # What a helper's command=(crosslint) may name: the runtimes
-      # CrossLint carries.
       CARRIED = ["ruby"].freeze
 
       HELPER = "helper NAME command=COMMAND file=FILE"

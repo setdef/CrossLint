@@ -7,6 +7,8 @@ module CrossLint
       class Renderer
         # What a string can't hold as it is when it is written: a backslash,
         # a quote, a control character, and a line or paragraph separator.
+        # KDL has a short escape for some of them, and writes any other as
+        # `\u{HEX}`.
         ESCAPED: Regexp
 
         # The short escape KDL has for each of those that has one.

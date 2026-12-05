@@ -4,8 +4,6 @@ module CrossLint
   module Adapters
     class KDLConfiguration
       class Renderer
-        # What a string can't hold as it is. KDL has a short escape for some,
-        # and writes any other as \u{HEX}.
         ESCAPED = /[\\"\p{Cc}\p{Zl}\p{Zp}]/
 
         ESCAPES = { "\\" => "\\\\", "\"" => "\\\"", "\n" => "\\n", "\r" => "\\r", "\t" => "\\t" }.freeze

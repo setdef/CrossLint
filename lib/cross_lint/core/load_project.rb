@@ -11,9 +11,7 @@ module CrossLint
     class LoadProject
       include Checking
 
-      # The names CrossLint keeps for commands it may add, as well as the
-      # names of the commands it has: no plugin that adds commands has one,
-      # so adding the command breaks no plugin.
+      # Keeping a name before CrossLint adds its command breaks no plugin.
       RESERVED = %w[version completion config plugin plugins list cache doctor explain fix self].freeze
 
       def initialize(configuration:, manifests:, crosslint_ruby:, shared_plugins:, helpers:, crosslint:, built_in: {}, steps: {}, reserved: [],
