@@ -16,6 +16,8 @@ module CrossLint
 
       def line = place&.line
 
+      def all = [self]
+
       def self.no_configuration(file, start)
         new("no #{file} in #{start} or any folder above it; run crosslint init in the project's root to write one")
       end

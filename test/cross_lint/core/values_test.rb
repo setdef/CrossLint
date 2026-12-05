@@ -92,6 +92,12 @@ class CoreValuesTest < Minitest::Test
     assert_equal "", Mistake.new("x").location
   end
 
+  def test_a_mistake_stands_for_itself_alone
+    mistake = Mistake.new("is wrong")
+
+    assert_equal [mistake], mistake.all
+  end
+
   def test_one_mistake_stands_alone_and_several_are_listed_together
     first = Mistake.new("is wrong", place: Place.new(file: "a.json"))
     second = Mistake.new("is wrong too", place: Place.new(file: "b.json", line: 3))
@@ -101,6 +107,30 @@ class CoreValuesTest < Minitest::Test
 
     assert_kind_of Mistake, many
     assert_equal [[first, second], "2 mistakes: a.json: is wrong; b.json:3: is wrong too", nil, nil], [many.all, many.message, many.file, many.line]
+  end
+
+  def test_a_list_of_mistakes_gives_what_an_attempt_gives_and_keeps_each_mistake_one_raised_in_order
+    first = Mistake.new("is wrong")
+    nested = [Mistake.new("is wrong too"), Mistake.new("and this")]
+    last = Mistake.new("and that")
+    list = Mistakes::List.new
+    given = [list.attempt { 1 }, list.attempt { raise first }, list.attempt { raise Mistakes.new(nested) }]
+    list << last
+    list.concat([first])
+    raised = assert_raises(Mistakes) { list.raise_any }
+
+    assert_equal [1, nil, nil], given
+    assert_equal [first, *nested, last, first], raised.all
+  end
+
+  def test_a_list_of_mistakes_raises_nothing_when_it_has_none_and_the_mistake_alone_when_it_has_one
+    list = Mistakes::List.new
+
+    assert_nil list.raise_any
+    only = Mistake.new("is wrong")
+    list << only
+
+    assert_same only, assert_raises(Mistake) { list.raise_any }
   end
 
   def test_spelling_names_the_nearest_known_word

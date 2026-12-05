@@ -105,10 +105,6 @@ module CrossLint
         # is there already.
         def refuse_existing: (String file, String what) -> bot
 
-        # What the block gives, or nil after adding the Mistake or Mistakes
-        # it raised to `problems`.
-        def attempt: [T] (Array[Mistake] problems) { () -> T } -> T?
-
         # A Mistake for each file of artifacts or policies in `paths`,
         # which change what ng-nudge checks.
         def code_files: (Array[String] paths) -> Array[Mistake]

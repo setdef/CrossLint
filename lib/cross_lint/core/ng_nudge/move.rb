@@ -56,22 +56,22 @@ module CrossLint
         end
 
         private def check(root, force)
-          problems = [] #: Array[Mistake]
+          mistakes = Mistakes::List.new
           replaced = @configuration.exist?(root)
-          attempt(problems) { refuse_existing(@configuration.file, "the configuration") } if replaced && !force
+          mistakes.attempt { refuse_existing(@configuration.file, "the configuration") } if replaced && !force
           text = @ng_nudge.settings(root)
-          found = attempt(problems) { Rc.new(text || EMPTY).call }
+          found = mistakes.attempt { Rc.new(text || EMPTY).call }
           paths = @ng_nudge.extensions(root)
-          problems.concat(code_files(paths))
-          debt = attempt(problems) { @debt_files.read(root, DEBT_FILE) }
+          mistakes.concat(code_files(paths))
+          debt = mistakes.attempt { @debt_files.read(root, DEBT_FILE) }
           moves = @debt_files.exist?(root, DEBT_FILE)
           replaces = moves && @debt_files.exist?(root, TrackDebt::FILE)
-          attempt(problems) { refuse_existing(TrackDebt::FILE, "the debt file") } if replaces && !force
+          mistakes.attempt { refuse_existing(TrackDebt::FILE, "the debt file") } if replaces && !force
           matching = found&.matching
-          attempt(problems) { agree(matching, debt) } if matching
+          mistakes.attempt { agree(matching, debt) } if matching
           survey = Survey.new(text:, paths:, replaced:, debt:, moves:, replaces:)
           @debug&.write("read") { survey.read(@configuration.file) }
-          raise Mistakes.of(problems) unless problems.empty?
+          mistakes.raise_any
 
           converted = found #: Rc::Result
           [survey, converted]
@@ -123,19 +123,6 @@ module CrossLint
 
         private def refuse_existing(file, what)
           raise Mistake.new("already exists, and crosslint init --from-ng-nudge changes nothing in #{what}; crosslint init --from-ng-nudge --force replaces it", place: Place.new(file:))
-        end
-
-        # What the block gives, or nil after adding the Mistake or Mistakes
-        # it raised to `problems`, so that every problem is found before the
-        # move stops.
-        private def attempt(problems)
-          yield
-        rescue Mistakes => mistakes
-          problems.concat(mistakes.all)
-          nil
-        rescue Mistake => mistake
-          problems << mistake
-          nil
         end
 
         # A mistake for each file of artifacts or policies, which ng-nudge

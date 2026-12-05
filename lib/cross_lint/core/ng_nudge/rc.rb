@@ -64,7 +64,7 @@ module CrossLint
           @file = file
           @changes = [] #: Array[String]
           @globs = {} #: Hash[String, String]
-          @problems = [] #: Array[Mistake]
+          @mistakes = Mistakes::List.new
         end
 
         def call
@@ -83,7 +83,7 @@ module CrossLint
           angular = [folder("src-dir", src_dir, "src"), folder("tsconfig", tsconfig, "tsconfig.json"), *roles(data)].compact
           policies, report = rules(data)
           options = options(data)
-          raise Mistakes.of(@problems) unless @problems.empty?
+          @mistakes.raise_any
 
           plugins = [plugin("angular", angular), plugin("debt", [report&.setting].compact)]
           Result.new(configuration: Configuration.new(file: FILE, plugins:, policies:, warnings: options["warnings"]&.to_sym, verbosity: options["verbosity"]&.to_sym),
@@ -95,17 +95,12 @@ module CrossLint
         private def refuse(key, message) = raise(mistake(key, message))
 
         # Keeps a mistake to list with the others, and goes on.
-        private def problem(key, message) = @problems << mistake(key, message)
+        private def add_mistake(key, message) = @mistakes << mistake(key, message)
 
-        # What the block gives, or nil after keeping the Mistake it
+        # What the block gives, or nil after keeping the mistakes it
         # raised, so that every mistake in the file is found before the
         # conversion stops.
-        private def attempt
-          yield
-        rescue Mistake => mistake
-          @problems << mistake
-          nil
-        end
+        private def attempt(&) = @mistakes.attempt(&)
 
         private def parse
           JSON.parse(@text)
@@ -117,7 +112,7 @@ module CrossLint
         # `known`, with the nearest spelling.
         private def refuse_unknown(given, known, why, within: nil)
           (given.keys - known).each do |key|
-            problem([within, key].compact.join("."), "#{Spelling.unknown('key', key, known)}; #{why}, so remove it")
+            add_mistake([within, key].compact.join("."), "#{Spelling.unknown('key', key, known)}; #{why}, so remove it")
           end
         end
 
@@ -183,7 +178,7 @@ module CrossLint
           given = attempt { object(entry, key) }
           return unless given
 
-          problem(key, "has a role name with a character other than a letter, digit, - or _, which a CrossLint role can't have; rename it") unless name.match?(ROLE)
+          add_mistake(key, "has a role name with a character other than a letter, digit, - or _, which a CrossLint role can't have; rename it") unless name.match?(ROLE)
           refuse_unknown(given, %w[pattern expects], "ng-nudge reads only these", within: key)
           pattern = attempt { string(given.fetch("pattern", ""), "#{key}.pattern", "a glob pattern as a string") } || ""
           properties = {} #: Hash[String, untyped]
@@ -219,7 +214,7 @@ module CrossLint
         private def rules(data)
           given = attempt { object(data.fetch("rules", NONE), "rules") } || NONE
           known = RULES + [DEBT_RULE]
-          (given.keys - known).each { |unknown| problem("rules.#{unknown}", "#{Spelling.unknown('rule', unknown, known)}; ng-nudge has no other, so remove it") }
+          (given.keys - known).each { |unknown| add_mistake("rules.#{unknown}", "#{Spelling.unknown('rule', unknown, known)}; ng-nudge has no other, so remove it") }
           report = nil #: Report?
           policies = given.filter_map do |name, rule|
             key = "rules.#{name}"
@@ -230,7 +225,7 @@ module CrossLint
               if name == DEBT_RULE
                 report = attempt { report_entries("#{key}.withComment", with_comment) }
               else
-                problem("#{key}.withComment", "is a setting of #{DEBT_RULE} only; remove it")
+                add_mistake("#{key}.withComment", "is a setting of #{DEBT_RULE} only; remove it")
               end
             end
             policy(key, name, body)
@@ -244,10 +239,10 @@ module CrossLint
           refuse_unknown(body, %w[enabled severity withComment], "ng-nudge reads only these", within: key)
           enabled = body.fetch("enabled", true)
           enabled_ok = [true, false].include?(enabled)
-          problem("#{key}.enabled", "is #{JSON.generate(enabled)}, and it takes true or false") unless enabled_ok
+          add_mistake("#{key}.enabled", "is #{JSON.generate(enabled)}, and it takes true or false") unless enabled_ok
           severity = body.fetch("severity", nil)
           severity_ok = [nil, *SEVERITIES].include?(severity)
-          problem("#{key}.severity", "is #{JSON.generate(severity)}, and it takes \"error\" or \"warning\"") unless severity_ok
+          add_mistake("#{key}.severity", "is #{JSON.generate(severity)}, and it takes \"error\" or \"warning\"") unless severity_ok
           return if !enabled_ok || !severity_ok || (enabled && severity.nil?)
 
           PolicySetting.new(name: "#{(name == DEBT_RULE) ? 'debt' : 'angular'}/#{name}", enabled: (false unless enabled), severity: severity&.to_sym, place: PLACE)
@@ -318,7 +313,7 @@ module CrossLint
           refuse_unknown(options, OPTIONS.keys, "ng-nudge reads only these", within: "options")
           options.slice(*OPTIONS.keys).each do |name, value|
             choices = OPTIONS.fetch(name)
-            problem("options.#{name}", "is #{JSON.generate(value)}, and it takes #{Spelling.list(choices.map(&:dump))}") unless choices.include?(value)
+            add_mistake("options.#{name}", "is #{JSON.generate(value)}, and it takes #{Spelling.list(choices.map(&:dump))}") unless choices.include?(value)
           end
         end
       end

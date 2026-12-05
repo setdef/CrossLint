@@ -131,7 +131,9 @@ module CrossLint
 
         @globs: Hash[String, String]
 
-        @problems: Array[Mistake]
+        # The mistakes found so far, so that every mistake in the file is
+        # found before the conversion stops.
+        @mistakes: Mistakes::List
 
         # The conversion of the object `data`.
         def convert: (Hash[String, untyped] data) -> Result
@@ -144,11 +146,11 @@ module CrossLint
 
         # Keeps a Mistake that names `key` and says `message`, to list with
         # the others, and goes on.
-        def problem: (String key, String message) -> untyped
+        def add_mistake: (String key, String message) -> Mistakes::List
 
-        # What the block gives, or nil after keeping the Mistake it raised,
-        # so that every mistake in the file is found before the conversion
-        # stops.
+        # What the block gives, or nil after keeping the mistakes it
+        # raised, so that every mistake in the file is found before the
+        # conversion stops.
         def attempt: [T] () { () -> T } -> T?
 
         # The text parsed as JSON. Raises Mistake when it isn't.

@@ -23,6 +23,10 @@ module CrossLint
       # The line the mistake is on, from 1, or nil.
       def line: () -> Integer?
 
+      # Each mistake this one stands for: itself alone. Mistakes stands
+      # for several.
+      def all: () -> Array[Mistake]
+
       # The mistake for a project with no configuration `file` in `start`
       # or any folder above it.
       def self.no_configuration: (String file, String start) -> Mistake
