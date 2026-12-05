@@ -209,12 +209,15 @@ class GitSharedPluginsTest < Minitest::Test
     exec("git", *ARGV)
   RUBY
 
-  # A fake git that hangs starts Ruby twice, and on a slow machine (a
-  # macOS build machine took 0.5 to 1.8 seconds to write its pid file)
-  # that can pass the time limit before it has started the child the test
-  # looks for. A limit that fires first leaves no pid file, and the test
-  # proves nothing about the child.
-  HANGS_LIMIT = 5
+  # A fake git that hangs starts Ruby twice, which can take longer than
+  # any short time limit, and a limit that fires first leaves no child to
+  # end. Its tree waits for the child (hanging_tree), so the limit counts
+  # from before git started and passes only once there is a child, however
+  # short the limit is.
+  HANGS_LIMIT = 0.5
+
+  # The longest a test waits for an event, in seconds.
+  EVENT_LIMIT = 30
 
   HANGS = <<~RUBY
     child = Process.spawn(RbConfig.ruby, "-e", "sleep 30")
@@ -491,7 +494,7 @@ class GitSharedPluginsTest < Minitest::Test
   end
 
   def test_ends_git_and_everything_it_started_at_the_time_limit
-    fetching = port(git: fake("hangs.rb", HANGS), time_limit: HANGS_LIMIT)
+    fetching = port(git: fake("hangs.rb", HANGS), time_limit: HANGS_LIMIT, tree: hanging_tree)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     error = assert_raises(Core::FetchError) { fetching.fetch(repository_url, "v1.0.0") }
 
@@ -502,7 +505,7 @@ class GitSharedPluginsTest < Minitest::Test
   end
 
   def test_ends_git_and_everything_it_started_at_the_time_limit_when_listing_tags
-    listing = port(git: fake("hangs.rb", HANGS), time_limit: HANGS_LIMIT)
+    listing = port(git: fake("hangs.rb", HANGS), time_limit: HANGS_LIMIT, tree: hanging_tree)
     error = assert_raises(Core::FetchError) { listing.tags(repository_url) }
 
     assert_equal "took more than #{HANGS_LIMIT} seconds, so CrossLint ended git and everything it started", error.message
@@ -638,7 +641,7 @@ class GitSharedPluginsTest < Minitest::Test
   end
 
   def test_waits_a_little_for_what_a_process_that_left_gits_tree_still_writes
-    late = fake("late.rb", "Process.spawn(RbConfig.ruby, \"--disable=rubyopt\", \"-e\", \"sleep 0.4; $stdout.write('late')\")\n")
+    late = fake("late.rb", "Process.spawn(RbConfig.ruby, \"--disable=rubyopt\", \"-e\", \"sleep 0.1; $stdout.write('late')\")\n")
     command = Adapters::GitCommand.new(git: late, tree: shallow_tree, environment: {}, pipe_limit: 5)
     output = command.run([], @base, Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30)
 
@@ -855,6 +858,20 @@ class GitSharedPluginsTest < Minitest::Test
       define_method(:initialize) do |pid|
         before.call(pid)
         raise Core::PluginError, "couldn't be put in a tree"
+      end
+    end
+  end
+
+  # A tree class of this system's kind that, once it holds git, waits
+  # until the fake git that hangs has written its child's pid, or
+  # EVENT_LIMIT seconds have passed.
+  private def hanging_tree
+    child = File.join(@base, "fakes", "child.pid")
+    Class.new(Adapters::ProcessHelpers::TREE) do
+      define_method(:initialize) do |pid|
+        super(pid)
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + EVENT_LIMIT
+        sleep 0.01 until File.size?(child) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
       end
     end
   end
