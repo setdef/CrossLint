@@ -111,6 +111,23 @@ class ReleaseGemsTest < Minitest::Test
     end
   end
 
+  def test_the_download_refuses_a_redirect_from_https_to_plain_http_and_names_both_urls
+    fetched = []
+    original = Net::HTTP.method(:start)
+    answer = Net::HTTPFound.new("1.1", "302", "Found")
+    answer["location"] = "http://example.com/plain"
+    Net::HTTP.define_singleton_method(:start) { |*args, **options, &block| fetched << args.first; answer }
+    err = StringIO.new
+
+    failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new(err:).call("https://example.com/file") }
+
+    assert_equal "https://example.com/file redirects to http://example.com/plain, which isn't https", failed.message
+    assert_equal ["example.com"], fetched
+    assert_empty err.string
+  ensure
+    Net::HTTP.define_singleton_method(:start, original)
+  end
+
   def test_the_download_stops_at_its_time_limit_for_a_server_that_keeps_sending_a_little_at_a_time
     server = TCPServer.new("127.0.0.1", 0)
     thread = Thread.new do

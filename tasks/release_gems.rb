@@ -75,6 +75,10 @@ class ReleaseGems
       raise Failed, "#{url} redirects more than #{REDIRECTS} times" if redirects.zero?
 
       target = URI.join(url, location).to_s
+      # The SHA-256 would catch a changed file, but a download that leaves
+      # https is one the script never says it started.
+      raise Failed, "#{url} redirects to #{target}, which isn't https" if url.start_with?("https:") && !target.start_with?("https:")
+
       @err.puts "tasks/release_gems.rb: fetching #{target}"
       get(target, redirects - 1)
     end
