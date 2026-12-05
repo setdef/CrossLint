@@ -118,10 +118,14 @@ module CrossLint
 
       # When the process that `process` is a handle of was created.
       private def created(process)
-        creation = "\0" * 8
-        checked("GetProcessTimes", %i[pointer] * 5, :int, process, creation, "\0" * 8, "\0" * 8, "\0" * 8)
+        # Windows writes the process's creation, exit, kernel, and user
+        # times, in that order.
+        creation = filetime
+        checked("GetProcessTimes", %i[pointer] * 5, :int, process, creation, filetime, filetime, filetime)
         Time.at(Rational(creation.unpack1("Q"), TICKS) - EPOCH)
       end
+
+      private def filetime = "\0" * 8
 
       # What the call `name` returns, or an error when Windows returns
       # zero, which is how each of these calls fails.

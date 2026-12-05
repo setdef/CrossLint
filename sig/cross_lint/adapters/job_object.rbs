@@ -89,6 +89,9 @@ module CrossLint
       # When the process `process`, a handle, was created.
       def created: (untyped process) -> Time
 
+      # A FILETIME of zeros, for Windows to write a time into.
+      def filetime: () -> String
+
       # What kernel32's function `name`, of `arguments` and `result`
       # types, returns for `values`. Raises Core::PluginError, as every
       # call that fails by returning zero does.
