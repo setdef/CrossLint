@@ -340,8 +340,8 @@ class GitSharedPluginsTest < Minitest::Test
   end
 
   def test_fetches_the_commit_alone_with_git_run_as_a_program
-    port(git: fake("logs.rb", LOGS)).fetch(repository_url, "v1.0.0")
-    commands = logged_arguments
+    port(tree: recording_tree).fetch(repository_url, "v1.0.0")
+    commands = recorded_arguments
     repository = commands.drop(1)
 
     assert_equal ["ls-remote", repository_url, "refs/tags/v1.0.0", "refs/heads/v1.0.0"], commands.first
@@ -355,16 +355,16 @@ class GitSharedPluginsTest < Minitest::Test
   end
 
   def test_asks_git_for_no_tags_when_the_ref_is_a_commit
-    port(git: fake("logs.rb", LOGS)).fetch(repository_url, commit_sha)
+    port(tree: recording_tree).fetch(repository_url, commit_sha)
 
     assert_equal [["init", "-q"], ["fetch", "-q", "--depth", "1", "--no-tags", repository_url, commit_sha], ["checkout", "-q", "--detach", "FETCH_HEAD"]],
-      logged_arguments.map { |argv| argv.drop(4 + SETTINGS.size) }
+      recorded_arguments.map { |argv| argv.drop(4 + SETTINGS.size) }
   end
 
   def test_lists_tags_with_ls_remote
-    port(git: fake("logs.rb", LOGS)).tags(repository_url)
+    port(tree: recording_tree).tags(repository_url)
 
-    assert_equal [["ls-remote", "--tags", "--refs", repository_url]], logged_arguments
+    assert_equal [["ls-remote", "--tags", "--refs", repository_url]], recorded_arguments
   end
 
   # The project's repository is the folder CrossLint runs in, and its local
@@ -373,13 +373,13 @@ class GitSharedPluginsTest < Minitest::Test
     project = File.join(@base, "project")
     FileUtils.mkdir_p(project)
     Dir.chdir(project) do
-      port(git: fake("logs.rb", LOGS)).tags(repository_url)
-      port(git: fake("logs.rb", LOGS)).fetch(repository_url, "v1.0.0")
+      port(tree: recording_tree).tags(repository_url)
+      port(tree: recording_tree).fetch(repository_url, "v1.0.0")
     end
-    folders = logged.map { |entry| File.dirname(entry.fetch("pwd")) }.uniq
-    names = logged.map { |entry| File.basename(entry.fetch("pwd")) }
+    folders = recorded.map { |entry| File.dirname(entry.fetch("pwd")) }.uniq
+    names = recorded.map { |entry| File.basename(entry.fetch("pwd")) }
 
-    assert_equal [File.join(File.realpath(@base), "cache", "plugins")], folders
+    assert_equal [File.join(@base, "cache", "plugins")], folders
     assert(names.all? { |name| name.start_with?(".fetching-") })
     assert_empty Dir.children(File.join(@base, "cache", "plugins")).grep(/\A\.fetching-/)
   end
@@ -404,17 +404,17 @@ class GitSharedPluginsTest < Minitest::Test
   end
 
   def test_says_what_it_fetches_before_it_makes_a_request
-    port(git: fake("logs.rb", LOGS), err: logging).fetch(repository_url, "v1.0.0")
+    port(tree: recording_tree, err: recording).fetch(repository_url, "v1.0.0")
 
-    assert_equal [["said"], %w[argv env pwd], %w[argv env pwd], %w[argv env pwd], %w[argv env pwd]], logged.map(&:keys)
-    assert_equal "crosslint: fetching #{repository_url} at v1.0.0", logged.first.fetch("said")
+    assert_equal [["said"], %w[argv env pwd], %w[argv env pwd], %w[argv env pwd], %w[argv env pwd]], recorded.map(&:keys)
+    assert_equal "crosslint: fetching #{repository_url} at v1.0.0", recorded.first.fetch("said")
   end
 
   def test_says_what_it_lists_before_it_makes_a_request
-    port(git: fake("logs.rb", LOGS), err: logging).tags(repository_url)
+    port(tree: recording_tree, err: recording).tags(repository_url)
 
-    assert_equal [["said"], %w[argv env pwd]], logged.map(&:keys)
-    assert_equal "crosslint: listing the tags of #{repository_url}", logged.first.fetch("said")
+    assert_equal [["said"], %w[argv env pwd]], recorded.map(&:keys)
+    assert_equal "crosslint: listing the tags of #{repository_url}", recorded.first.fetch("said")
   end
 
   def test_keeps_a_tag_that_has_moved_since_it_was_fetched
@@ -651,9 +651,9 @@ class GitSharedPluginsTest < Minitest::Test
   end
 
   def test_fetches_each_time_in_a_folder_of_its_own_in_the_cache
-    port(git: fake("logs.rb", LOGS)).fetch(repository_url, "v1.0.0")
-    port(git: fake("logs.rb", LOGS)).fetch(repository_url, "v1.2.0")
-    work = logged_arguments.select { |argv| argv.first == "--git-dir" }.map { |argv| File.dirname(argv.fetch(1)) }.uniq
+    port(tree: recording_tree).fetch(repository_url, "v1.0.0")
+    port(tree: recording_tree).fetch(repository_url, "v1.2.0")
+    work = recorded_arguments.select { |argv| argv.first == "--git-dir" }.map { |argv| File.dirname(argv.fetch(1)) }.uniq
 
     assert_equal 2, work.size
     assert(work.all? { |folder| File.basename(folder).match?(/\A\.fetching-\h{32}\z/) })
@@ -820,26 +820,44 @@ class GitSharedPluginsTest < Minitest::Test
     [RbConfig.ruby, "--disable=rubyopt", write(File.join(@base, "fakes"), name, script)]
   end
 
-  # The arguments of each run the fake git logged, after the ones that
-  # limit the protocols, which every run must have first.
-  private def logged_arguments
-    logged.map do |entry|
-      argv = entry.fetch("argv")
-      assert_equal PROTOCOLS, argv.first(PROTOCOLS.size)
-      argv.drop(PROTOCOLS.size)
-    end
-  end
-
   # What the fake git logged, one JSON object a line.
   private def logged
     File.read(File.join(@base, "fakes", "log.jsonl")).lines.map { |line| JSON.parse(line) }
   end
 
-  # A standard error that writes what it is told to the fake git's log.
-  private def logging
-    log = File.join(@base, "fakes", "log.jsonl")
-    FileUtils.mkdir_p(File.dirname(log))
-    StringIO.new.tap { |err| err.define_singleton_method(:puts) { |line| File.write(log, "#{JSON.generate({ 'said' => line })}\n", mode: "a") } }
+  # What the recording tree and the recording standard error saw, in the
+  # order they saw it.
+  private def recorded = @recorded ||= []
+
+  # The arguments of each run of git the recording tree started, after the
+  # program and the ones that limit the protocols, which every run must
+  # have first.
+  private def recorded_arguments
+    recorded.map do |entry|
+      program, *argv = entry.fetch("argv")
+      assert_equal ["git", *PROTOCOLS], [program, *argv.first(PROTOCOLS.size)]
+      argv.drop(PROTOCOLS.size)
+    end
+  end
+
+  # A tree class of this system's kind that records, as each run of git
+  # starts, the command, folder, and environment the port gives it, and
+  # then starts the real git. A fake git that logged them would start a
+  # Ruby before every git.
+  private def recording_tree
+    runs = recorded
+    Class.new(Adapters::ProcessHelpers::TREE) do
+      define_singleton_method(:popen3) do |command, root, environment|
+        runs << { "argv" => command, "env" => environment, "pwd" => root }
+        super(command, root, environment)
+      end
+    end
+  end
+
+  # A standard error that records what it is told beside the runs of git.
+  private def recording
+    runs = recorded
+    StringIO.new.tap { |err| err.define_singleton_method(:puts) { |line| runs << { "said" => line } } }
   end
 
   # A tree class that holds nothing: it pushes the pipes and waiter of each
