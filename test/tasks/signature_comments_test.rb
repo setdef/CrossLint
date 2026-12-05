@@ -3,6 +3,7 @@
 require "test_helper"
 require "open3"
 require "rbconfig"
+require_relative "../../tasks/signature_comments"
 
 class SignatureCommentsTaskTest < Minitest::Test
   COMMENTED = <<~RBS
@@ -54,23 +55,29 @@ class SignatureCommentsTaskTest < Minitest::Test
   end
 
   def test_reports_a_class_with_no_comment
-    assert_reports "sig/cross_lint/thing.rbs:3: CrossLint::Thing has no comment", COMMENTED.sub("  # The class.\n", "")
+    assert_missing "sig/cross_lint/thing.rbs:3: CrossLint::Thing", COMMENTED.sub("  # The class.\n", "")
   end
 
   def test_reports_a_method_with_no_comment
-    assert_reports "sig/cross_lint/thing.rbs:11: CrossLint::Thing#run has no comment", COMMENTED.sub("  # Runs.\n", "")
+    assert_missing "sig/cross_lint/thing.rbs:11: CrossLint::Thing#run", COMMENTED.sub("  # Runs.\n", "")
   end
 
   def test_reports_an_attribute_with_no_comment
-    assert_reports "sig/cross_lint/thing.rbs:8: CrossLint::Thing#name has no comment", COMMENTED.sub("  # The name.\n", "")
+    assert_missing "sig/cross_lint/thing.rbs:8: CrossLint::Thing#name", COMMENTED.sub("  # The name.\n", "")
   end
 
   def test_reports_a_constant_with_no_comment
-    assert_reports "sig/cross_lint/thing.rbs:5: CrossLint::Thing::LIMIT has no comment", COMMENTED.sub("  # The limit.\n", "")
+    assert_missing "sig/cross_lint/thing.rbs:5: CrossLint::Thing::LIMIT", COMMENTED.sub("  # The limit.\n", "")
   end
 
   def test_reports_an_interface_with_no_comment
-    assert_reports "sig/cross_lint/thing.rbs:19: CrossLint::_Port has no comment", COMMENTED.sub("  # The interface.\n", "")
+    assert_missing "sig/cross_lint/thing.rbs:19: CrossLint::_Port", COMMENTED.sub("  # The interface.\n", "")
+  end
+
+  # Which declaration the task finds without a comment, asked in this
+  # process: the tests that run the task show how it reports one.
+  private def assert_missing(found, source)
+    assert_equal [found], SignatureComments.missing([["sig/cross_lint/thing.rbs", source]]).map { "#{it.file}:#{it.line}: #{it.name}" }
   end
 
   private def assert_reports(line, source)
