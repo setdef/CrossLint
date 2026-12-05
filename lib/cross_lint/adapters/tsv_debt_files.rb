@@ -12,9 +12,6 @@ module CrossLint
 
       DETAIL = "Detail"
 
-      # Each of these makes d3-dsv quote a field when it writes one.
-      QUOTED = /["\t\n\r]/
-
       def read(root, path)
         full = File.join(root, path)
         return empty(path) unless File.file?(full)
@@ -61,14 +58,14 @@ module CrossLint
         header = debt.header
         detail = debt.entries.any?(&:detail) || header.to_s.include?(DETAIL)
         ending = (header && ending(header)) || "\n"
-        header = (detail ? COLUMNS + [DETAIL] : COLUMNS).join("\t") if header.nil? || (detail && !header.include?(DETAIL))
+        header = Record.written(detail ? COLUMNS + [DETAIL] : COLUMNS) if header.nil? || (detail && !header.include?(DETAIL))
         rows = debt.entries.map do |entry|
           source = entry.source
           next ended(source, ending) if source
 
           fields = [entry.rule, entry.artifact, entry.comment] #: Array[String]
           fields << entry.detail.to_s if detail
-          fields.map { |field| field.match?(QUOTED) ? %("#{field.gsub('"', '""')}") : field }.join("\t") + ending
+          Record.written(fields) + ending
         end
         ended(header, ending) + rows.join
       end

@@ -1,8 +1,17 @@
 module CrossLint
   module Adapters
     class TSVDebtFiles
-      # One record of a debt file, as d3-dsv reads it.
+      # One record of a debt file, as d3-dsv reads and writes it.
       class Record < Data
+        # What a field holds when d3-dsv quotes it.
+        NEEDS_QUOTES: Regexp
+
+        # The record of `fields` as d3-dsv writes it, without a line
+        # ending: each field that holds a tab, a newline, a carriage
+        # return, or `"` in quotes, with each `"` in it doubled, and a tab
+        # between fields.
+        def self.written: (Array[String] fields) -> String
+
         # Its fields, with each quoted one as it reads unquoted.
         attr_reader fields: Array[String]
 

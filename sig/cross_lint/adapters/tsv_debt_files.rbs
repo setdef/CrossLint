@@ -17,9 +17,6 @@ module CrossLint
       # The optional fourth column.
       DETAIL: String
 
-      # What a field holds when d3-dsv quotes it.
-      QUOTED: Regexp
-
       private
 
       # A debt file at `path` with no entries and no header.
