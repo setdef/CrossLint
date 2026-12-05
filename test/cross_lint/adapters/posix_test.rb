@@ -11,15 +11,23 @@ class PosixTest < Minitest::Test
   Posix = CrossLint::Adapters::Posix
 
   # The methods of Ruby's Process that the calls use, as macOS and Linux
-  # answer them: the group of each process, by pid, and each signal sent
-  # with the pid it was sent to.
+  # answer them: the group of each process, by pid, each signal sent with
+  # the pid it was sent to, and what each spawn was asked for. It starts
+  # a process in the group of the caller, since Windows has no other.
   class MemoryProcess
-    attr_reader :signals
+    attr_reader :signals, :spawned
 
     # `groups` has the group of each process, by pid.
     def initialize(groups = {})
       @groups = groups
       @signals = []
+      @spawned = []
+    end
+
+    # The environment comes first in `command`, as Ruby's Process takes it.
+    def spawn(*command, pgroup:, **redirects)
+      @spawned << [command, { pgroup:, **redirects }]
+      Process.spawn(*command, **redirects)
     end
 
     def getpgid(pid) = @groups.fetch(pid) { raise Errno::ESRCH }
@@ -58,6 +66,20 @@ class PosixTest < Minitest::Test
     assert_equal 0, wait.value.exitstatus
   ensure
     [input, output, error].each { |pipe| pipe&.close }
+  end
+
+  def test_spawns_a_process_in_a_group_of_its_own_that_writes_its_output_and_errors_in_order_to_a_file
+    process = MemoryProcess.new
+    log = File.join(Dir.mktmpdir("crosslint"), "log")
+    environment = { "KEPT" => "yes" }
+    command = [RbConfig.ruby, "--disable=rubyopt", "-e", "$stdout.binmode; $stderr.binmode; print ENV.fetch('KEPT'), $stdin.read.size; $stdout.flush; warn ' err'"]
+    pid = Posix.new(process:).spawn(command, environment, log)
+    Process.wait(pid)
+
+    assert_equal [[[environment, *command], { pgroup: true, in: File::NULL, out: [log, "w"], err: %i[child out] }]], process.spawned
+    assert_equal "yes0 err\n", File.binread(log)
+  ensure
+    FileUtils.rm_rf(File.dirname(log)) if log
   end
 
   def test_asks_for_the_group_of_a_process

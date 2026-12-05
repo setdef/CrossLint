@@ -40,6 +40,35 @@ class ProcessTreeTest < Minitest::Test
     refute_nil wait.join(5)
   end
 
+  def test_holds_and_ends_a_process_that_spawn_started
+    pid = TREE.spawn(["sh", sleeper], {}, File.join(@base, "log"))
+    TREE.new(pid).kill
+
+    refute_nil Timeout.timeout(5) { Process.wait2(pid) }
+  end
+
+  def test_holds_a_process_and_ends_it_with_the_tree
+    _, _, _, wait = TREE.popen3(["sh", sleeper], @base, {})
+    TREE.hold(wait).kill
+
+    refute_nil wait.join(5)
+  end
+
+  def test_ends_and_waits_for_a_process_it_cant_hold_and_says_why
+    _, _, _, wait = TREE.popen3(["sh", sleeper], @base, {})
+    error = assert_raises(CrossLint::Core::PluginError) { unholding.hold(wait) }
+
+    assert_equal ["couldn't be put in a tree", false], [error.message, wait.alive?]
+  end
+
+  def test_says_why_it_cant_hold_a_process_that_has_exited_already
+    _, _, _, wait = TREE.popen3(["sh", "-c", "exit 0"], @base, {})
+    wait.join
+    error = assert_raises(CrossLint::Core::PluginError) { unholding.hold(wait) }
+
+    assert_equal "couldn't be put in a tree", error.message
+  end
+
   # Windows rounds a process's creation time down to its clock's tick, so
   # a child that popen3 started is held however soon it is asked about.
   def test_holds_a_process_popen3_started_a_moment_before
@@ -78,4 +107,11 @@ class ProcessTreeTest < Minitest::Test
   end
 
   private def sleeper = write(@base, "sleeps.sh", "sleep 30\n")
+
+  # This system's tree, which can hold no process.
+  private def unholding
+    Class.new(TREE) do
+      define_method(:initialize) { |_pid| raise CrossLint::Core::PluginError, "couldn't be put in a tree" }
+    end
+  end
 end

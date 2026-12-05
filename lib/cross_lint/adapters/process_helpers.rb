@@ -141,16 +141,9 @@ module CrossLint
         end
 
         private def contain(stderr)
-          @tree_class.new(@wait.pid)
+          @tree_class.hold(@wait)
         rescue Core::PluginError => error
-          # CrossLint couldn't end what the helper starts, so the helper is
-          # ended and is a fault.
-          begin
-            Process.kill("KILL", @wait.pid)
-          rescue Errno::ESRCH
-            # It has exited already.
-          end
-          @wait.join
+          # The tree has ended the helper, which is a fault.
           [@stdin, @stdout, stderr].each(&:close)
           raise Core::PluginError, "called helper #{@name}, which #{error}, so CrossLint ended it"
         end

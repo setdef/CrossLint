@@ -1,0 +1,21 @@
+module CrossLint
+  module Adapters
+    # What ProcessGroup and JobObject, the process trees, share: holding
+    # a process they started, or ending it when they can't, since
+    # CrossLint couldn't end what that process starts.
+    module ProcessTree : _Holding
+      # The tree that holds the process `wait` waits for, which popen3 or
+      # spawn started. When the tree can't hold it, ends the process,
+      # waits for it to end, and raises the Core::PluginError that says
+      # why.
+      def hold: (Process::Waiter wait) -> ProcessHelpers::_TreeProcesses
+
+      # A tree's class, which makes the tree of a process.
+      interface _Holding
+        # The tree of the process `pid`. Raises Core::PluginError when it
+        # can't hold it.
+        def new: (Integer pid) -> ProcessHelpers::_TreeProcesses
+      end
+    end
+  end
+end

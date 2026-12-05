@@ -65,15 +65,10 @@ module CrossLint
       end
 
       private def contain(wait)
-        @tree_class.new(wait.pid)
+        @tree_class.hold(wait)
       rescue Core::PluginError => error
-        # CrossLint couldn't end what git starts, so git is ended now.
-        begin
-          Process.kill("KILL", wait.pid)
-        rescue Errno::ESRCH
-          # It has exited already.
-        end
-        wait.join
+        # The tree has ended git, since CrossLint couldn't end what git
+        # starts.
         raise Core::FetchError, "git #{error}, so CrossLint ended it"
       end
     end

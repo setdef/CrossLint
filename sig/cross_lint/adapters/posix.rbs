@@ -21,6 +21,14 @@ module CrossLint
         # Sends `signal` to the process `pid`, or, when `pid` is negative,
         # to every process in the group -`pid`.
         def kill: (String signal, Integer pid) -> Integer
+
+        # Starts `command`, a program and its arguments after the changes
+        # to its environment, as the leader of a process group of its own
+        # when `pgroup` is true, with its standard input, output, and error
+        # redirected as `in`, `out`, and `err` say, and returns its pid.
+        # Ruby's signature for it has no [:child, :out], so this one takes
+        # the command untyped.
+        def spawn: (*untyped command, pgroup: true, in: String, out: [String, String], err: [:child, :out]) -> Integer
       end
 
       # The method of Ruby's Open3 that starts a process group's first

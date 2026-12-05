@@ -5,16 +5,25 @@ module CrossLint
     # for each group through `posix`, so that its logic runs on every
     # system against groups kept in memory.
     class ProcessGroup
+      extend ProcessTree
+
       # Starts the program and arguments `command` in `root`, with `environment`'s
       # changes to its environment, in a process
       # group of its own, with pipes to its standard input, output, and
       # error, through `posix`.
       def self.popen3: (Array[String] command, String root, Hash[String, String?] environment, ?posix: _Posix) -> [IO, IO, IO, Process::Waiter]
 
+      # Starts the program and arguments `command` in the current folder,
+      # with `environment`'s changes to its environment, in a process group
+      # of its own, with nothing on its standard input and its standard
+      # output and error written, in the order it writes them, to the file
+      # `log`, through `posix`. Returns its pid.
+      def self.spawn: (Array[String] command, Hash[String, String?] environment, String log, ?posix: _Posix) -> Integer
+
       # Closes `input`, the pipe to a helper's standard input.
       def self.close_input: (IO input) -> void
 
-      # The group of the process `pid` started with popen3. Raises
+      # The group of the process `pid` started with popen3 or spawn. Raises
       # Core::PluginError when the process isn't in a group of its own,
       # and does nothing when it has exited.
       def initialize: (Integer pid, ?posix: _Posix) -> void
@@ -30,6 +39,13 @@ module CrossLint
         # environment, as the leader of a process group of its own, with
         # pipes to its standard input, output, and error.
         def popen3: (Array[String] command, String root, Hash[String, String?] environment) -> [IO, IO, IO, Process::Waiter]
+
+        # Starts `command` in the current folder, with `environment`'s
+        # changes to its environment, as the leader of a process group of
+        # its own, with nothing on its standard input and its standard
+        # output and error written, in the order it writes them, to the file
+        # `log`. Returns its pid.
+        def spawn: (Array[String] command, Hash[String, String?] environment, String log) -> Integer
 
         # The group of the process `pid`. Raises Errno::ESRCH when no process
         # has that pid.

@@ -2,11 +2,16 @@
 
 require_relative "../core"
 require_relative "posix"
+require_relative "process_tree"
 
 module CrossLint
   module Adapters
     class ProcessGroup
+      extend ProcessTree
+
       def self.popen3(command, root, environment, posix: Posix.new) = posix.popen3(command, root, environment)
+
+      def self.spawn(command, environment, log, posix: Posix.new) = posix.spawn(command, environment, log)
 
       def self.close_input(input) = input.close
 

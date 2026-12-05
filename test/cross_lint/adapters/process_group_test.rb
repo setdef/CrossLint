@@ -30,6 +30,11 @@ class ProcessGroupTest < Minitest::Test
       Open3.popen3(*command, chdir: root)
     end
 
+    def spawn(command, environment, log)
+      @started << [command, environment, log]
+      Process.spawn(*command, out: [log, "w"])
+    end
+
     def group_of(pid) = @groups.fetch(pid) { raise Errno::ESRCH }
 
     def kill_group(pid)
@@ -49,6 +54,18 @@ class ProcessGroupTest < Minitest::Test
     assert_equal 0, wait.value.exitstatus
   ensure
     [input, output, error].each { |pipe| pipe&.close }
+  end
+
+  def test_spawns_a_process_through_the_system
+    posix = MemoryPosix.new
+    log = File.join(Dir.mktmpdir("crosslint"), "log")
+    environment = { "KEPT" => "yes" }
+    command = [RbConfig.ruby, "--disable=rubyopt", "-e", "0"]
+    Process.wait(ProcessGroup.spawn(command, environment, log, posix:))
+
+    assert_equal [[command, environment, log]], posix.started
+  ensure
+    FileUtils.rm_rf(File.dirname(log)) if log
   end
 
   def test_closes_the_input_of_a_helper

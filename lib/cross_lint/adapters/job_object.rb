@@ -4,10 +4,13 @@ require "open3"
 
 require_relative "../core"
 require_relative "shared_library"
+require_relative "process_tree"
 
 module CrossLint
   module Adapters
     class JobObject
+      extend ProcessTree
+
       # JOBOBJECT_EXTENDED_LIMIT_INFORMATION's size on x64, and where its
       # LimitFlags are.
       LIMITS_SIZE = 144
@@ -37,7 +40,7 @@ module CrossLint
       # FILETIME counts 100-nanosecond ticks.
       TICKS = 10_000_000
 
-      # When popen3 started each child that no job holds yet, by pid. A
+      # When popen3 or spawn started each child that no job holds yet, by pid. A
       # pid is free once its process has exited and been reaped, and
       # another process can take it before the job holds it.
       SPAWNED = {}
@@ -71,6 +74,13 @@ module CrossLint
           # fall after the child's.
           SPAWNED[wait.pid] = Time.now
         end
+      end
+
+      def self.spawn(command, environment, log)
+        # RBS's signature for spawn has no [:child, :out].
+        redirects = { in: File::NULL, out: [log, "w"], err: %i[child out] } #: untyped
+        # After the spawn, as for popen3.
+        Kernel.spawn(environment, *command, **redirects).tap { |pid| SPAWNED[pid] = Time.now }
       end
 
       def self.close_input(input)

@@ -60,10 +60,22 @@ module CrossLint
         # standard input, output, and error.
         def popen3: (Array[String] command, String root, Hash[String, String?] environment) -> [IO, IO, IO, Process::Waiter]
 
+        # Starts the program and arguments `command` in the current folder,
+        # with `environment`'s changes to its environment, with nothing on
+        # its standard input and its standard output and error written, in
+        # the order it writes them, to the file `log`. Returns its pid.
+        def spawn: (Array[String] command, Hash[String, String?] environment, String log) -> Integer
+
         # Closes the pipe `input` to a helper's standard input.
         def close_input: (IO input) -> void
 
-        # The tree of the process `pid`, which popen3 started. Raises
+        # The tree that holds the process `wait` waits for, which popen3 or
+        # spawn started. When the tree can't hold it, ends the process,
+        # waits for it to end, and raises the Core::PluginError that says
+        # why.
+        def hold: (Process::Waiter wait) -> _TreeProcesses
+
+        # The tree of the process `pid`, which popen3 or spawn started. Raises
         # Core::PluginError when it can't hold it.
         def new: (Integer pid) -> _TreeProcesses
       end

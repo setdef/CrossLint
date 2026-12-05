@@ -234,6 +234,22 @@ class JobObjectTest < Minitest::Test
     wait&.join
   end
 
+  def test_spawns_a_child_that_writes_its_output_and_errors_in_order_to_a_file_and_holds_it_as_one_started_then
+    started = Time.now
+    log = File.join(Dir.mktmpdir("crosslint"), "log")
+    script = "$stdout.binmode; $stderr.binmode; print ENV.fetch('KEPT'), $stdin.read.size; $stdout.flush; warn ' err'"
+    pid = JobObject.spawn([RbConfig.ruby, "--disable=rubyopt", "-e", script], { "KEPT" => "yes" }, log)
+    spawned = JobObject::SPAWNED.fetch(pid)
+    kernel32 = MemoryKernel32.new({ pid => [spawned, false] })
+    JobObject.new(pid, kernel32:)
+    Process.wait(pid)
+
+    assert_equal ["yes0 err\n", [pid], false], [File.binread(log), kernel32.held, JobObject::SPAWNED.key?(pid)]
+    assert_operator spawned, :>=, started
+  ensure
+    FileUtils.rm_rf(File.dirname(log)) if log
+  end
+
   # Closing a pipe writes what it holds, and a child that has exited makes
   # that write fail.
   def test_closes_the_input_of_a_child_that_has_exited
