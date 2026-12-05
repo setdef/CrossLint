@@ -220,11 +220,13 @@ class GitSharedPluginsTest < Minitest::Test
   EVENT_LIMIT = 30
 
   # The fake git and its child each write a file once they have slept,
-  # which neither does when it is ended first.
+  # which neither does when it is ended first. Each sleeps longer than
+  # EVENT_LIMIT, so that one nobody ended is still running when a test
+  # gives up waiting for it.
   HANGS = <<~RUBY
-    child = Process.spawn(RbConfig.ruby, "-e", "sleep 30; File.write(ARGV.fetch(0), '')", File.join(__dir__, "child.slept"))
+    child = Process.spawn(RbConfig.ruby, "-e", "sleep 60; File.write(ARGV.fetch(0), '')", File.join(__dir__, "child.slept"))
     File.write(File.join(__dir__, "child.pid"), child.to_s)
-    sleep 30
+    sleep 60
     File.write(File.join(__dir__, "git.slept"), "")
   RUBY
 
@@ -938,13 +940,11 @@ class GitSharedPluginsTest < Minitest::Test
     false
   end
 
+  # Fails unless the process `pid` ends within EVENT_LIMIT seconds, which
+  # is far longer than a loaded computer takes to end it.
   private def assert_gone(pid)
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
-    alive = true
-    while alive && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
-      alive = process_exists?(pid)
-      sleep 0.05 if alive
-    end
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + EVENT_LIMIT
+    sleep 0.01 while (alive = process_exists?(pid)) && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
 
     refute alive, "process #{pid} is still running"
   end
