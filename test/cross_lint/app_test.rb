@@ -14,6 +14,9 @@ class AppTest < Minitest::Test
   MANIFEST = %(artifact "a" {\n  primary "{path}.md"\n  piece "c" "{path}.txt"\n}\n) +
     %(policy "p" {\n  applies-to "a"\n  rule "piece-exists" piece="c"\n}\n)
 
+  # The URL of the shared plugin the in-memory port holds.
+  SHARED = "https://example.test/OWNER/shared-docs"
+
   def setup
     @base = Dir.mktmpdir("crosslint")
   end
@@ -300,10 +303,9 @@ class AppTest < Minitest::Test
   end
 
   def test_stops_at_a_shared_plugin_whose_ref_is_a_branch_naming_the_plugin_and_its_url
-    url = shared_repository
+    url = SHARED
     write(@base, ".config/crosslint/config.kdl", %(plugin #{url.dump} ref="main"\n))
-    app = App.new(err: StringIO.new, shared_plugins: CrossLint::Adapters::GitSharedPlugins.new(err: StringIO.new, cache: File.join(@base, "cache"),
-      schemes: ["file://"]))
+    app = App.new(err: StringIO.new, shared_plugins: shared_plugins(StringIO.new, "v1.0.0" => MANIFEST))
     mistake = assert_raises(Mistake) { app.check(@base) }
 
     assert_equal [
@@ -314,11 +316,11 @@ class AppTest < Minitest::Test
   end
 
   def test_moves_a_shared_plugin_to_its_newest_tag_in_the_configuration_file_and_nothing_else
-    url = shared_repository(tags: %w[v1.0.0 v1.2.0 v1.10.0-rc.1])
+    url = SHARED
     text = "// The checks of this project\r\nplugin #{url.dump} ref=\"v1.0.0\" // pinned\r\nwarnings \"all\"\r\n"
     path = write(@base, ".config/crosslint/config.kdl", text)
     err = StringIO.new
-    app = App.new(err:, shared_plugins: CrossLint::Adapters::GitSharedPlugins.new(err:, cache: File.join(@base, "cache"), schemes: ["file://"]))
+    app = App.new(err:, shared_plugins: shared_plugins(err, %w[v1.0.0 v1.2.0 v1.10.0-rc.1].to_h { [it, MANIFEST] }))
     dry = app.update(@base, dry_run: true)
 
     assert_equal [["#{url}: would move from v1.0.0 to v1.2.0"], text], [dry.lines, File.binread(path)]
@@ -334,23 +336,20 @@ class AppTest < Minitest::Test
   end
 
   def test_moves_a_shared_plugin_to_the_newest_tag_whose_manifest_this_crosslint_reads
-    url = shared_repository(tags: %w[v1.0.0 v1.1.0])
-    origin = File.join(@base, "origin", "shared-docs")
-    write(origin, "plugin.kdl", %(crosslint min="99"\n#{MANIFEST}))
-    [%w[commit -q -a -m two], %w[tag v1.2.0]].each { |arguments| assert Open3.capture3("git", *arguments, chdir: origin).last.success? }
+    url = SHARED
     write(@base, ".config/crosslint/config.kdl", %(plugin #{url.dump} ref="v1.0.0"\n))
     app = App.new(err: StringIO.new, spec: spec_of(version: "1.4.0"),
-      shared_plugins: CrossLint::Adapters::GitSharedPlugins.new(err: StringIO.new, cache: File.join(@base, "cache"), schemes: ["file://"]))
+      shared_plugins: shared_plugins(StringIO.new, "v1.0.0" => MANIFEST, "v1.1.0" => MANIFEST, "v1.2.0" => %(crosslint min="99"\n#{MANIFEST})))
 
     assert_equal ["#{url}: moved from v1.0.0 to v1.1.0; skipped v1.2.0, which needs CrossLint 99 or later, as this is CrossLint 1.4.0"], app.update(@base).lines
   end
 
   def test_says_what_update_does_at_each_step_on_standard_error_only_with_debug
-    url = shared_repository(tags: %w[v1.0.0 v1.2.0])
+    url = SHARED
     text = %(plugin #{url.dump} ref="v1.0.0"\n)
     path = write(@base, ".config/crosslint/config.kdl", text)
     err = StringIO.new
-    shared_plugins = CrossLint::Adapters::GitSharedPlugins.new(err:, cache: File.join(@base, "cache"), schemes: ["file://"])
+    shared_plugins = shared_plugins(err, "v1.0.0" => MANIFEST, "v1.2.0" => MANIFEST)
     App.new(err:, shared_plugins:).update(@base, dry_run: true)
     err.truncate(0)
     err.rewind
@@ -503,6 +502,18 @@ class AppTest < Minitest::Test
     source = File.read(File.join(ROOT, "test", "fixtures", "tool.usage.kdl"))
     source = source.sub('version "1.2.3"', %(version "#{version}")) if version
     CrossLint::UsageSpec.new(source + commands.map { |name| %(cmd "#{name}" help="Does it"\n) }.join)
+  end
+
+  # The in-memory shared-plugins port, writing to `err`, with a repository
+  # at SHARED that has the branch main and a tag for each key of
+  # `manifests`, whose folder in the test's base holds the plugin
+  # shared-docs with that manifest. A test of what the app does with a
+  # shared plugin fetches it this way, since the fetch with Git is
+  # GitSharedPluginsTest's, and Git starts slowly on Windows.
+  private def shared_plugins(err, manifests)
+    tags = manifests.to_h { |tag, manifest| [tag, File.dirname(write(File.join(@base, "tags", tag, "shared-docs"), "plugin.kdl", manifest))] }
+    repository = CrossLint::Adapters::MemorySharedPlugins::Repository.new(tags:, branches: ["main"], commits: {})
+    CrossLint::Adapters::MemorySharedPlugins.new({ SHARED => repository }, err:)
   end
 
   # A repository of a plugin called shared-docs, with these tags, on the
