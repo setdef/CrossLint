@@ -63,7 +63,7 @@ module CrossLint
 
     private def run_command_line
       spec = @spec || UsageSpec.shipped
-      line = CommandLine.new(spec, @argv, plugin_flags: -> (words, project) { declared_flags(spec, words, project) })
+      line = CommandLine.read(spec, @argv, plugin_flags: -> (words, project) { declared_flags(spec, words, project) })
       return version(spec) if line.action == :version
 
       run_line(line)

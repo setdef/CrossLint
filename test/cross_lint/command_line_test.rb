@@ -89,7 +89,7 @@ class CommandLineTest < Minitest::Test
     spec = CrossLint::UsageSpec.new(%(name "T"\nbin "t"\nversion "1"\nabout "a"\nflag "-V --version" global=#true help="Say which t this is"\n))
 
     assert_equal %i[version version], [read("--version", spec:).action, read("-V", spec:).action]
-    assert_equal %w[version help], CrossLint::CommandLine.new(spec, []).known_flags.map(&:long)
+    assert_equal %w[version help], known_flags(spec, []).map(&:long)
     assert_equal ["Say which t this is", "Print help"], CrossLint::CommandLine.global_flags(spec).map(&:help)
   end
 
@@ -152,7 +152,7 @@ class CommandLineTest < Minitest::Test
   def test_knows_only_the_top_level_flags_after_the_words_of_a_plugin
     assert_error "tool debt update has no flag --dry-run; tool debt update --help lists them", "debt", "update", "--dry-run"
     assert_error "tool debt has no flag -x; tool debt --help lists them", "debt", "-x"
-    assert_equal %w[verbose color help version], read("debt", "update").known_flags.map(&:long)
+    assert_equal %w[verbose color help version], known_flags(fixture_spec, ["debt", "update"]).map(&:long)
   end
 
   def test_asks_for_the_help_of_a_plugin_command_and_keeps_its_words
@@ -178,9 +178,9 @@ class CommandLineTest < Minitest::Test
   end
 
   def test_lists_the_flags_it_knows_where_it_is
-    assert_equal %w[verbose color help version], CrossLint::CommandLine.new(fixture_spec, []).known_flags.map(&:long)
+    assert_equal %w[verbose color help version], known_flags(fixture_spec, []).map(&:long)
     assert_equal %w[dry-run out mode verbose help version],
-      CrossLint::CommandLine.new(fixture_spec, ["run"]).known_flags.map(&:long)
+      known_flags(fixture_spec, ["run"]).map(&:long)
   end
 
   def test_reads_the_flags_a_plugins_command_declares_once_it_has_the_plugins_name_and_the_commands
@@ -190,12 +190,12 @@ class CommandLineTest < Minitest::Test
       CrossLint::Core::CommandFlag.new(short: "d", long: "dry", value: nil, help: "H", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 2)),
 ]
     plugin_flags = -> (words, project) { (asked << [words, project]) && declared }
-    line = -> (*words) { CrossLint::CommandLine.new(fixture_spec, words, plugin_flags:) }
+    line = -> (*words) { CrossLint::CommandLine.read(fixture_spec, words, plugin_flags:) }
 
     assert_equal({ "verbose" => true, "since" => "x", "dry" => true, "color" => "auto" }, line.call("debt", "update", "-v", "--since", "x", "-d").flags)
     assert_equal({ "since" => "y", "color" => "auto" }, line.call("debt", "update", "-sy").flags)
     assert_equal [%w[debt update], nil], asked.first
-    assert_equal %w[verbose color since dry help version], line.call("debt", "update").known_flags.map(&:long)
+    assert_equal %w[verbose color since dry help version], known_flags(fixture_spec, ["debt", "update"], plugin_flags:).map(&:long)
     asked.clear
     line.call("debt", "update", "extra", "--since", "x")
 
@@ -208,7 +208,7 @@ class CommandLineTest < Minitest::Test
     plugin_flags = -> (words, project) { (asked << [words, project]) && declared }
     ["--zed", "-z"].each do |flag|
       [[flag], ["debt", flag], ["help", "debt", "update", flag], ["run", flag]].each do |words|
-        assert_raises(CrossLint::CommandLine::Error, words.inspect) { CrossLint::CommandLine.new(fixture_spec, words, plugin_flags:) }
+        assert_raises(CrossLint::CommandLine::Error, words.inspect) { CrossLint::CommandLine.read(fixture_spec, words, plugin_flags:) }
       end
     end
 
@@ -219,16 +219,16 @@ class CommandLineTest < Minitest::Test
     asked = []
     plugin_flags = -> (words, project) { (asked << [words, project]) && [] }
     [["--quiet", "--no-color", "-C", "x", "--dry"], ["-qC", "y", "--dry", "--", "--zzz"], ["--dry", "--project=z"]].each do |after|
-      assert_raises(CrossLint::CommandLine::Error) { CrossLint::CommandLine.new(shipped_spec, ["debt", "update", *after], plugin_flags:) }
+      assert_raises(CrossLint::CommandLine::Error) { CrossLint::CommandLine.read(shipped_spec, ["debt", "update", *after], plugin_flags:) }
     end
 
     assert_equal [[%w[debt update], "x"], [%w[debt update], "y"], [%w[debt update], "z"]], asked.uniq
-    assert_equal [], CrossLint::CommandLine.new(shipped_spec, ["debt", "update", "--quiet"], plugin_flags: -> (*) { raise "asked" }).flags.keys - ["quiet"]
+    assert_equal [], CrossLint::CommandLine.read(shipped_spec, ["debt", "update", "--quiet"], plugin_flags: -> (*) { raise "asked" }).flags.keys - ["quiet"]
   end
 
   def test_stops_at_a_flag_the_plugins_command_doesnt_declare_naming_the_nearest_spelling
     declared = [CrossLint::Core::CommandFlag.new(short: "d", long: "dry-run", value: nil, help: "H", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 2))]
-    line = -> (*words) { CrossLint::CommandLine.new(fixture_spec, words, plugin_flags: -> (_words, _project) { declared }) }
+    line = -> (*words) { CrossLint::CommandLine.read(fixture_spec, words, plugin_flags: -> (_words, _project) { declared }) }
 
     error = assert_raises(CrossLint::CommandLine::Error) { line.call("debt", "update", "--dry-ran") }
 
@@ -248,7 +248,7 @@ class CommandLineTest < Minitest::Test
   def test_leaves_the_words_it_is_given_as_they_were
     words = ["run", "-o", "x"].freeze
 
-    assert_equal({ "out" => "x" }, CrossLint::CommandLine.new(fixture_spec, words).flags)
+    assert_equal({ "out" => "x" }, CrossLint::CommandLine.read(fixture_spec, words).flags)
   end
 
   def test_the_help_and_version_flags
@@ -256,7 +256,14 @@ class CommandLineTest < Minitest::Test
     assert_equal ["V", "version", nil, "Print version", true], flag_fields(CrossLint::CommandLine::VERSION)
   end
 
-  private def read(*words, spec: fixture_spec) = CrossLint::CommandLine.new(spec, words)
+  private def read(*words, spec: fixture_spec) = CrossLint::CommandLine.read(spec, words)
+
+  # The flags known where the reading of `words` ends.
+  private def known_flags(spec, words, plugin_flags: nil)
+    reading = CrossLint::CommandLine::Reading.new(spec, words, plugin_flags:)
+    reading.line
+    reading.known_flags
+  end
 
   private def action_and_command(*words)
     line = read(*words)
