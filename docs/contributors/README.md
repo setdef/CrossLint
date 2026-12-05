@@ -23,7 +23,7 @@ $ bin/setup
 ```
 
 - **Tools.** The script installs the tools `mise.toml` pins: Ruby, Node, `usage`, Python with `uv` and the REUSE tool, and Alibi. Tools listed only in your mise configuration stay uninstalled. To install fewer, set `MISE_ENABLE_TOOLS` to a comma-separated list of tools, such as `ruby,node`.
-- **Gems and packages.** The script runs `tasks/release_gems.rb`, which downloads the gems that rubygems.org doesn't have, such as ferro-kdl, from their GitHub releases into `vendor/cache`, and checks each against its SHA-256 in `Gemfile.lock`. It then runs `bundle install --no-cache`, which installs them from there, then `bundle exec rake fixtures`, which runs `npm ci` for each built-in plugin and each of its test fixtures, so that the tests find the packages they lock.
+- **Gems and packages.** The script runs `tasks/release_gems.rb`, which downloads the gems that rubygems.org doesn't have, such as ferro-kdl, from their GitHub releases into `vendor/cache`, and checks each against its SHA-256 in `Gemfile.lock`. It downloads the file for your platform only, the one Bundler installs. It then runs `bundle install --no-cache`, which installs them from there, then `bundle exec rake fixtures`, which runs `npm ci` for each built-in plugin and each of its test fixtures, so that the tests find the packages they lock.
 - **Where the gems go.** Bundler puts the gems in `~/.cache/crosslint/bundle`, outside the repository, because RuboCop and `reuse lint` read gems in any folder inside it. To use another folder, set `BUNDLE_PATH` before you run the script. `bundle exec` reads `BUNDLE_PATH` from the environment too, so set it again for every `bundle exec`:
 
   ```console

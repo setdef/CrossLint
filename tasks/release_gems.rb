@@ -4,10 +4,12 @@
 # vendor/cache, where Bundler finds them. ferro-kdl is one: its releases
 # on GitHub carry a precompiled gem for each platform, and rubygems.org has
 # none. Gemfile.lock's CHECKSUMS lists each platform's file with the
-# SHA-256 the release's SHA256SUMS gives, and the script fetches each file
-# that vendor/cache lacks, or holds with another SHA-256, and refuses one
-# whose SHA-256 differs from the lock's. Bundler checks each file against
-# the lock again as it installs it.
+# SHA-256 the release's SHA256SUMS gives. Bundler installs one file of each
+# gem, the one that matches Gem::Platform.local best, so the script picks
+# that file the way Bundler does and fetches it when vendor/cache lacks it,
+# or holds it with another SHA-256. It refuses a file whose SHA-256 differs
+# from the lock's. Bundler checks the file against the lock again as it
+# installs it.
 #
 #   ruby tasks/release_gems.rb
 #
@@ -95,8 +97,19 @@ class ReleaseGems
     end
   end
 
-  def initialize(root:, err: $stderr, fetch: Download.new(err:))
+  # A line of the lock's CHECKSUMS for a gem that a release holds: the
+  # file's name, its version and platform, and its SHA-256.
+  Listed = Struct.new(:name, :release, :sha) do
+    def platform = Gem::Platform.new(release.partition("-").last)
+
+    def file = "#{name}-#{release}.gem"
+  end
+
+  # `platform` is the one Bundler installs for: Gem::Platform.local, which
+  # Bundler.local_platform gives.
+  def initialize(root:, platform: Gem::Platform.local, err: $stderr, fetch: Download.new(err:))
     @root = root
+    @platform = platform
     @fetch = fetch
     @err = err
   end
@@ -111,16 +124,24 @@ class ReleaseGems
     1
   end
 
-  # The file name, URL, and SHA-256 of each release gem the lock lists.
+  # The file name, URL, and SHA-256 of each release gem the lock lists, for
+  # the one platform Bundler installs it for.
   private def wanted
     checksums = File.read(File.join(@root, "Gemfile.lock"))[/^CHECKSUMS\n(.*?)(?:\n\n|\z)/m, 1].to_s
-    checksums.scan(CHECKSUM).filter_map do |name, release, sha|
-      url = RELEASES[name] or next
-      file = "#{name}-#{release}.gem"
-      raise Failed, "Gemfile.lock has no SHA-256 for #{file}; write the one the release's SHA256SUMS lists" unless sha
+    listed = checksums.scan(CHECKSUM).map { |line| Listed.new(*line) }.select { |one| RELEASES.key?(one.name) }
+    listed.group_by(&:name).filter_map do |name, files|
+      one = best(files) or next
+      raise Failed, "Gemfile.lock has no SHA-256 for #{one.file}; write the one the release's SHA256SUMS lists" unless one.sha
 
-      [file, format(url, version: release[/\A[^-]+/], file:), sha]
+      [one.file, format(RELEASES.fetch(name), version: one.release[/\A[^-]+/], file: one.file), one.sha]
     end
+  end
+
+  # The file Bundler installs: of those that install on this platform (as
+  # Bundler's own check puts it), the one whose platform is closest to it.
+  private def best(files)
+    installable = files.select { |one| [Gem::Platform::RUBY, @platform].include?(one.platform) || one.platform === @platform }
+    Gem::Platform.sort_best_platform_match(installable, @platform).first
   end
 
   private def place(file, url, sha)

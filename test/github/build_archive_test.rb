@@ -61,12 +61,13 @@ class BuildArchiveTest < Minitest::Test
   end
 
   def test_stops_before_it_builds_when_a_gem_from_a_github_release_cant_be_put_in_vendor_cache
-    File.binwrite(File.join(@root, "Gemfile.lock"), "CHECKSUMS\n  ferro-kdl (0.2.0-x86_64-linux-gnu)\n")
+    # The script fetches the file for the platform it runs on.
+    File.binwrite(File.join(@root, "Gemfile.lock"), "CHECKSUMS\n  ferro-kdl (0.2.0-#{Gem::Platform.local})\n")
 
     status, out, err = run_script
 
     assert_equal [1, ""], [status.exitstatus, out]
-    assert_includes err, "tasks/release_gems.rb: Gemfile.lock has no SHA-256 for ferro-kdl-0.2.0-x86_64-linux-gnu.gem"
+    assert_includes err, "tasks/release_gems.rb: Gemfile.lock has no SHA-256 for ferro-kdl-0.2.0-#{Gem::Platform.local}.gem"
     refute_path_exists File.join(@root, "build/dist")
   end
 

@@ -10,6 +10,7 @@ require_relative "../../tasks/release_gems"
 class ReleaseGemsTest < Minitest::Test
   MAC = "ferro-kdl-0.2.0-arm64-darwin.gem"
   LINUX = "ferro-kdl-0.2.0-x86_64-linux-gnu.gem"
+  WINDOWS = "ferro-kdl-0.2.0-x64-mingw-ucrt.gem"
   RELEASE = "https://github.com/setdef/Ferro/releases/download/ferro-kdl/v0.2.0/"
 
   # Answers each URL from a table, and records which it was asked for.
@@ -35,16 +36,58 @@ class ReleaseGemsTest < Minitest::Test
     FileUtils.remove_entry(@root)
   end
 
-  def test_fetches_each_file_of_a_release_gem_the_lock_lists_into_vendor_cache_and_says_so
-    lock({ MAC => "mac", LINUX => "linux" })
-    fetch = FakeFetch.new({ "#{RELEASE}#{MAC}" => "mac", "#{RELEASE}#{LINUX}" => "linux" })
+  def test_fetches_the_file_of_a_release_gem_the_lock_lists_for_this_platform_into_vendor_cache_and_says_so
+    lock({ MAC => "mac", LINUX => "linux", WINDOWS => "windows" })
+    fetch = FakeFetch.new({ "#{RELEASE}#{MAC}" => "mac" })
 
     status, err = release_gems(fetch)
 
     assert_equal 0, status
-    assert_equal ["mac", "linux"], [MAC, LINUX].map { |file| File.binread(File.join(@root, "vendor/cache", file)) }
-    assert_equal ["tasks/release_gems.rb: fetching #{RELEASE}#{MAC}", "tasks/release_gems.rb: fetching #{RELEASE}#{LINUX}"], err.lines(chomp: true)
+    assert_equal ["mac"], Dir.children(File.join(@root, "vendor/cache")).map { |file| File.binread(File.join(@root, "vendor/cache", file)) }
+    assert_equal ["tasks/release_gems.rb: fetching #{RELEASE}#{MAC}"], err.lines(chomp: true)
     assert_empty Dir.glob("vendor/cache/*.partial", base: @root)
+  end
+
+  def test_chooses_the_file_for_each_platform_the_way_bundler_does
+    {
+      "x86_64-linux" => LINUX,
+      "x64-mingw-ucrt" => WINDOWS,
+      "arm64-darwin-25" => MAC,
+    }.each do |local, file|
+      lock({ MAC => "mac", LINUX => "linux", WINDOWS => "windows" })
+      fetch = FakeFetch.new({ "#{RELEASE}#{file}" => file })
+
+      release_gems(fetch, platform: Gem::Platform.new(local))
+
+      assert_equal ["#{RELEASE}#{file}"], fetch.asked, local
+    end
+  end
+
+  def test_chooses_the_most_specific_file_of_those_that_install_on_this_platform
+    lock({ "ferro-kdl-0.2.0.gem" => "ruby", LINUX => "linux" })
+    fetch = FakeFetch.new({ "#{RELEASE}#{LINUX}" => "linux" })
+
+    release_gems(fetch, platform: Gem::Platform.new("x86_64-linux"))
+
+    assert_equal ["#{RELEASE}#{LINUX}"], fetch.asked
+  end
+
+  def test_chooses_the_file_for_any_platform_when_no_other_installs_here
+    lock({ "ferro-kdl-0.2.0.gem" => "ruby", LINUX => "linux" })
+    fetch = FakeFetch.new({ "#{RELEASE}ferro-kdl-0.2.0.gem" => "ruby" })
+
+    release_gems(fetch, platform: Gem::Platform.new("arm64-darwin-25"))
+
+    assert_equal ["#{RELEASE}ferro-kdl-0.2.0.gem"], fetch.asked
+  end
+
+  def test_fetches_nothing_when_no_file_the_lock_lists_installs_on_this_platform
+    lock({ MAC => "mac", LINUX => "linux" })
+    fetch = FakeFetch.new({})
+
+    status, err = release_gems(fetch, platform: Gem::Platform.new("x64-mingw-ucrt"))
+
+    assert_equal [0, "", []], [status, err, fetch.asked]
   end
 
   def test_fetches_nothing_for_a_file_vendor_cache_holds_with_the_locks_sha_256
@@ -208,9 +251,9 @@ class ReleaseGemsTest < Minitest::Test
     assert_match(/\Acouldn't fetch #{Regexp.escape(url)}: /, failed.message)
   end
 
-  private def release_gems(fetch)
+  private def release_gems(fetch, platform: Gem::Platform.new("arm64-darwin-25"))
     err = StringIO.new
-    status = ReleaseGems.new(root: @root, fetch:, err:).call
+    status = ReleaseGems.new(root: @root, platform:, fetch:, err:).call
     [status, err.string]
   end
 
