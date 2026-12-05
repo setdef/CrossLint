@@ -6,7 +6,8 @@ require_relative "../../tasks/setup"
 
 # tasks/setup.rb in a clone that these tests make, with a mise that
 # records how it was called and stands in for the tools, the gems, and the
-# gates. Git and every other program start for real.
+# gates. Git and every other program start for real; Git starts only in
+# the tests of the hook, since it is slow to start on Windows.
 class SetupTaskTest < Minitest::Test
   LISTING = <<~LISTING
     ruby        4.1.0-preview1  ~/clone/mise.toml  4.1.0-preview1
@@ -66,7 +67,6 @@ class SetupTaskTest < Minitest::Test
     @home = File.join(@base, "home")
     @hook = File.join(@clone, ".git/hooks/pre-commit")
     FileUtils.mkdir_p([@clone, @home])
-    git("init", "-q")
   end
 
   def teardown
@@ -167,6 +167,7 @@ class SetupTaskTest < Minitest::Test
   end
 
   def test_installs_a_hook_that_runs_the_gates
+    clone
     set_up
 
     assert_equal 0o755, File.stat(@hook).mode & 0o777 unless Gem.win_platform?
@@ -175,6 +176,7 @@ class SetupTaskTest < Minitest::Test
   end
 
   def test_leaves_a_pre_commit_hook_it_did_not_write_as_it_is_and_says_so
+    clone
     FileUtils.mkdir_p(File.dirname(@hook))
     File.binwrite(@hook, "#!/bin/sh\necho theirs\n")
 
@@ -186,6 +188,7 @@ class SetupTaskTest < Minitest::Test
   end
 
   def test_runs_again_with_nothing_to_change
+    clone
     set_up
     written = File.binread(@hook)
 
@@ -197,6 +200,7 @@ class SetupTaskTest < Minitest::Test
   end
 
   def test_writes_a_hook_of_its_own_again_when_it_differs
+    clone
     set_up
     written = File.binread(@hook)
     File.binwrite(@hook, written.sub("runs the quality gates", "runs something else"))
@@ -207,6 +211,7 @@ class SetupTaskTest < Minitest::Test
   end
 
   def test_writes_a_hook_that_bin_setup_wrote_again
+    clone
     set_up
     written = File.binread(@hook)
     File.binwrite(@hook, written.sub("tasks/setup.rb", "bin/setup"))
@@ -218,6 +223,7 @@ class SetupTaskTest < Minitest::Test
   end
 
   def test_installs_no_hook_on_a_ci_runner
+    clone
     status, out, = set_up(env: { "CI" => "true" })
 
     assert_equal 0, status
@@ -226,12 +232,14 @@ class SetupTaskTest < Minitest::Test
   end
 
   def test_installs_a_hook_when_ci_is_empty
+    clone
     set_up(env: { "CI" => "" })
 
     assert_path_exists @hook
   end
 
   def test_installs_no_hook_when_git_reads_its_hooks_from_a_folder_elsewhere
+    clone
     git("config", "core.hooksPath", "../shared-hooks")
 
     status, out, = set_up
@@ -243,15 +251,14 @@ class SetupTaskTest < Minitest::Test
   end
 
   def test_installs_no_hook_outside_a_git_clone
-    FileUtils.rm_rf(File.join(@clone, ".git"))
-
-    status, out, = set_up(env: { "GIT_CEILING_DIRECTORIES" => @base })
+    status, out, = set_up(env: { "GIT_CEILING_DIRECTORIES" => @base, "CI" => nil })
 
     assert_equal 0, status
     assert_includes out, "tasks/setup.rb: this isn't a Git clone, so no pre-commit hook"
   end
 
   def test_installs_the_hook_in_the_hooks_folder_every_worktree_of_the_clone_shares
+    clone
     git("commit", "--allow-empty", "-q", "-m", "one")
     worktree = File.join(@base, "worktree")
     git("worktree", "add", "-q", worktree)
@@ -297,14 +304,21 @@ class SetupTaskTest < Minitest::Test
   end
 
   # Runs the script's setup in the clone, and gives its exit status, what
-  # it said, and what it said as a complaint.
+  # it said, and what it said as a complaint. A test of the hook makes the
+  # clone a Git repository first; any other test runs as on a CI runner,
+  # where the script asks Git nothing, unless it sets CI itself.
   private def set_up(env: {}, shell: FakeMise.new)
     @shell = shell
     out = StringIO.new
     err = StringIO.new
-    status = Setup.new(root: @clone, env: { "HOME" => @home }.merge(env).compact, shell:, out:, err:).call
+    ci = { "CI" => ("true" unless File.directory?(File.join(@clone, ".git"))) }
+    status = Setup.new(root: @clone, env: { "HOME" => @home }.merge(ci, env).compact, shell:, out:, err:).call
     [status, out.string, err.string]
   end
+
+  # Makes the folder the script runs in a Git repository, for a test of
+  # the hook.
+  private def clone = git("init", "-q")
 
   private def shell = Setup::Shell.new
 
