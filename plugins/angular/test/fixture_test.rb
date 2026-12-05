@@ -75,9 +75,17 @@ class AngularFixtureTest < Minitest::Test
     "src/app/tab/tab.component.ts: no interface file at src/app/tab/tab.component.i.d.ts (angular/interface-exists)",
   ].sort.freeze
 
+  @checking = Mutex.new
+
+  # The fixture's check, run once for the tests that read its result: a
+  # check writes nothing, and its result is a value no test changes.
+  def self.checked(app)
+    @checking.synchronize { @checked ||= app.check(FIXTURE) }
+  end
+
   def test_reports_what_ng_nudge_reports_and_what_its_defects_hid
     packages_installed
-    result = app.check(FIXTURE)
+    result = self.class.checked(app)
 
     assert_equal REPORTED, result.violations.map { |violation| "#{violation.artifact}: #{violation.message} (#{violation.plugin}/#{violation.policy})" }
     assert_equal [:warning], result.violations.select { |violation| violation.policy == "prefer-css-over-scss" }.map(&:severity)
@@ -98,7 +106,7 @@ class AngularFixtureTest < Minitest::Test
   # does (lib/debt.js:30-35).
   def test_excuses_what_a_debt_file_moved_from_ng_nudge_excuses
     packages_installed
-    result = app.check(FIXTURE)
+    result = self.class.checked(app)
 
     assert_empty result.violations.map(&:artifact).grep(%r{/(foo|pipes)/})
     assert_equal ["3 accepted as debt"], result.summary.steps
