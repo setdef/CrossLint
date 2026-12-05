@@ -8,14 +8,19 @@ require "tmpdir"
 # plugin can move to a repository of its own with its tests.
 TESTS = ["test/**/*_test.rb", "plugins/*/test/**/*_test.rb"].freeze
 
+# What every run of the tests loads before any other file: the catch for
+# Ruby's warnings about the project's files, which fails the run
+# (test/ruby_warnings.rb).
+WARNINGS = 'require "catch_ruby_warnings"'
+
 # What every run of the whole suite loads before its tests: the coverage
 # test/measure_coverage.rb measures, which must be 100%.
 COVERAGE = 'require "measure_coverage"'
 
-# The tests, with the coverage.
+# The tests, with the catch for warnings and the coverage.
 Minitest::TestTask.create(:test) do |task|
   task.test_globs = TESTS
-  task.test_prelude = COVERAGE
+  task.test_prelude = [WARNINGS, COVERAGE].join("; ")
   task.warning = true
 end
 
@@ -30,7 +35,7 @@ task "test:oldest_node" do
     oldest = JSON.parse(File.read(manifest)).dig("engines", "node")&.[](/\d+/) or next
     tests = Dir.glob("#{File.dirname(manifest)}/test/**/*_test.rb")
     sh "mise", "x", "node@#{oldest}", "--", "bundle", "exec", "ruby", "-w", "-Ilib", "-Itest", "-I.",
-      "-e", "ARGV.each { |file| require file }", *tests
+      "-r", "catch_ruby_warnings", "-e", "ARGV.each { |file| require file }", *tests
   end
 end
 
@@ -114,6 +119,7 @@ Minitest::TestTask.create("test:rbs") do |task|
   task.test_globs = TESTS
   task.warning = true
   task.test_prelude = [
+    WARNINGS,
     'ENV["RBS_TEST_TARGET"] = "CrossLint::*"',
     # RBS aliases each hooked test_* method to more test_* names, so Minitest would run every contract test three times.
     'ENV["RBS_TEST_SKIP"] = "::CrossLint::Testing::*"',
