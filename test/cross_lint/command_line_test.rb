@@ -251,6 +251,14 @@ class CommandLineTest < Minitest::Test
     assert_equal({ "out" => "x" }, CrossLint::CommandLine.read(fixture_spec, words).flags)
   end
 
+  def test_keeps_what_it_read_as_a_value_that_cant_change
+    line = read("run", "-o", "x")
+    plugin_words = read("debt", "update").words
+
+    assert_equal [true, true, true, true], [line.frozen?, line.flags.frozen?, line.given.frozen?, plugin_words.frozen?]
+    assert_equal [{ "out" => "x" }, %w[out]], [line.flags.slice("out"), line.given]
+  end
+
   def test_the_help_and_version_flags
     assert_equal ["h", "help", nil, "Print help", true], flag_fields(CrossLint::CommandLine::HELP)
     assert_equal ["V", "version", nil, "Print version", true], flag_fields(CrossLint::CommandLine::VERSION)
