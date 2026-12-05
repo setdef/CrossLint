@@ -45,8 +45,10 @@ class ProcessHelpersTest < Minitest::Test
     "lingers.sh" => "read -r line\necho $$ > lingers.pid\necho '{}'\nexec 0<&-\nwhile :; do sleep 1; done\n",
     # Says when its input has closed, in a file every helper of the test shares.
     "listens.sh" => "read -r line\necho '{}'\ncat > /dev/null\necho closed >> listened.txt\nwhile :; do sleep 1; done\n",
-    "escapes.sh" => "read -r line\necho '{}'\n" \
+    "escapes.sh" => "echo > escapes.started\nread -r line\necho '{}'\n" \
       "ruby -e 'File.write(\"escaped.pid\", Process.spawn(RbConfig.ruby, \"-e\", \"sleep 60\"))'\n",
+    # Answers once, then starts a process and reads on without answering.
+    "answers_once.sh" => "echo > answers_once.started\nread -r line\necho '{}'\nsleep 60 &\necho $! > answers_once.pid\ncat > /dev/null\nwait\n",
     # Exits only once the test lets it, after its input has closed, and
     # gives up if the test is over and its folder gone.
     "finishes.sh" => "while read -r line; do echo '{}'; done\necho eof > finishing.txt\n" \
@@ -96,31 +98,34 @@ class ProcessHelpersTest < Minitest::Test
     assert_equal "called helper quits, which exited with signal 9 before it answered", error.message
   end
 
-  # The helper starts its process once it has read the first request, when
-  # its tree holds it, so the process is one the tree has to end: a process
-  # a helper starts as it starts may be outside its tree on Windows
-  # (plugins.md's known limits). The limit is the room a loaded computer
-  # has to start sh and answer once.
+  # The helper starts its process once it has answered the first request,
+  # when its tree holds it, so the process is one the tree has to end: a
+  # process a helper starts as it starts may be outside its tree on Windows
+  # (plugins.md's known limits). The tree waits for sh to start, so the
+  # limit needs room only for sh to read a line and answer.
   def test_ends_a_helper_that_doesnt_answer_with_everything_it_started
-    running = start("stays", time_limit: 2)
-    running.call(plugin_of("stays"), "stays", {})
-    error = assert_raises(CrossLint::Core::PluginError) { running.call(plugin_of("stays"), "stays", {}) }
+    running = start("answers_once", time_limit: 0.5, tree: started_tree("answers_once"))
+    running.call(plugin_of("answers_once"), "answers_once", {})
+    pid = File.join(@base, "answers_once.pid")
+    wait_until("the helper to start its process") { File.size?(pid) }
+    error = assert_raises(CrossLint::Core::PluginError) { running.call(plugin_of("answers_once"), "answers_once", {}) }
 
-    assert_equal "called helper stays, which didn't answer within 2 seconds, so CrossLint ended it and everything it started", error.message
-    assert_gone(File.read(File.join(@base, "stays.pid")).strip)
+    assert_equal "called helper answers_once, which didn't answer within 0.5 seconds, so CrossLint ended it and everything it started", error.message
+    assert_gone(File.read(pid).strip)
   end
 
   def test_ends_a_helper_that_reads_nothing_however_much_it_is_asked
-    running = start("hangs", time_limit: 0.5)
+    running = start("hangs", time_limit: 0.1)
     error = Timeout.timeout(EVENT_LIMIT) { assert_raises(CrossLint::Core::PluginError) { running.call(plugin_of("hangs"), "hangs", { "big" => "x" * 1_000_000 }) } }
 
-    assert_equal "called helper hangs, which didn't answer within 0.5 seconds, so CrossLint ended it and everything it started", error.message
+    assert_equal "called helper hangs, which didn't answer within 0.1 seconds, so CrossLint ended it and everything it started", error.message
   end
 
   # The process that left the tree outlives EVENT_LIMIT, so a stop that
-  # waits for it doesn't return in time.
+  # waits for it doesn't return in time. The tree waits for sh to start,
+  # so the limit needs room only for sh to read a line and answer.
   def test_doesnt_wait_for_a_process_that_left_the_helpers_tree_to_close_standard_error
-    running = start("escapes", time_limit: 3, tree: shallow_tree)
+    running = start("escapes", time_limit: 0.5, tree: started_tree("escapes", shallow_tree))
     running.call(plugin_of("escapes"), "escapes", {})
     wait_for_file(File.join(@base, "escaped.pid"))
     stopping = stop_in_a_thread(running)
@@ -260,7 +265,7 @@ class ProcessHelpersTest < Minitest::Test
   end
 
   def test_ends_a_helper_that_doesnt_exit_once_its_input_closes
-    running = start("lingers", stop_limit: 0.5)
+    running = start("lingers", stop_limit: 0.1)
     running.call(plugin_of("lingers"), "lingers", {})
     stopping = stop_in_a_thread(running)
 
@@ -507,6 +512,22 @@ class ProcessHelpersTest < Minitest::Test
     Thread.new do
       Thread.current.report_on_exception = false
       running.stop
+    end
+  end
+
+  # A tree class, `base` or one of this system's kind, that once it holds
+  # a helper waits until the helper's script has written `name`.started,
+  # its first line, so that no time limit has to leave room for a loaded
+  # computer to start sh. It gives up after EVENT_LIMIT seconds, and the
+  # helper's first answer then fails the test.
+  private def started_tree(name, base = CrossLint::Adapters::ProcessHelpers::TREE)
+    started = File.join(@base, "#{name}.started")
+    Class.new(base) do
+      define_method(:initialize) do |pid|
+        super(pid)
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + EVENT_LIMIT
+        sleep 0.01 until File.exist?(started) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      end
     end
   end
 
