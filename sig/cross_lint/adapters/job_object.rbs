@@ -23,13 +23,16 @@ module CrossLint
       # nothing.
       def self.close_input: (IO input) -> void
 
-      # The size of JOBOBJECT_EXTENDED_LIMIT_INFORMATION on x64.
+      # The bytes in the buffer of the job's limits, which is a
+      # JOBOBJECT_EXTENDED_LIMIT_INFORMATION on x64.
       LIMITS_SIZE: Integer
 
-      # Where its LimitFlags are.
+      # The byte of that buffer where its LimitFlags are.
       LIMIT_FLAGS: Integer
 
-      # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE.
+      # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, the limit flag that ends the
+      # job's processes when its last handle closes, as when CrossLint
+      # itself ends.
       KILL_ON_JOB_CLOSE: Integer
 
       # JobObjectExtendedLimitInformation.
@@ -40,19 +43,21 @@ module CrossLint
       ASSIGN: Integer
 
       # The milliseconds a process that Windows refuses to put in a job
-      # has to signal that it has exited.
+      # has to signal that it has exited, before it counts as running.
       EXIT_WAIT: Integer
 
-      # The seconds from 1601, which a FILETIME counts from, to 1970.
+      # The seconds from 1601, which a FILETIME counts from, to 1970, which
+      # Time counts from.
       EPOCH: Integer
 
-      # The ticks of a FILETIME in a second.
+      # The 100-nanosecond ticks of a FILETIME in a second.
       TICKS: Integer
 
       # When popen3 or spawn started each child that no job holds yet, by pid.
       SPAWNED: Hash[Integer, Time]
 
-      # What OpenProcess answers for a pid no process has.
+      # The Windows error that OpenProcess reports for a pid no process has,
+      # as one that has exited and been reaped.
       INVALID_PARAMETER: Integer
 
       # A job object that holds the process `pid`. Raises

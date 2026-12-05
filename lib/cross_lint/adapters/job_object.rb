@@ -11,42 +11,34 @@ module CrossLint
     class JobObject
       extend ProcessTree
 
-      # JOBOBJECT_EXTENDED_LIMIT_INFORMATION's size on x64, and where its
-      # LimitFlags are.
+      # JOBOBJECT_EXTENDED_LIMIT_INFORMATION is 144 bytes on x64, with its
+      # LimitFlags at byte 16.
       LIMITS_SIZE = 144
       LIMIT_FLAGS = 16
 
-      # Ends the job's processes when its last handle closes, as when
-      # CrossLint itself ends.
       KILL_ON_JOB_CLOSE = 0x2000
 
       EXTENDED_LIMIT_INFORMATION = 9
 
-      # PROCESS_SET_QUOTA and PROCESS_TERMINATE, which
-      # AssignProcessToJobObject needs of the process's handle, and
-      # SYNCHRONIZE, which WaitForSingleObject needs to tell whether the
-      # process has exited, and PROCESS_QUERY_LIMITED_INFORMATION, which
+      # PROCESS_SET_QUOTA and PROCESS_TERMINATE are what
+      # AssignProcessToJobObject needs of the process's handle,
+      # SYNCHRONIZE is what WaitForSingleObject needs to tell whether the
+      # process has exited, and PROCESS_QUERY_LIMITED_INFORMATION is what
       # GetProcessTimes needs.
       ASSIGN = 0x0101 | 0x00100000 | 0x1000
 
-      # How many milliseconds a process that Windows refuses to put in a
-      # job has to signal that it has exited. A process on its way out is
-      # refused before it signals, and signals within moments.
+      # A process on its way out is refused before it signals that it has
+      # exited, and signals within moments.
       EXIT_WAIT = 1000
 
-      # Seconds from 1601, which a FILETIME counts from, to 1970.
       EPOCH = 11_644_473_600
 
-      # FILETIME counts 100-nanosecond ticks.
       TICKS = 10_000_000
 
-      # When popen3 or spawn started each child that no job holds yet, by pid. A
-      # pid is free once its process has exited and been reaped, and
+      # A pid is free once its process has exited and been reaped, so
       # another process can take it before the job holds it.
       SPAWNED = {}
 
-      # What OpenProcess answers for a pid no process has, as a process that
-      # has exited and been reaped.
       INVALID_PARAMETER = 87
 
       def initialize(pid, spawned: SPAWNED.delete(pid), kernel32: SharedLibrary.new("kernel32", :win32_last_error))
