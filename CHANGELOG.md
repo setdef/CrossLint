@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-05
+
 ### Changed
 
 - A configuration or a `plugin.kdl` that isn't valid KDL stops CrossLint with a message in new words, the first fault that the KDL reader finds, at the line where that reader places it, as `isn't valid KDL: Unexpected newline in single-line quoted string`. A block left open, as in `plugin "angular" {` with no `}`, is reported at the line of its `{`. Before, the message had the words of the kdl gem, and named the line where the file ended.
@@ -135,7 +137,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.4.4...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.4.5...HEAD
+[0.4.5]: https://github.com/setdef/CrossLint/releases/tag/v0.4.5
 [0.4.4]: https://github.com/setdef/CrossLint/releases/tag/v0.4.4
 [0.4.3]: https://github.com/setdef/CrossLint/releases/tag/v0.4.3
 [0.4.2]: https://github.com/setdef/CrossLint/releases/tag/v0.4.2
