@@ -1,0 +1,78 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "rbconfig"
+require_relative "../../tasks/gate"
+
+# tasks/gate.rb, with steps that are short Ruby scripts.
+class GateTest < Minitest::Test
+  def setup
+    @folder = Dir.mktmpdir("crosslint-gate-test")
+    @out = StringIO.new
+  end
+
+  def teardown
+    FileUtils.rm_rf(@folder)
+  end
+
+  def test_prints_each_step_whole_in_the_order_the_lanes_list_them
+    marker = File.join(@folder, "fast-ended")
+    scripts = {
+      "slow" => "sleep 0.01 until File.exist?(#{marker.inspect}); puts 'slow one'; $stdout.flush; warn 'slow two'",
+      "fast" => "puts 'fast'; File.write(#{marker.inspect}, '')",
+    }
+
+    failed = gate([["slow"], ["fast"]], scripts).call
+
+    assert_empty failed
+    assert_match(/\Arake check: slow passed in \d+\.\d s\nslow one\nslow two\nrake check: fast passed in \d+\.\d s\nfast\n\z/, @out.string)
+  end
+
+  def test_runs_every_step_and_gives_the_ones_that_failed
+    scripts = { "lint" => "puts 'bad style'; exit 3", "after" => "puts 'ran'", "tests" => "warn 'a test failed'; exit 1" }
+
+    failed = gate([%w[lint after], ["tests"]], scripts).call
+
+    assert_equal %w[lint tests], failed
+    assert_match(/^rake check: lint failed in \d+\.\d s\nbad style\nrake check: lint failed, above\n/, @out.string)
+    assert_includes @out.string, "ran\n"
+    assert_match(/^rake check: tests failed in \d+\.\d s\na test failed\nrake check: tests failed, above\n\z/, @out.string)
+  end
+
+  def test_runs_a_lane_s_steps_one_after_another_each_with_its_environment
+    log = File.join(@folder, "log")
+    script = "File.write(#{log.inspect}, ENV.fetch('STEP_SAYS', 'nothing') + \"\\n\", mode: 'a')"
+
+    Gate.new([%w[first second]], command: -> (_) { [RbConfig.ruby, "-e", script] }, env: { "second" => { "STEP_SAYS" => "second" } }, out: @out).call
+
+    assert_equal "nothing\nsecond\n", File.read(log)
+  end
+
+  def test_says_a_step_whose_program_is_missing_failed
+    failed = Gate.new([["gone"]], command: -> (_) { [File.join(@folder, "no-such-program")] }, out: @out).call
+
+    assert_equal ["gone"], failed
+    assert_match(/^rake check: gone failed in 0\.0 s\n.*no-such-program/, @out.string)
+  end
+
+  def test_stops_every_running_step_when_interrupted_and_starts_no_more
+    pid_file = File.join(@folder, "pid")
+    started = File.join(@folder, "started")
+    scripts = { "long" => "File.write(#{pid_file.inspect}, Process.pid.to_s); sleep 60", "next" => "File.write(#{started.inspect}, '')" }
+    running = Thread.new { gate([%w[long next]], scripts).call }
+    running.report_on_exception = false
+    sleep 0.01 until File.size?(pid_file)
+    begun = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    running.raise(Interrupt)
+
+    assert_raises(Interrupt) { running.join }
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - begun, :<, Gate::GRACE
+    assert_raises(Errno::ESRCH) { Process.kill(0, File.read(pid_file).to_i) }
+    refute_path_exists started
+  end
+
+  # Each step writes LF, as on every system: Ruby on Windows writes CRLF
+  # to a file in text mode, and the gate prints what a step wrote as it is.
+  private def gate(lanes, scripts) = Gate.new(lanes, command: -> (step) { [RbConfig.ruby, "-e", "$stdout.binmode; $stderr.binmode; #{scripts.fetch(step)}"] }, out: @out)
+end

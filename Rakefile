@@ -191,12 +191,35 @@ task :crosslint do
   ruby "exe/crosslint", "check"
 end
 
-# Every check CI's Linux job runs, cheapest first, which is also what to
-# run before a push. The tests run a second time under RBS's runtime type
-# checker (test:rbs), since a call that breaks sig/ is otherwise found
-# only after the push.
+# Every check CI's Linux job runs, which is also what to run before a
+# push, in three lanes at the same time (tasks/gate.rb): the short checks,
+# cheapest first; the tests; and the tests again under RBS's runtime type
+# checker (test:rbs), since a call that breaks sig/ is otherwise found only
+# after the push. Each check is a rake of its own, so no two share an
+# environment, and no two at once write the same file: test:rbs writes
+# its coverage report to coverage/rbs, typecheck's Node keeps its compile
+# cache in a folder of its own and not in the temporary folder, as the
+# tests' Node does, and the plugins' packages are installed first, since
+# typecheck would install them while the tests read them.
+CHECK_LANES = [
+  ["usage:lint", "usage:reference", "doctest", "crosslint", "alibi", "rubocop", "typecheck", "rbs:comments", "rbs:validate", "rubycritic", "reuse", "steep", "test:oldest_node"],
+  ["test"],
+  ["test:rbs"],
+].freeze
+
 desc "Run every check CI's Linux job runs"
-task check: ["usage:lint", "usage:reference", :doctest, :crosslint, :alibi, :rubocop, :typecheck, "rbs:comments", "rbs:validate", :rubycritic, :reuse, :steep, :test, "test:rbs", "test:oldest_node"]
+task check: :packages do
+  require_relative "tasks/gate"
+  rake = [RbConfig.ruby, Gem.bin_path("rake", "rake")]
+  Dir.mktmpdir("crosslint-check") do |folder|
+    env = {
+      "test:rbs" => { "CROSSLINT_COVERAGE_DIR" => "coverage/rbs" },
+      "typecheck" => { "NODE_COMPILE_CACHE" => File.join(folder, "node-compile-cache") },
+    }
+    failed = Gate.new(CHECK_LANES, command: -> (step) { [*rake, step] }, env:).call
+    abort "rake check: #{failed.join(', ')} failed" unless failed.empty?
+  end
+end
 
 desc "Run every check, before a push"
 task gate: :check

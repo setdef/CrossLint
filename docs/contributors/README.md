@@ -41,16 +41,21 @@ Run `rake check` before every push:
 $ mise exec -- bundle exec rake check
 ```
 
-`bundle exec rake` and `bundle exec rake gate` run the same task. It runs every check that CI's Linux job runs, cheapest first:
+`bundle exec rake` and `bundle exec rake gate` run the same task. It runs every check that CI's Linux job runs, in three lanes at the same time, so that the gate takes about as long as its slowest check:
 
-1. `usage lint` of `crosslint.usage.kdl`, and a check that `docs/reference/cli.md` is what `usage` generates from it.
-2. Every Ruby example in the documentation, with the results it shows.
-3. CrossLint's check of this repository (`.config/crosslint/config.kdl`), which finds a file under `lib/` with no signature under `sig/` and a relative Markdown link that points nowhere.
-4. Alibi, which fails on each banned pattern that has no alibi.
-5. RuboCop, and `tsc` in strict mode over the JavaScript of each built-in plugin.
-6. `rbs validate` of `sig/`, and a check that every public part of CrossLint has a doc comment there.
-7. RubyCritic, `reuse lint`, and Steep.
-8. The tests, with a coverage of 100% for each file, then the same tests under RBS's runtime type checker, then each built-in plugin's tests on the oldest Node that its `package.json` supports.
+1. The short checks, one after another, cheapest first:
+   1. `usage lint` of `crosslint.usage.kdl`, and a check that `docs/reference/cli.md` is what `usage` generates from it.
+   2. Every Ruby example in the documentation, with the results it shows.
+   3. CrossLint's check of this repository (`.config/crosslint/config.kdl`), which finds a file under `lib/` with no signature under `sig/` and a relative Markdown link that points nowhere.
+   4. Alibi, which fails on each banned pattern that has no alibi.
+   5. RuboCop, and `tsc` in strict mode over the JavaScript of each built-in plugin.
+   6. `rbs validate` of `sig/`, and a check that every public part of CrossLint has a doc comment there.
+   7. RubyCritic, `reuse lint`, and Steep.
+   8. Each built-in plugin's tests on the oldest Node that its `package.json` supports.
+2. The tests, with a coverage of 100% for each file.
+3. The same tests under RBS's runtime type checker, which write their coverage report to `coverage/rbs`.
+
+Each check runs as a `rake` of its own and runs to its end, whichever check fails. `rake check` prints each check's output whole, in the order above, once that check and the ones before it have ended, then names the checks that failed. Ctrl-C stops every check that is running.
 
 `bundle exec rake -T` lists each check as a separate task, so that you can run one while you work, such as `rake rubocop` or `rake test`:
 

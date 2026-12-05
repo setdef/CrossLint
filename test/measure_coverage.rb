@@ -27,6 +27,9 @@ SimpleCov.start do
   # that run's branches, at lines that have since moved, would count as
   # branches no test reached.
   use_merging false
+  # rake check runs rake test and rake test:rbs at the same time, and
+  # gives test:rbs a folder of its own for the report.
+  coverage_dir ENV.fetch("CROSSLINT_COVERAGE_DIR", "coverage")
   minimum_coverage line: 100, branch: 100
 end
 # Minitest 6 loads no plugin it isn't asked to, SimpleCov's included,
