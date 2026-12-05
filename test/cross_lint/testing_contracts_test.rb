@@ -11,6 +11,20 @@ class TestingContractsTest < Minitest::Test
   CONTRACTS = CrossLint::Testing.constants.map { |name| CrossLint::Testing.const_get(name) }
     .select { |each| each.instance_of?(Module) && each.name.end_with?("Contract") }
 
+  ROOT = File.expand_path("../..", __dir__)
+
+  # The globs of the test files that rake test runs, the Rakefile's TESTS.
+  TESTS = ["test/**/*_test.rb", "plugins/*/test/**/*_test.rb"].freeze
+
+  INCLUDES_A_CONTRACT = /^\s*include CrossLint::Testing::\w+Contract\b/
+
+  # Loads each test file that includes a contract, so that its test classes
+  # are checked when this file runs alone, as when rake test loads them all.
+  def self.load_files_that_include_a_contract
+    paths = TESTS.flat_map { |glob| Dir.glob(File.join(ROOT, glob)) }.sort - [File.expand_path(__FILE__)]
+    paths.each { |path| require path if File.read(path).match?(INCLUDES_A_CONTRACT) }
+  end
+
   # Each name that two of `places` define, with the places that define it.
   def self.collisions(places)
     defined = places.flat_map do |place|
@@ -34,7 +48,14 @@ class TestingContractsTest < Minitest::Test
     end
   end
 
+  def test_looks_for_the_test_files_that_rake_test_runs
+    rakefile = File.read(File.join(ROOT, "Rakefile"))
+
+    TESTS.each { |glob| assert_includes rakefile, glob.dump }
+  end
+
   def test_no_test_class_defines_a_name_a_contract_it_includes_defines
+    self.class.load_files_that_include_a_contract
     classes = Minitest::Runnable.runnables.select { |each| each.is_a?(Class) && CONTRACTS.any? { |contract| each < contract } }
 
     refute_empty classes
