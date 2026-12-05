@@ -43,7 +43,7 @@ fi
 export BUNDLE_WITHOUT=${BUNDLE_WITHOUT:-check}
 export BUNDLE_PATH=${BUNDLE_PATH:-${TMPDIR:-/tmp}/crosslint-bundle}
 ruby tasks/release_gems.rb
-bundle install
+bundle install --no-cache
 bundle exec rake "build[$platform]"
 
 set -- build/dist/*."$extension"

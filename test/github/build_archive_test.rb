@@ -20,7 +20,7 @@ class BuildArchiveTest < Minitest::Test
     File.binwrite(File.join(@root, "crosslint.usage.kdl"), %(name "CrossLint"\nversion "0.4.0"\n))
     File.binwrite(File.join(@root, ".gitignore"), "/build/\n/archives/\n/coverage/\n")
     File.binwrite(File.join(@bin, "bundle"),
-      %(#!/usr/bin/env bash\n[ "$*" = "exec rake build[linux-x86_64]" ] || exit 0\nmkdir -p build/dist\necho app > build/dist/CrossLint.tar.gz\n))
+      %(#!/usr/bin/env bash\necho "$*" >> "#{File.join(@bin, 'bundle.log')}"\n[ "$*" = "exec rake build[linux-x86_64]" ] || exit 0\nmkdir -p build/dist\necho app > build/dist/CrossLint.tar.gz\n))
     File.chmod(0o755, File.join(@bin, "bundle"))
     git("init", "--quiet")
     git("add", ".")
@@ -38,6 +38,13 @@ class BuildArchiveTest < Minitest::Test
     status, out, err = run_script
 
     assert_equal [0, "build-archive.sh: wrote archives/crosslint-0.5.0-linux-x86_64.tar.gz\n", ""], [status.exitstatus, out, err]
+  end
+
+  # With vendor/cache there, a plain bundle install copies every gem into it.
+  def test_installs_the_gems_without_copying_them_into_vendor_cache
+    run_script
+
+    assert_equal ["install --no-cache", "exec rake build[linux-x86_64]"], File.read(File.join(@bin, "bundle.log")).lines(chomp: true)
   end
 
   def test_refuses_a_checkout_that_holds_a_file_git_ignores_and_lists_it
