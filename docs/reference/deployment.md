@@ -57,7 +57,7 @@ CrossLint keeps each shared plugin it fetches in a folder of the user's, outside
 
 The home folder is the one Ruby's `Dir.home` finds, which on macOS and Linux is `HOME` when it is set, and the system's record of the user otherwise. When Ruby finds none, CrossLint stops with exit status 2, and its message says to set `XDG_CACHE_HOME`, or `LOCALAPPDATA` on Windows.
 
-Each copy is in `plugins/KEY/NAME` below the cache folder, where `KEY` comes from the URL and the ref alone and `NAME` is the plugin's name, so a folder that CI restores between runs gives each check its copies with no request. The layout may change in a minor or patch release ([Versions](../../README.md#versions)), so leave the folder to CrossLint.
+Each copy is in `plugins/KEY/NAME` below the cache folder, where `KEY` comes from the URL and the ref alone and `NAME` is the repository's name, so a folder that CI restores between runs gives each check its copies with no request. The layout may change in a minor or patch release ([Versions](../../README.md#versions)), so leave the folder to CrossLint.
 
 CrossLint fetches into `plugins/.fetching-` and 32 hexadecimal digits, and renames the folder into place when the fetch ends, so a fetch that fails or is interrupted leaves no copy. A later fetch deletes a `.fetching-` folder that is more than an hour old. CrossLint never deletes a fetched copy. To free the space, or to fetch again, delete the folder; the next check that needs a copy fetches it.
 
