@@ -43,7 +43,7 @@ module CrossLint
       # naming the artifact, unless `source` is a string that is a
       # pattern. A class method, so a plugin's subclass of
       # CrossLint::Artifacts can't replace it by defining a method.
-      def self.declared: (String artifact, untyped source) -> instance
+      def self.declared: (String artifact, untyped source) -> PathPattern
 
       # The pattern `source`, which may also use `captures` as
       # placeholders. Raises Invalid with its problem when it has one.
