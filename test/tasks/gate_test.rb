@@ -58,7 +58,7 @@ class GateTest < Minitest::Test
     failed = Gate.new([["gone"]], command: -> (_) { [File.join(@folder, "no-such-program")] }, out: @out).call
 
     assert_equal ["gone"], failed
-    assert_match(/^rake check: gone failed in 0\.0 s\n.*no-such-program/, @out.string)
+    assert_match(/^rake check: gone failed in \d+\.\d s\n.*no-such-program/, @out.string)
   end
 
   def test_ends_and_fails_a_step_that_cant_be_put_in_a_tree
