@@ -15,8 +15,9 @@
 #
 # tasks/setup.rb and .github/scripts/build-archive.sh run it before
 # bundle install. It says on standard error which URL it is about to
-# fetch, with no query or fragment (a redirect's holds signed tokens), and
-# gives each request a time limit.
+# fetch, leaving out any user name, password, query, and fragment (the URL
+# a release redirects to holds signed tokens in its query), and gives each
+# request a time limit.
 
 require "digest"
 require "fileutils"
@@ -90,9 +91,12 @@ class ReleaseGems
 
     # The URL as standard error shows it. GitHub redirects a release
     # download to a storage URL whose query holds signed, short-lived
-    # tokens, so the host and path stay and the query and fragment go.
+    # tokens, so the host and path stay and the query and fragment go. A
+    # user name and password go too, since a redirect may hold one.
     private def shown(url)
       uri = URI(url)
+      uri.user = nil
+      uri.password = nil
       uri.query = nil
       uri.fragment = nil
       uri.to_s

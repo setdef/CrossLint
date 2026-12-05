@@ -196,6 +196,16 @@ class ReleaseGemsTest < Minitest::Test
     assert_equal "https://example.com/file redirects to http://example.com/plain, which isn't https", failed.message
   end
 
+  def test_the_download_leaves_the_user_name_and_password_of_a_redirect_off_standard_error_and_off_a_failure_after_it
+    err = StringIO.new
+    http = FakeHTTP.new(redirect("https://someone:SECRETPASS@example.com/storage"))
+
+    failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new(err:, http:).call("https://example.com/file") }
+
+    assert_equal ["tasks/release_gems.rb: fetching https://example.com/storage"] * 5, err.string.lines(chomp: true)
+    assert_equal "https://example.com/storage redirects more than 5 times", failed.message
+  end
+
   def test_the_download_refuses_a_redirect_from_https_to_plain_http_and_names_both_urls
     http = FakeHTTP.new(redirect("http://example.com/plain"))
     err = StringIO.new
