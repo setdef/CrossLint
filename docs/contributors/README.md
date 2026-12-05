@@ -67,7 +67,7 @@ GitHub runs three workflows for a push to `trunk`, and `ci.yml` also runs for a 
 
 - [`fast.yml`](../../.github/workflows/fast.yml) runs for each push to `trunk` and each pull request. On Linux, it sets the clone up with `tasks/setup.rb` and runs `rake check`, so that each commit gets a verdict.
 - [`ci.yml`](../../.github/workflows/ci.yml) runs on pushes to `trunk` in batches, for every pull request, and for each pushed `v0.*.*` tag. It runs `rake check` on Linux, and the tests on macOS and Windows. For a tag, it also builds the app with Fledge for each platform, smoke-tests each archive, and calls the release workflow of `setdef/Cutter`, which publishes the release. On `trunk`, that last job only reports in the run's summary the version that the commit would release as.
-- [`build-cop.yml`](../../.github/workflows/build-cop.yml) watches both workflows on `trunk`. It finds the commit that turned a run red, runs the failed jobs again, and reverts the commit when they fail again.
+- [`build-cop.yml`](../../.github/workflows/build-cop.yml) watches both workflows on `trunk`. When a run is red, it runs the failed jobs again. When they fail again, it finds the commit that broke `trunk`, bisecting the batch when the run tested several commits, and reverts that commit.
 
 The comment at the top of each workflow file describes it in full.
 
