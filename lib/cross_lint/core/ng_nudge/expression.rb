@@ -11,7 +11,22 @@ module CrossLint
         class Unsupported < ArgumentError; end
 
         # The code points from `first` to `last`, both included.
-        class Span < Data.define(:first, :last); end
+        class Span < Data.define(:first, :last)
+          def self.merged(spans)
+            spans.sort_by(&:first).each_with_object([]) do |span, merged|
+              before = merged.last
+              if before && span.first <= before.last + 1
+                merged[-1] = new(first: before.first, last: [before.last, span.last].max)
+              else
+                merged << span
+              end
+            end
+          end
+
+          def size = last - first + 1
+
+          def text = (first == last) ? Expression.written(first) : "#{Expression.written(first)}-#{Expression.written(last)}"
+        end
 
         # What a class member stands for: the Ruby text that says it, the
         # code points it holds, its code point when it is one character,
@@ -324,22 +339,14 @@ module CrossLint
 
         # What goes between [ and ]: the members as they are, or, when two
         # of them hold the same code point, which Ruby warns of, the
-        # code points they hold, each range written once.
+        # code points they hold, each range written once. The members hold
+        # a code point twice exactly when their spans, merged, hold fewer.
         private def contents(members)
-          merged = [] #: Array[Span]
-          twice = false
-          members.flat_map(&:spans).sort_by(&:first).each do |span|
-            before = merged.last
-            twice ||= !before.nil? && span.first <= before.last
-            if before && span.first <= before.last + 1
-              merged[-1] = Span.new(first: before.first, last: [before.last, span.last].max)
-            else
-              merged << span
-            end
-          end
-          return members.map(&:text).join unless twice
+          spans = members.flat_map(&:spans)
+          merged = Span.merged(spans)
+          return members.map(&:text).join if merged.sum(&:size) == spans.sum(&:size)
 
-          merged.map { |span| (span.first == span.last) ? Expression.written(span.first) : "#{Expression.written(span.first)}-#{Expression.written(span.last)}" }.join
+          merged.map(&:text).join
         end
       end
     end

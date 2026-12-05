@@ -39,6 +39,23 @@ module CrossLint
 
           # A span with these fields.
           def initialize: (first: Integer, last: Integer) -> void
+
+          # The spans that hold the code points `spans` hold, in order,
+          # with no two of them overlapping or next to each other.
+          #
+          # ```ruby
+          # span = CrossLint::Core::NgNudge::Expression::Span
+          # span.merged([span.new(first: 0x61, last: 0x63), span.new(first: 0x41, last: 0x41), span.new(first: 0x62, last: 0x64)]).map(&:text)
+          # # => ["\\u0041", "\\u0061-\\u0064"]
+          # ```
+          def self.merged: (Array[Span] spans) -> Array[Span]
+
+          # How many code points the span holds.
+          def size: () -> Integer
+
+          # The span as a character class writes it: one code point as
+          # \uHHHH, or the first and the last with a - between them.
+          def text: () -> String
         end
 
         # What a class member stands for.
