@@ -114,9 +114,12 @@ module CrossLint
         # policy's name alone, any detail.
         def detail_matches?: (DebtEntry entry, Identity identity, Array[Identity] named) -> bool
 
-        # The name of the plugin `entry` is for, nil when no listed plugin
-        # has its policy, and the policy's name. Raises Mistake for a
-        # policy's name alone that two listed plugins have.
+        # The plugin's name and the policy's name `entry` is for. An entry
+        # written PLUGIN/POLICY gives that pair, whether or not the plugin is
+        # listed. An entry written with a policy's name alone gives the name
+        # of the listed plugin that has the policy, or nil when none has it.
+        # Raises Mistake, at the entry's line, when two listed plugins have
+        # the policy.
         def policy_of: (DebtEntry entry) -> [String?, String]
       end
     end
