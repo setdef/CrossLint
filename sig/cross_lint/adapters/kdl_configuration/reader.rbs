@@ -1,0 +1,48 @@
+module CrossLint
+  module Adapters
+    class KDLConfiguration
+      # Reads a configuration's document into a Core::Configuration,
+      # raising Core::Mistake at the first line it can't read.
+      class Reader
+        # The nodes the configuration can have at its top.
+        NODES: Array[String]
+
+        # The values of `warnings`.
+        WARNINGS: Array[String]
+
+        # The values of `verbosity`.
+        VERBOSITIES: Array[String]
+
+        # The values of a policy's `severity=`.
+        SEVERITIES: Array[String]
+
+        # A reader of `document`.
+        def initialize: (KDLDocument document) -> void
+
+        # The configuration `document` holds, once its minimum version and
+        # every one of its lines are checked.
+        def configuration: () -> Core::Configuration
+
+        private
+
+        @document: KDLDocument
+
+        # The nodes at the top of `document` called `name`.
+        def nodes: (String name) -> Array[KDLDocument::Node]
+
+        # Reads a `plugin` node.
+        def plugin: (KDLDocument::Node node) -> Core::ListedPlugin
+
+        # Reads a plugin's setting, with the settings inside it.
+        def setting: (KDLDocument::Node node) -> Core::Setting
+
+        # Reads a `policy` node.
+        def policy: (KDLDocument::Node node) -> Core::PolicySetting
+
+        # Reads the `warnings` or `verbosity` node, set once at most, as one
+        # of `choices`.
+        def mode: (String name, Array[String] choices) -> untyped
+      end
+    end
+  end
+end

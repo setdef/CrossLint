@@ -9,25 +9,6 @@ module CrossLint
       # The configuration's path in a project's root.
       FILE: String
 
-      # The nodes the configuration can have at its top.
-      NODES: Array[String]
-
-      # The values of `warnings`.
-      WARNINGS: Array[String]
-
-      # The values of `verbosity`.
-      VERBOSITIES: Array[String]
-
-      # The values of a policy's `severity=`.
-      SEVERITIES: Array[String]
-
-      # What a string can't hold as it is when it is written: a backslash,
-      # a quote, a control character, and a line or paragraph separator.
-      ESCAPED: Regexp
-
-      # The short escape KDL has for each of those that has one.
-      ESCAPES: Hash[String, String]
-
       private
 
       # The path of the configuration of `root`. Raises Core::Mistake,
@@ -40,16 +21,9 @@ module CrossLint
       # Raises Core::Mistake unless `root` is a folder.
       def folder!: (String root) -> void
 
-      # `configuration` as KDL text.
-      def render: (Core::Configuration configuration) -> String
-
-      # One node as KDL text, at `depth` levels of indent, with its
-      # children, and a line break at its end.
-      def node: (String name, Array[untyped] arguments, Hash[String, untyped] properties, Array[Core::Setting] children, Integer depth) -> String
-
-      # `each` as KDL writes a value: a string in quotes, with escapes,
-      # `#true`, `#false`, `#null`, or a number.
-      def value: (untyped each) -> String
+      # The mistake, naming the file, for a configuration the system
+      # wouldn't let be `done`, as "written" or "replaced".
+      def denied: (String done) -> Core::Mistake
 
       # What the `plugin` node `node` is listed as: its name and its path=,
       # or nil.
@@ -60,22 +34,6 @@ module CrossLint
       # ref with a string, or the ref isn't written as plain text between
       # quotes on one line, with no escape.
       def ref_bytes: (KDLDocument document, KDLDocument::Node node) -> Range[Integer]
-
-      # The nodes at the top of `document` called `name`.
-      def nodes: (KDLDocument document, String name) -> Array[KDLDocument::Node]
-
-      # Reads a `plugin` node.
-      def plugin: (KDLDocument document, KDLDocument::Node node) -> Core::ListedPlugin
-
-      # Reads a plugin's setting, with the settings inside it.
-      def setting: (KDLDocument::Node node) -> Core::Setting
-
-      # Reads a `policy` node.
-      def policy: (KDLDocument document, KDLDocument::Node node) -> Core::PolicySetting
-
-      # Reads the `warnings` or `verbosity` node, set once at most, as one
-      # of `choices`.
-      def mode: (KDLDocument document, String name, Array[String] choices) -> untyped
     end
   end
 end

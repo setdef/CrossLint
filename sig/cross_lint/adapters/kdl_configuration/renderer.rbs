@@ -1,0 +1,68 @@
+module CrossLint
+  module Adapters
+    class KDLConfiguration
+      # A configuration as KDL text: its plugins with their settings, then
+      # its policy lines, then its modes, with a blank line between the
+      # kinds.
+      class Renderer
+        # What a string can't hold as it is when it is written: a backslash,
+        # a quote, a control character, and a line or paragraph separator.
+        ESCAPED: Regexp
+
+        # The short escape KDL has for each of those that has one.
+        ESCAPES: Hash[String, String]
+
+        # A line of the configuration that no Core::Setting holds: a plugin,
+        # a policy, or a mode, as a node with its arguments and properties
+        # and the settings in its block.
+        class Line < Data
+          # The node's name, such as "plugin".
+          attr_reader name: String
+
+          # The node's arguments.
+          attr_reader arguments: Array[untyped]
+
+          # The node's properties, by name, in the order they are written.
+          attr_reader properties: Hash[String, untyped]
+
+          # The settings in the node's block.
+          attr_reader children: Array[Core::Setting]
+
+          # A line with these fields.
+          def self.new: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Core::Setting]) -> instance
+
+          # A line with these fields.
+          def initialize: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Core::Setting]) -> void
+        end
+
+        # A renderer of `configuration`.
+        def initialize: (Core::Configuration configuration) -> void
+
+        # The configuration as KDL text. Raises ArgumentError at a value KDL
+        # has no way to write.
+        def text: () -> String
+
+        private
+
+        @configuration: Core::Configuration
+
+        # A line for each plugin, with its settings.
+        def plugins: () -> Array[Line]
+
+        # A line for each policy setting.
+        def policies: () -> Array[Line]
+
+        # A line for each mode that is set.
+        def modes: () -> Array[Line]
+
+        # One line as KDL text, after `indent`, with the lines in its block
+        # indented two spaces more, and a line break at its end.
+        def node: (Line | Core::Setting line, String indent) -> String
+
+        # `each` as KDL writes a value: a string in quotes, with escapes,
+        # `#true`, `#false`, or `#null`.
+        def value: (untyped each) -> String
+      end
+    end
+  end
+end
