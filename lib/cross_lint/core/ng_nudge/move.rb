@@ -7,6 +7,7 @@ require_relative "../track_debt"
 require_relative "differences"
 require_relative "files"
 require_relative "rc"
+require_relative "survey"
 
 module CrossLint
   module Core
@@ -42,6 +43,19 @@ module CrossLint
         end
 
         def call(root, force: false, dry_run: false, planned: nil)
+          survey, converted = check(root, force)
+          configuration = converted.configuration
+          files = survey.writes(@configuration.file, configuration.plugins.map(&:name))
+          carried = settings(configuration)
+          said(converted, files, carried, dry_run)
+          changes = [*survey.assumed, *files, *converted.changes, *carried, *survey.left]
+          notes = compare(root, converted)
+          planned&.call(changes, notes)
+          make(root, configuration, survey.moves) unless dry_run
+          MoveResult.new(changes:, notes:, dry_run:)
+        end
+
+        private def check(root, force)
           problems = [] #: Array[Mistake]
           replaced = @configuration.exist?(root)
           attempt(problems) { refuse_existing(@configuration.file, "the configuration") } if replaced && !force
@@ -49,25 +63,18 @@ module CrossLint
           found = attempt(problems) { Rc.new(text || EMPTY).call }
           paths = @ng_nudge.extensions(root)
           problems.concat(code_files(paths))
-          read = attempt(problems) { @debt_files.read(root, DEBT_FILE) }
+          debt = attempt(problems) { @debt_files.read(root, DEBT_FILE) }
           moves = @debt_files.exist?(root, DEBT_FILE)
           replaces = moves && @debt_files.exist?(root, TrackDebt::FILE)
           attempt(problems) { refuse_existing(TrackDebt::FILE, "the debt file") } if replaces && !force
           matching = found&.matching
-          attempt(problems) { agree(matching, read) } if matching
-          @debug&.write("read") { [settings_read(text, paths), debt_read(read, moves, replaces), existence(@configuration.file, replaced)].join("\n") }
+          attempt(problems) { agree(matching, debt) } if matching
+          survey = Survey.new(text:, paths:, replaced:, debt:, moves:, replaces:)
+          @debug&.write("read") { survey.read(@configuration.file) }
           raise Mistakes.of(problems) unless problems.empty?
 
           converted = found #: Rc::Result
-          debt = read #: DebtFile
-          files = moved(replaced, converted, moves, debt, replaces)
-          carried = settings(converted.configuration)
-          said(converted, files, carried, dry_run)
-          changes = [*assumed(text), *files, *converted.changes, *carried, *paths.map { |path| "leave #{path}, which ng-nudge never ran" }]
-          notes = compare(root, converted)
-          planned&.call(changes, notes)
-          make(root, converted.configuration, moves) unless dry_run
-          MoveResult.new(changes:, notes:, dry_run:)
+          [survey, converted]
         end
 
         # Moving the debt file is one step, and the last, so that the
@@ -94,29 +101,6 @@ module CrossLint
             [*converted.changes.map { |change| "from #{SETTINGS_FILE}: #{change}" }, *carried.map { |line| "into #{@configuration.file}: #{line}" }].join("\n")
           end
           @debug&.write("write") { files.map { |line| "#{tense} #{line}" }.join("\n") }
-        end
-
-        private def settings_read(text, paths)
-          rc = text ? existence(SETTINGS_FILE, true) : "#{SETTINGS_FILE}: isn't there, so it is read as #{EMPTY}"
-          [rc, *paths.map { |path| "#{path}: is a file ng-nudge loads" }].join("\n")
-        end
-
-        private def debt_read(debt, moves, replaces)
-          lines = [moves ? "#{existence(DEBT_FILE, true)}#{", with #{entries(debt)}" if debt}" : existence(DEBT_FILE, false)]
-          lines << existence(TrackDebt::FILE, true) if replaces
-          lines.join("\n")
-        end
-
-        private def existence(file, there) = "#{file}: #{there ? 'is there' : "isn't there"}"
-
-        private def entries(debt) = "#{debt.entries.size} #{(debt.entries.size == 1) ? 'entry' : 'entries'}"
-
-        # The line that says a project with no rc.json is moved as if it
-        # held {}, or none when it has one.
-        private def assumed(text)
-          return [] if text
-
-          ["treat #{SETTINGS_FILE}, which isn't there, as #{EMPTY}, since ng-nudge then runs on its defaults"]
         end
 
         # The files the project's own glob finds for each role's pattern,
@@ -188,14 +172,6 @@ module CrossLint
         # A value as KDL writes it: the only boolean the configuration
         # gets is #false.
         private def kdl(value) = (value == false) ? "#false" : value.to_s.dump
-
-        private def moved(replaced, converted, moves, debt, replaces)
-          plugins = converted.configuration.plugins.map(&:name)
-          lines = ["#{replaced ? 'replace' : 'write'} #{@configuration.file}, with the plugins #{plugins.join(' and ')}"]
-          return lines unless moves
-
-          lines << "move #{DEBT_FILE} to #{TrackDebt::FILE}, byte for byte, with #{entries(debt)}#{', and replace the debt file that is there' if replaces}"
-        end
 
         # ng-nudge compiles `withComment.matching` with JavaScript, which
         # can refuse what the translation reads, and tests it on each

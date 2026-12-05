@@ -1,0 +1,71 @@
+module CrossLint
+  module Core
+    module NgNudge
+      # What `crosslint init --from-ng-nudge` finds in a project before it
+      # changes anything: ng-nudge's files, and whether the files it
+      # writes are there already, with the lines that say so.
+      class Survey < Data
+        # The text of rc.json, or nil when the project has none.
+        attr_reader text: String?
+
+        # Each file of artifacts, policies, or rules that ng-nudge loads.
+        attr_reader paths: Array[String]
+
+        # Whether a CrossLint configuration is there, which the move
+        # replaces.
+        attr_reader replaced: bool
+
+        # ng-nudge's debt file as read, or nil when it can't be read.
+        attr_reader debt: DebtFile?
+
+        # Whether ng-nudge's debt file is there, which the move moves.
+        attr_reader moves: bool
+
+        # Whether CrossLint's debt file is there too, which the move
+        # replaces.
+        attr_reader replaces: bool
+
+        # A survey with these fields.
+        def self.new: (text: String?, paths: Array[String], replaced: bool, debt: DebtFile?, moves: bool, replaces: bool) -> instance
+
+        # A survey with these fields.
+        def initialize: (text: String?, paths: Array[String], replaced: bool, debt: DebtFile?, moves: bool, replaces: bool) -> void
+
+        # What the debug output says under "read": whether rc.json is
+        # there, each file ng-nudge loads, whether each debt file is
+        # there, with the entries of ng-nudge's when it was read, and
+        # whether `configuration_file` is there.
+        def read: (String configuration_file) -> String
+
+        # The change that says a project with no rc.json is moved as if
+        # it held `{}`, or none when it has one.
+        def assumed: () -> Array[String]
+
+        # The changes that write or replace `configuration_file`, with
+        # `plugins`, by name, and move ng-nudge's debt file when it is
+        # there, with its entries.
+        def writes: (String configuration_file, Array[String] plugins) -> Array[String]
+
+        # A change for each file ng-nudge loads, which the move leaves
+        # where it is.
+        def left: () -> Array[String]
+
+        private
+
+        # The lines for rc.json, which is read as `{}` when there is no
+        # text, and for each file ng-nudge loads.
+        def settings_read: () -> Array[String]
+
+        # The lines for ng-nudge's debt file, with its entries when it
+        # was read, and for CrossLint's, when the move replaces it.
+        def debt_read: () -> Array[String]
+
+        # `file`, and whether it is there.
+        def existence: (String file, boolish there) -> String
+
+        # How many entries `file` has, written for a line.
+        def entries: (DebtFile file) -> String
+      end
+    end
+  end
+end

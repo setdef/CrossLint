@@ -65,6 +65,15 @@ module CrossLint
 
         private
 
+        # What the move finds in the project whose root is `root`, and
+        # rc.json converted, once every key is checked, the debt file read,
+        # and the expression of `withComment.matching` tested on each
+        # comment, before any change. Raises Mistake for anything it can't
+        # carry, and for a configuration or a debt file it would replace,
+        # unless `force`, and Mistakes for more than one. Says under "read"
+        # what it read.
+        def check: (String root, bool force) -> [Survey, Rc::Result]
+
         # Writes `configuration`, and then, when it `moves`, moves
         # ng-nudge's debt file; puts the configuration back as it was when
         # a mistake or a signal stops it before the debt file has moved.
@@ -87,24 +96,6 @@ module CrossLint
         # makes holds (`carried`), and, under "write", each of `files`:
         # what init will write or move, or would with `dry_run`.
         def said: (Rc::Result converted, Array[String] files, Array[String] carried, bool dry_run) -> void
-
-        # The lines for rc.json, which is read as `{}` when `text` is nil,
-        # and for each of `paths`, a file ng-nudge loads.
-        def settings_read: (String? text, Array[String] paths) -> String
-
-        # The lines for ng-nudge's debt file, with its entries when
-        # `debt` was read, and for CrossLint's, when `replaces`.
-        def debt_read: (DebtFile? debt, bool moves, bool replaces) -> String
-
-        # `file`, and whether it is there.
-        def existence: (String file, boolish there) -> String
-
-        # How many entries `debt` has, written for a line.
-        def entries: (DebtFile debt) -> String
-
-        # The line that says a project with no rc.json, whose `text` is
-        # nil, is moved as if it held `{}`, or none when it has one.
-        def assumed: (String? text) -> Array[String]
 
         # A line for each file only node-glob or only CrossLint finds for a
         # role of `converted`, with why, or why they weren't compared.
@@ -132,10 +123,6 @@ module CrossLint
         def setting_lines: (Setting setting, String within) -> Array[String]
 
         def kdl: (untyped value) -> String
-
-        # The lines for the configuration written, and the debt file
-        # moved, if there is one.
-        def moved: (bool replaced, Rc::Result converted, bool moves, DebtFile debt, bool replaces) -> Array[String]
 
         # Raises a Mistake when JavaScript refuses `matching`, or when it
         # and the translation of
