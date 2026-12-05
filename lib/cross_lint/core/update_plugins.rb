@@ -15,45 +15,47 @@ module CrossLint
       def untagged? = newest.nil? && !pinned?
 
       def pinned? = VersionTag.parse(listing.ref.to_s).nil?
-    end
 
-    class UpdateResult < Data.define(:updates, :dry_run, :crosslint)
-      def changes = updates.reject { |update| update.pinned? || update.current? || update.untagged? }
+      def line(dry_run:, crosslint:) = "#{listing.shown}: #{what(dry_run)}#{skips(crosslint)}#{incompatible}"
 
-      def lines = updates.map { |update| what(update) + skipped(update) + newer(update) }
-
-      private def what(update)
-        listing = update.listing
-        if update.pinned?
-          "#{listing.shown}: is at #{listing.ref}, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update leaves it alone"
-        elsif update.untagged?
-          "#{listing.shown}: has no tag that is a version, vX.Y.Z or X.Y.Z, so it stays at #{listing.ref}"
-        elsif update.current? && update.skipped.any?
-          "#{listing.shown}: stays at #{listing.ref}"
-        elsif update.current?
-          "#{listing.shown}: is at its newest #{'compatible ' if update.newer.any?}tag, #{listing.ref}"
+      private def what(dry_run)
+        ref = listing.ref
+        if pinned?
+          "is at #{ref}, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update leaves it alone"
+        elsif untagged?
+          "has no tag that is a version, vX.Y.Z or X.Y.Z, so it stays at #{ref}"
+        elsif current? && skipped.any?
+          "stays at #{ref}"
+        elsif current?
+          "is at its newest #{'compatible ' if newer.any?}tag, #{ref}"
         else
-          "#{listing.shown}: #{dry_run ? 'would move' : 'moved'} from #{listing.ref} to #{update.newest}"
+          "#{dry_run ? 'would move' : 'moved'} from #{ref} to #{newest}"
         end
       end
 
-      private def skipped(update)
-        return "" if update.skipped.empty?
+      private def skips(crosslint)
+        return "" if skipped.empty?
 
-        tags = update.skipped.map { |tag, reason| "#{tag}, which #{reason}" }
+        tags = skipped.map { |tag, reason| "#{tag}, which #{reason}" }
         "; skipped #{tags.join(', and ')}, as this is CrossLint #{crosslint}"
       end
 
       # Newer incompatible versions are named whether or not the plugin moved.
       # No update fetches them, so the line can't say whether the highest
       # one is a tag this CrossLint reads.
-      private def newer(update)
-        return "" if update.newer.empty?
+      private def incompatible
+        return "" if newer.empty?
 
-        highest = update.newer.last
-        "; newer incompatible versions: #{update.newer.join(', ')}; crosslint update --latest moves to #{highest}, " \
+        highest = newer.last
+        "; newer incompatible versions: #{newer.join(', ')}; crosslint update --latest moves to #{highest}, " \
           "or, when #{highest} needs a newer CrossLint, to the newest tag below it that this CrossLint reads"
       end
+    end
+
+    class UpdateResult < Data.define(:updates, :dry_run, :crosslint)
+      def changes = updates.reject { |update| update.pinned? || update.current? || update.untagged? }
+
+      def lines = updates.map { |update| update.line(dry_run:, crosslint:) }
     end
 
     class UpdatePlugins
@@ -111,16 +113,19 @@ module CrossLint
         return Update.new(listing:, newest: nil) unless current
 
         reach = (latest ? Latest : Compatible).new(current:)
+        versions = versions(listing, reach, tags)
+        newer = reach.newer(versions)
+        candidates = reach.reachable(versions).above(current)
+        return Update.new(listing:, newest: reach.target(versions)&.text, newer:) if candidates.empty?
+
+        newest, skipped = readable(listing, current, candidates)
+        Update.new(listing:, newest: newest.text, newer:, skipped:)
+      end
+
+      private def versions(listing, reach, tags)
         listed = tags[listing.name] ||= @shared_plugins.tags(listing.name)
         @debug&.write("tag") { TagVerdicts.new(shown: listing.shown, reach:).lines(listed).join("\n") }
-        versions = VersionTags.parse(listed)
-        newer = reach.newer(versions)
-        target = reach.target(versions)
-        return Update.new(listing:, newest: target&.text, newer:) unless target && target.version > current.version
-
-        found, skipped = readable(listing, reach.reachable(versions).above(current))
-        @debug&.write("tag") { "#{listing.shown}: takes no tag above #{current.text}, so it stays" } unless found
-        Update.new(listing:, newest: (found || current).text, newer:, skipped:)
+        VersionTags.parse(listed)
       rescue FetchError => error
         raise Mistake.new("couldn't list the tags of shared plugin #{listing.name}: " + error.message, place: listing.place)
       end
@@ -135,11 +140,10 @@ module CrossLint
         ref
       end
 
-      # The newest of `candidates`, newest first, whose manifest this
-      # CrossLint reads, and each one before it, with why it can't. Each
-      # is fetched in turn, so a tag below the one found is never fetched,
-      # and the one found is in the cache for the check that follows.
-      private def readable(listing, candidates)
+      # Each of `candidates` is fetched in turn, so a tag below the one
+      # found is never fetched, and the one found is in the cache for the
+      # check that follows.
+      private def readable(listing, current, candidates)
         skipped = [] #: Array[[String, String]]
         found = candidates.find do |tag|
           reason = unreadable(listing, tag)
@@ -147,7 +151,8 @@ module CrossLint
           @debug&.write("tag") { tried(listing, tag, reason) }
           reason.nil?
         end
-        [found, skipped]
+        @debug&.write("tag") { "#{listing.shown}: takes no tag above #{current.text}, so it stays" } unless found
+        [found || current, skipped]
       end
 
       private def tried(listing, tag, reason)

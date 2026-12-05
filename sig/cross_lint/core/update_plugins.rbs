@@ -44,6 +44,29 @@ module CrossLint
       # a prerelease tag, a branch, or a commit SHA. Update leaves it
       # alone, and never asks for its repository's tags.
       def pinned?: () -> bool
+
+      # The update as a line says it, for an update that only listed what
+      # it would change when `dry_run`, by the CrossLint whose version is
+      # `crosslint`: the plugin and its URL, and what moved, would move,
+      # or stays, each tag skipped since this CrossLint can't read it,
+      # with why, and the newer incompatible versions, with the highest,
+      # which `crosslint update --latest` moves to unless this CrossLint
+      # can't read it, and then to the newest tag below it that it can
+      # read.
+      def line: (dry_run: bool, crosslint: Version) -> String
+
+      private
+
+      # What the update did to its plugin, or why it did nothing.
+      def what: (bool dry_run) -> String
+
+      # What the line says of the tags the update skipped, naming
+      # `crosslint`, or an empty string when it skipped none.
+      def skips: (Version crosslint) -> String
+
+      # What the line says of the newer incompatible versions, or an
+      # empty string when there are none.
+      def incompatible: () -> String
     end
 
     # What `crosslint update` found for every shared plugin the
@@ -77,26 +100,8 @@ module CrossLint
       # The updates that move a plugin to another tag.
       def changes: () -> Array[Update]
 
-      # One line for each update: the plugin and its URL, and what
-      # moved, would move, or stays, each tag skipped since this CrossLint
-      # can't read it, with why, and the newer incompatible versions,
-      # with the highest, which `crosslint update --latest` moves to
-      # unless this CrossLint can't read it, and then to the newest
-      # tag below it that it can read.
+      # One line for each update, as Update#line says it.
       def lines: () -> Array[String]
-
-      private
-
-      # What the update did to its plugin, or why it did nothing.
-      def what: (Update update) -> String
-
-      # What the update says of the tags it skipped, or an empty string
-      # when it skipped none.
-      def skipped: (Update update) -> String
-
-      # What the update says of the newer incompatible versions it left,
-      # or an empty string when there are none.
-      def newer: (Update update) -> String
     end
 
     # Moves each shared plugin the configuration lists, whose ref is a
@@ -190,14 +195,23 @@ module CrossLint
       # listed so far, by URL.
       def update: (ListedPlugin listing, Hash[String, Array[String]] tags, bool latest) -> Update
 
+      # The version tags of the repository of `listing`, which `tags`
+      # holds when it has listed them for another plugin of that
+      # repository, and holds from then on otherwise. Says under "tag"
+      # whether the update may move to each tag it lists, by `reach`.
+      # Raises Mistake, at the listing's place, when they can't be listed.
+      def versions: (ListedPlugin listing, _Reach reach, Hash[String, Array[String]] tags) -> VersionTags
+
       # The ref of `listing`, a shared plugin. Raises Mistake, at the
       # listing's place, when it has no ref= or its path= is one no
       # plugin can have, before any request is made for it.
       def ref_of: (ListedPlugin listing) -> String
 
-      # The first of `candidates` that this CrossLint reads, or nil, and
-      # each one before it, with why it can't read it.
-      def readable: (ListedPlugin listing, Array[VersionTag] candidates) -> [VersionTag?, Array[[String, String]]]
+      # The first of `candidates`, the tags above `current` that the
+      # update may move to, highest first, that this CrossLint reads, or
+      # `current` when it reads none, and each one before it, with why it
+      # can't read it.
+      def readable: (ListedPlugin listing, VersionTag current, Array[VersionTag] candidates) -> [VersionTag, Array[[String, String]]]
 
       # Why this CrossLint can't read `listing` at `tag`, which it
       # fetches, or nil when it can. Raises Mistake, at the listing's
