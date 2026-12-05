@@ -11,6 +11,10 @@ class NodeJavaScriptTest < Minitest::Test
 
   JavaScriptError = CrossLint::Core::JavaScriptError
 
+  # The time limit of a port in a test that isn't about the limit, in
+  # seconds: only a hung Node reaches it, and a loaded machine doesn't.
+  HANG_LIMIT = 120
+
   FAKE_GLOB = <<~JS
     const path = require('path');
     exports.glob = async (pattern, options) => {
@@ -38,7 +42,7 @@ class NodeJavaScriptTest < Minitest::Test
     javascript_port
   end
 
-  def javascript_port = CrossLint::Adapters::NodeJavaScript.new
+  def javascript_port = CrossLint::Adapters::NodeJavaScript.new(limit: HANG_LIMIT)
 
   def test_finds_a_glob_in_the_first_folder_that_has_one_and_looks_in_a_folder_of_the_project
     write(@root, "tool/node_modules/glob/index.js", FAKE_GLOB)
@@ -103,21 +107,21 @@ class NodeJavaScriptTest < Minitest::Test
   end
 
   def test_says_what_the_program_wrote_when_it_exits_with_a_failure
-    port = CrossLint::Adapters::NodeJavaScript.new(script: "process.stderr.write('nope'); process.exit(3)")
+    port = CrossLint::Adapters::NodeJavaScript.new(script: "process.stderr.write('nope'); process.exit(3)", limit: HANG_LIMIT)
     error = assert_raises(JavaScriptError) { port.matches("a", ["a"]) }
 
     assert_equal "node exited with status 3, and wrote:\nnope", error.message
   end
 
   def test_says_what_the_program_answered_when_it_ends_without_reading_its_input
-    port = CrossLint::Adapters::NodeJavaScript.new(script: "process.exit(0)")
+    port = CrossLint::Adapters::NodeJavaScript.new(script: "process.exit(0)", limit: HANG_LIMIT)
     error = assert_raises(JavaScriptError) { port.matches("a", Array.new(50_000) { |index| "line #{index} é" }) }
 
     assert_equal %(node answered with something that isn't JSON: ""), error.message
   end
 
   def test_says_what_the_program_answered_when_it_is_not_json
-    port = CrossLint::Adapters::NodeJavaScript.new(script: "process.stdout.write('not json')")
+    port = CrossLint::Adapters::NodeJavaScript.new(script: "process.stdout.write('not json')", limit: HANG_LIMIT)
     error = assert_raises(JavaScriptError) { port.matches("a", ["a"]) }
 
     assert_equal %(node answered with something that isn't JSON: "not json"), error.message
@@ -145,7 +149,7 @@ class NodeJavaScriptTest < Minitest::Test
 
   def test_reads_what_the_program_wrote_as_utf_8_and_replaces_a_byte_that_is_not
     script = "process.stderr.write(Buffer.from([0x61, 0xc3, 0xa9, 0xff, 0x62])); process.exit(3)"
-    error = assert_raises(JavaScriptError) { with_default_external(Encoding::ISO_8859_1) { CrossLint::Adapters::NodeJavaScript.new(script:).matches("a", ["a"]) } }
+    error = assert_raises(JavaScriptError) { with_default_external(Encoding::ISO_8859_1) { CrossLint::Adapters::NodeJavaScript.new(script:, limit: HANG_LIMIT).matches("a", ["a"]) } }
 
     assert_equal "node exited with status 3, and wrote:\naé�b", error.message
   end
