@@ -1,0 +1,50 @@
+module CrossLint
+  module Core
+    module NgNudge
+      class Rc
+        # The `artifacts` of an rc.json, as the Angular plugin's `role`
+        # settings: each role with its pattern converted (Glob) and its
+        # `expects`.
+        class Roles
+          # The roles ng-nudge has, each found by `**/*.ROLE.ts`.
+          BUILT_IN: Array[String]
+
+          # What a role's name can be made of.
+          ROLE: Regexp
+
+          # The lists an `expects` can be, as the Angular plugin reads them.
+          EXPECTS: Array[Array[String]]
+
+          # A conversion that keeps its changes and mistakes in `reading`.
+          def initialize: (Reading reading) -> void
+
+          # The `role` setting of each of the `artifacts` of `data`, the
+          # rc.json, that is an object.
+          def read: (Hash[String, untyped] data) -> Array[Setting]
+
+          # Each built-in role and each role `read` added or changed, with
+          # its node-glob pattern and the path pattern it converts to.
+          def found: () -> Array[Role]
+
+          private
+
+          @reading: Reading
+
+          # The node-glob pattern of each role `read` added or changed, by
+          # name.
+          @globs: Hash[String, String]
+
+          # The `role` setting for `name`, from its entry `entry`, or nil when
+          # the entry is no object.
+          def role: (String name, untyped entry) -> Setting?
+
+          # The path pattern for the glob `pattern`, which `key` names.
+          def files: (String key, String pattern) -> String
+
+          # The `expects` setting for `given`, which `key` names.
+          def expects: (String key, untyped given) -> Setting
+        end
+      end
+    end
+  end
+end

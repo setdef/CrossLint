@@ -78,29 +78,11 @@ module CrossLint
         # The configuration's path, as messages name it.
         FILE: String
 
-        # The roles ng-nudge has, each found by `**/*.ROLE.ts`.
-        BUILT_IN: Array[String]
-
         # The keys of rc.json that ng-nudge reads.
         KEYS: Array[String]
 
-        # The names of the six rules the Angular plugin has.
-        RULES: Array[String]
-
-        # The name of the debt rule, which the debt plugin has.
-        DEBT_RULE: String
-
-        # The values of a rule's `severity`.
-        SEVERITIES: Array[String]
-
         # Each option and the values it takes.
         OPTIONS: Hash[String, Array[String]]
-
-        # What a role's name can be made of.
-        ROLE: Regexp
-
-        # The lists an `expects` can be, as the Angular plugin reads them.
-        EXPECTS: Array[Array[String]]
 
         # The place of every setting a conversion makes: the configuration,
         # on line 0, since it isn't read from a file.
@@ -108,6 +90,10 @@ module CrossLint
 
         # An object with no key, for a key that isn't there.
         NONE: Hash[String, untyped]
+
+        # A setting, as the configuration a conversion makes holds it, at
+        # PLACE.
+        def self.setting: (String name, Array[untyped] arguments, ?Hash[String, untyped] properties, ?Array[Setting] children) -> Setting
 
         # A conversion of the rc.json whose text is `text`, which Mistakes
         # name as `file`.
@@ -127,8 +113,6 @@ module CrossLint
         # What reading the file has found so far.
         @reading: Reading
 
-        @globs: Hash[String, String]
-
         # The conversion of the object `data`.
         def convert: (Hash[String, untyped] data) -> Result
 
@@ -137,9 +121,6 @@ module CrossLint
 
         # A listed plugin with these settings.
         def plugin: (String name, Array[Setting] settings) -> ListedPlugin
-
-        # A setting, as the configuration holds it.
-        def setting: (String name, Array[untyped] arguments, ?Hash[String, untyped] properties, ?Array[Setting] children) -> Setting
 
         # The path `key` gives, cleaned up, or `default` when there is none.
         # `name` is what the setting for it is called.
@@ -152,32 +133,6 @@ module CrossLint
         # `path` with each `./`, `//`, trailing `/`, and `x/..` taken
         # out, or nil when a `..` leaves the folder it starts in.
         def clean: (String path) -> String?
-
-        # The `role` of each of `artifacts`.
-        def roles: (Hash[String, untyped] data) -> Array[Setting]
-
-        # The `role` setting for `name`, from its entry `entry`, or nil when
-        # the entry is no object.
-        def role: (String name, untyped entry) -> Setting?
-
-        # Each built-in role and each role the configuration adds or
-        # changes, with its node-glob pattern and the path pattern it
-        # converts to.
-        def found_roles: () -> Array[Role]
-
-        # The path pattern for the glob `pattern`, which `key` names.
-        def files: (String key, String pattern) -> String
-
-        # The `expects` setting for `given`, which `key` names.
-        def expects: (String key, untyped given) -> Setting
-
-        # The policy lines of the rules, and the `report-entries` the
-        # debt rule's `withComment` gives, if any.
-        def rules: (Hash[String, untyped] data) -> [Array[PolicySetting], Report?]
-
-        # The policy line for a rule's `enabled` and `severity`, or nil when
-        # they change nothing.
-        def policy: (String key, String name, Hash[String, untyped] body) -> PolicySetting?
 
         # The `options` object, as a Hash, checked.
         def options: (Hash[String, untyped] data) -> Hash[String, untyped]

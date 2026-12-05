@@ -1,0 +1,36 @@
+module CrossLint
+  module Core
+    module NgNudge
+      class Rc
+        # The `rules` of an rc.json: each rule's `enabled` and `severity` as
+        # a `policy` line, and the debt rule's `withComment` as the debt
+        # plugin's `report-entries` (WithComment).
+        class Rules
+          # The names of the six rules the Angular plugin has.
+          RULES: Array[String]
+
+          # The name of the debt rule, which the debt plugin has.
+          DEBT_RULE: String
+
+          # The values of a rule's `severity`.
+          SEVERITIES: Array[String]
+
+          # A conversion that keeps its changes and mistakes in `reading`.
+          def initialize: (Reading reading) -> void
+
+          # The policy lines of the rules of `data`, the rc.json, and the
+          # `report-entries` the debt rule's `withComment` gives, if any.
+          def read: (Hash[String, untyped] data) -> [Array[PolicySetting], Report?]
+
+          private
+
+          @reading: Reading
+
+          # The policy line for a rule's `enabled` and `severity`, or nil when
+          # they change nothing.
+          def policy: (String key, String name, Hash[String, untyped] body) -> PolicySetting?
+        end
+      end
+    end
+  end
+end

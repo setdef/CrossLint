@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "json"
-require_relative "../../configuration"
 require_relative "../expression"
 require_relative "../matching"
 
@@ -51,7 +50,7 @@ module CrossLint
             properties = {} #: Hash[String, String]
             properties["commented"] = ceiling unless ceiling == "error"
             properties["matching"] = matching.translated if matching
-            Report.new(setting: Setting.new(name: "report-entries", arguments: [], properties:, children: [], place: PLACE), matching:)
+            Report.new(setting: Rc.setting("report-entries", [], properties), matching:)
           end
 
           private def matching_of(ceiling, key, expression)
