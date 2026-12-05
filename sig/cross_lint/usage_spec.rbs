@@ -84,6 +84,12 @@ module CrossLint
       # Whether every command takes the flag as well.
       attr_reader global: bool
 
+      # The children a flag may have.
+      SETTINGS: Array[String]
+
+      # Reads the flag that `line` declares, with its settings.
+      def self.read: (Line line) -> Flag
+
       # A flag with these fields.
       def self.new: (short: String?, long: String, value: String?, help: String, long_help: String?,
                      choices: Array[String]?, default: String?, global: bool) -> instance
@@ -105,6 +111,9 @@ module CrossLint
 
       # The argument's line of help.
       attr_reader help: String
+
+      # Reads the argument that `line` declares, which is written [name].
+      def self.read: (Line line) -> Argument
 
       # An argument with these fields.
       def self.new: (name: String, help: String) -> instance
@@ -133,6 +142,13 @@ module CrossLint
       # The command's examples.
       attr_reader examples: Array[Example]
 
+      # The children a command may have.
+      CHILDREN: Array[String]
+
+      # Reads the command that `line` declares, with its arguments, flags,
+      # and examples.
+      def self.read: (Line line) -> Command
+
       # A command with these fields.
       def self.new: (name: String, help: String, long_help: String?, arguments: Array[Argument],
                      flags: Array[Flag], examples: Array[Example]) -> instance
@@ -153,6 +169,9 @@ module CrossLint
       # What the example does, or nil when the heading says it.
       attr_reader help: String?
 
+      # Reads the example that `line` declares.
+      def self.read: (Line line) -> Example
+
       # An example with these fields.
       def self.new: (code: String, header: String?, help: String?) -> instance
 
@@ -168,6 +187,9 @@ module CrossLint
       # What the exit status means.
       attr_reader meaning: String
 
+      # Reads the exit status that `line` declares.
+      def self.read: (Line line) -> ExitCode
+
       # An exit status with these fields.
       def self.new: (code: Integer, meaning: String) -> instance
 
@@ -180,12 +202,6 @@ module CrossLint
 
     # The texts every spec has, since the help shows each.
     REQUIRED: Array[String]
-
-    # The children a flag may have.
-    FLAG_SETTINGS: Array[String]
-
-    # The children a command may have.
-    COMMAND_CHILDREN: Array[String]
 
     # The oldest usage that reads the spec.
     attr_reader min_usage_version: String?
@@ -247,52 +263,9 @@ module CrossLint
     private
 
     # Reads one node at the top of the spec.
-    def read_top: (Adapters::KDLDocument::Node node) -> void
+    def read_top: (Line line) -> void
 
     # Reads unknown_flags, which must be "error".
-    def read_unknown_flags: (Adapters::KDLDocument::Node node) -> void
-
-    # Reads a flag, with its settings.
-    def flag: (Adapters::KDLDocument::Node node) -> Flag
-
-    # Reads a command, with its arguments, flags, and examples.
-    def command: (Adapters::KDLDocument::Node node) -> Command
-
-    # The children of `node` with each name in `allowed`, in their order,
-    # by name, in the order of `allowed`. Raises Error at the first child
-    # with any other name.
-    def children: (Adapters::KDLDocument::Node node, Array[String] allowed) -> Hash[String, Array[Adapters::KDLDocument::Node]]
-
-    # Reads an argument, which is written [name].
-    def argument: (Adapters::KDLDocument::Node node) -> Argument
-
-    # The help= of a flag or command, the `kind` of node named `name`,
-    # which every flag and command has.
-    def help: (String kind, String name, Hash[String, untyped] properties) -> String
-
-    # Reads an example.
-    def example: (Adapters::KDLDocument::Node node) -> Example
-
-    # Reads an exit status.
-    def exit_code: (Adapters::KDLDocument::Node node) -> ExitCode
-
-    # The one argument of a node that holds only a string.
-    def text: (Adapters::KDLDocument::Node node) -> untyped
-
-    # The arguments of a node that has no properties and no children.
-    def only: (Adapters::KDLDocument::Node node, ?Integer? count) -> Array[untyped]
-
-    # The values of a node's arguments, of which there must be `count`
-    # when it is given.
-    def arguments: (Adapters::KDLDocument::Node node, Integer? count) -> Array[untyped]
-
-    # The values of a node's properties, each of which must be `allowed`.
-    def properties: (Adapters::KDLDocument::Node node, Array[String] allowed) -> Hash[String, untyped]
-
-    # Raises Error when the node has children.
-    def no_children: (Adapters::KDLDocument::Node node) -> void
-
-    # The message for a node CrossLint doesn't read.
-    def unknown: (Adapters::KDLDocument::Node node) -> String
+    def read_unknown_flags: (Line line) -> void
   end
 end

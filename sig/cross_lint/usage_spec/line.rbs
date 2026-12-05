@@ -1,0 +1,56 @@
+module CrossLint
+  class UsageSpec
+    # A node of the spec, read as CrossLint reads the spec. Each check
+    # raises UsageSpec::Error, naming the node, at what CrossLint doesn't
+    # read.
+    #
+    # ```ruby
+    # node = CrossLint::Adapters::KDLDocument.new(%(about "Checks things"), "a.kdl").nodes.first
+    # CrossLint::UsageSpec::Line.new(node).text # => "Checks things"
+    # ```
+    class Line
+      # The line of `node`.
+      def initialize: (Adapters::KDLDocument::Node node) -> void
+
+      # The node's name.
+      def name: () -> String
+
+      # The node's one argument.
+      def argument: () -> untyped
+
+      # The values of the node's arguments, of which there must be `count`
+      # when it is given.
+      def arguments: (Integer? count) -> Array[untyped]
+
+      # The values of the node's properties, each of which must be one of
+      # `allowed`.
+      def properties: (Array[String] allowed) -> Hash[String, untyped]
+
+      # The lines in the node's block with each name in `allowed`, in their
+      # order, by name, in the order of `allowed`. Raises at the first child
+      # with any other name.
+      def children: (Array[String] allowed) -> Hash[String, Array[Line]]
+
+      # Raises when the node has children.
+      def no_children: () -> void
+
+      # The arguments of a node that has no properties and no children, of
+      # which there must be `count` when it is given.
+      def only: (?Integer? count) -> Array[untyped]
+
+      # The one argument of a node that holds only a string.
+      def text: () -> untyped
+
+      # The help= among `properties`, the node's properties, which every
+      # flag, command, and argument has.
+      def help: (Hash[String, untyped] properties) -> String
+
+      # Raises, saying the node is one CrossLint doesn't read.
+      def refuse: () -> bot
+
+      private
+
+      @node: Adapters::KDLDocument::Node
+    end
+  end
+end
