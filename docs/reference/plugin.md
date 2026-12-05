@@ -159,7 +159,7 @@ A placeholder in a regex stands for what it matched in `primary`, or what the pr
 
 #### The dialect
 
-A regex is in Ruby's dialect, Onigmo, as [Ruby's documentation](https://docs.ruby-lang.org/en/master/regexp_rdoc.html) describes it, with no options, whatever language the plugin's helpers are in: CrossLint runs every regex in `plugin.kdl` itself, and a helper's regular expressions are in its language's dialect. CrossLint refuses what Ruby reads without an error but PCRE or JavaScript, the dialects most tools share, reads another way, and stops with exit status 2, saying what to write instead:
+A regex is in Ruby's dialect, Onigmo, as [Ruby's documentation](https://docs.ruby-lang.org/en/master/Regexp.html) describes it, with no options, whatever language the plugin's helpers are in: CrossLint runs every regex in `plugin.kdl` itself, and a helper's regular expressions are in its language's dialect. CrossLint refuses what Ruby reads without an error but PCRE or JavaScript, the dialects most tools share, reads another way, and stops with exit status 2, saying what to write instead:
 
 | Written | Ruby reads | Elsewhere | Write instead |
 | --- | --- | --- | --- |
@@ -181,7 +181,7 @@ Some differences have no other way to write them, so CrossLint reads them as Rub
 
 - Before CrossLint searches a file, it reads each `\r\n` and each `\r` alone as `\n`, and drops a byte order mark at its start, so a regex matches the same on every system, whatever line endings Git checked out. Write `\n` for a line ending, never `\r`.
 - A file has to be UTF-8. A file that isn't is a fault: the plugin reports nothing else, and `crosslint check` exits with 2.
-- One search for a match may run for 1 second. A search that runs longer, as one for `(a+)+\1` can on a long line of `a`s, is a fault, never a hang.
+- One search for a match may run for 1 second. A search that runs longer, as one for `^(a+)+\1$` can on a long line of `a`s that ends in a `b`, is a fault, never a hang.
 
 ## `policy`
 
