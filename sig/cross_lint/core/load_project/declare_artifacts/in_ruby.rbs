@@ -1,0 +1,32 @@
+module CrossLint
+  module Core
+    class LoadProject
+      class DeclareArtifacts
+        # Declares a plugin's artifacts with the class Artifacts that the
+        # file of its helper on CrossLint's Ruby defines.
+        class InRuby
+          # The name of the class that a helper's file that declares a plugin's
+          # artifacts defines.
+          DECLARER: Symbol
+
+          # Declares artifacts with files it loads through `crosslint_ruby`.
+          def initialize: (crosslint_ruby: _CrossLintRuby) -> void
+
+          # The artifacts the helper file `ruby` of `plugin` declares from
+          # the plugin's settings. Raises Mistake at whatever the Ruby
+          # raises, naming `ruby`'s place.
+          def call: (Plugin plugin, ArtifactsRuby ruby) -> Array[ArtifactDeclaration]
+
+          private
+
+          @crosslint_ruby: _CrossLintRuby
+
+          # The class Artifacts the helper file `ruby` defines, loaded into a
+          # namespace of its own. Raises PluginError when it defines none, or
+          # one that doesn't inherit from CrossLint::Artifacts.
+          def declaring: (Plugin plugin, ArtifactsRuby ruby) -> singleton(Artifacts)
+        end
+      end
+    end
+  end
+end

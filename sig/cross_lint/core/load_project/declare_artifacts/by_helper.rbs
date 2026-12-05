@@ -1,0 +1,64 @@
+module CrossLint
+  module Core
+    class LoadProject
+      class DeclareArtifacts
+        # Declares a plugin's artifacts with the answer of its helper that a
+        # program runs, which is sent the plugin's settings.
+        class ByHelper
+          # What a helper that declares artifacts answers when its answer
+          # declares none and names no mistake.
+          ANSWER: String
+
+          # What a helper that declares artifacts answers when an artifact in
+          # its answer isn't one.
+          ARTIFACT: String
+
+          # The fields an artifact a helper declares can have.
+          FIELDS: Array[String]
+
+          # A setting as the helper that declares a plugin's artifacts is sent
+          # it: its name, arguments, properties, children, and line.
+          def self.described: (Setting setting) -> Hash[String, untyped]
+
+          # Declares artifacts for plugins in the project at `root`, whose
+          # configuration is `file`, with helpers it runs through `helpers`.
+          # With `debug`, says under "helper" what a helper gets and
+          # answers.
+          def initialize: (root: String, file: String, helpers: _Helpers, debug: _DebugOutput?) -> void
+
+          # The artifacts the helper `declaration` names declares, the helper
+          # started for this alone and stopped after it answers. Raises
+          # Mistake at the mistake it names in a setting, and at anything else
+          # that goes wrong, naming `declaration`'s place.
+          def call: (Plugin plugin, ArtifactsHelper declaration) -> Array[ArtifactDeclaration]
+
+          private
+
+          @root: String
+
+          @file: String
+
+          @helpers: _Helpers
+
+          @debug: _DebugOutput?
+
+          # What helper `name` answers when it is sent `plugin`'s settings.
+          def answer: (Plugin plugin, String name) -> untyped
+
+          # The artifacts the answer of helper `name` declares, each at
+          # `place`. Raises PluginError at an answer that declares none.
+          def from_answer: (untyped answer, String name, Place place) -> Array[ArtifactDeclaration]
+
+          # What the answer of helper `name` holds as its artifacts. Raises
+          # PluginError at the error it reports, and Mistake, in the
+          # configuration, at the mistake it names.
+          def answered: (Hash[String, untyped] answer, String name) -> untyped
+
+          # The artifact `artifact`, as helper `name` declared it, through
+          # `declarer`. Raises PluginError at one that isn't an artifact.
+          def artifact: (Artifacts declarer, untyped artifact, String name) -> ArtifactDeclaration
+        end
+      end
+    end
+  end
+end
