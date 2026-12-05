@@ -5,8 +5,11 @@ require "open3"
 require "rbconfig"
 require_relative "../../tasks/interruption"
 
-# The crosslint program, run as a person runs it. These, ArchitectureTest,
-# and GitProjectFilesTest are the only tests that start a process.
+# The crosslint program, run as a person runs it. A test whose fact is how
+# the program starts, prints, and ends starts it, and so does the
+# tutorial, a reader's whole first run. A test whose fact is what a page
+# shows CrossLint doing runs the command line in this process, as
+# exe/crosslint runs it, since starting Ruby again proves nothing more.
 class ExeTest < Minitest::Test
   EXE = File.join(ROOT, "exe", "crosslint")
   TUTORIAL = "docs/getting-started.md"
@@ -20,10 +23,10 @@ class ExeTest < Minitest::Test
   end
 
   def test_help_prints_the_help_of_a_command_as_help_does
-    assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.commands.first), "", 0], crosslint("help", "check")
-    assert_equal crosslint("check", "--help"), crosslint("help", "check")
-    assert_equal crosslint("--help"), crosslint("help")
-    assert_equal [CrossLint::Help.new(shipped_spec).short, "", 0], crosslint
+    assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.commands.first), "", 0], command_line("help", "check")
+    assert_equal command_line("check", "--help"), command_line("help", "check")
+    assert_equal command_line("--help"), command_line("help")
+    assert_equal [CrossLint::Help.new(shipped_spec).short, "", 0], command_line
   end
 
   def test_help_exits_with_2_at_a_command_it_does_not_have
@@ -69,7 +72,7 @@ class ExeTest < Minitest::Test
       Dir.mktmpdir("crosslint") do |project|
         Open3.capture3("git", "init", "-q", chdir: project)
         ran = File.read(File.join(ROOT, page)).scan(/^```\w+\n(.*?)^```$/m).flatten.filter_map do |block|
-          next crosslint("check", chdir: project).then { |out, err, status| ["$ crosslint check\n#{out}#{err}", status] } if block.start_with?("$ crosslint check\n")
+          next command_line("check", chdir: project).then { |out, err, status| ["$ crosslint check\n#{out}#{err}", status] } if block.start_with?("$ crosslint check\n")
 
           path = block[%r{\A(?://|#|<!--) (\S+)(?: -->)?\n}, 1]
           write(project, path, block) if path
@@ -101,7 +104,7 @@ class ExeTest < Minitest::Test
           "src/cart/total.js: src/cart/total.d.ts declares no function total (modules/declaration-matches)\n",
         "crosslint: checked 2 module artifacts: 2 errors\n",
         1,
-], crosslint("check", chdir: project)
+], command_line("check", chdir: project)
     end
   end
 
@@ -117,7 +120,7 @@ class ExeTest < Minitest::Test
       write(project, path, plugin.sub(meant, typo))
       write(project, ".config/crosslint/config.kdl", configuration.sub(%(plugin "debt"\n), ""))
 
-      assert_equal ["", "#{message}\n", 2], crosslint("check", "-C", project)
+      assert_equal ["", "#{message}\n", 2], command_line("check", "-C", project)
     end
   end
 
@@ -173,5 +176,14 @@ class ExeTest < Minitest::Test
   private def crosslint(*argv, chdir: ROOT)
     out, err, status = Open3.capture3(RbConfig.ruby, EXE, *argv, stdin_data: "", chdir:)
     [out, err, status.exitstatus]
+  end
+
+  # What crosslint prints, and its status, as #crosslint gives them, with
+  # the command line run in this process as exe/crosslint runs it.
+  private def command_line(*argv, chdir: ROOT)
+    out = StringIO.new
+    err = StringIO.new
+    status = Dir.chdir(chdir) { CrossLint::CLI.new(argv, out:, err:, env: ENV).run }
+    [out.string, err.string, status]
   end
 end
