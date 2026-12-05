@@ -30,99 +30,20 @@ module CrossLint
       def root_outside: () -> String?
     end
 
-    # The tests every adapter of the configuration port passes.
+    # The tests every adapter of the configuration port passes, one
+    # module for each of the port's methods.
     module ConfigurationContract : _ConfigurationTest, Minitest::Assertions
-      # A project's root can be the folder find_root starts from.
-      def test_finds_the_root_in_the_folder_it_starts_from: () -> void
+      include FindRoot
 
-      # find_root returns the nearest folder above with a configuration.
-      def test_finds_the_nearest_root_above_the_folder_it_starts_from: () -> void
+      include Read
 
-      # find_root returns nil when no folder above has a configuration.
-      def test_finds_no_root_when_no_folder_above_has_a_configuration: () -> void
+      include ReadEveryKindOfLine
 
-      # read returns the listed plugins in order, each with its line, and
-      # no ref, settings, policy lines, warnings, or verbosity when the
-      # configuration has none.
-      def test_reads_the_plugins_in_the_order_they_are_listed: () -> void
+      include Minimum
 
-      # read returns each plugin's ref, and whether it is a built-in,
-      # local, or shared plugin.
-      def test_reads_the_ref_and_kind_of_each_plugin: () -> void
+      include SetRefs
 
-      # read returns a plugin's settings, and the settings inside them.
-      def test_reads_the_settings_block_of_a_plugin: () -> void
-
-      # read returns each policy line's name, whether it enables or
-      # disables the policy, and its severity.
-      def test_reads_what_a_policy_line_changes: () -> void
-
-      # read returns the warnings and verbosity modes.
-      def test_reads_warnings_and_verbosity: () -> void
-
-      # read raises a mistake naming the file and the line.
-      def test_names_the_file_and_line_of_a_mistake: () -> void
-
-      # read raises a mistake naming the file when there is none.
-      def test_names_the_file_when_the_project_has_no_configuration: () -> void
-
-      # minimum returns the minimum version of a configuration, from its
-      # file and a line before its plugins'.
-      def test_reads_the_minimum_version_of_a_configuration_before_its_other_lines: () -> void
-
-      # minimum returns nil for a configuration with no minimum version.
-      def test_reads_no_minimum_version_from_a_configuration_that_has_none: () -> void
-
-      # minimum returns the minimum version of a configuration whose
-      # other lines read raises a mistake at.
-      def test_reads_the_minimum_version_without_reading_the_other_lines: () -> void
-
-      # minimum raises a mistake naming the file when there is none.
-      def test_names_the_file_when_the_project_it_reads_the_minimum_version_of_has_no_configuration: () -> void
-
-      # set_refs sets the ref of the plugin it is given and nothing else
-      # that read returns.
-      def test_sets_the_ref_of_a_plugin_and_changes_nothing_else: () -> void
-
-      # set_refs changes nothing when it is given no ref, or one for a
-      # plugin the configuration doesn't list.
-      def test_changes_nothing_when_it_is_given_no_ref_or_one_for_a_plugin_the_configuration_doesnt_list: () -> void
-
-      # set_refs raises a mistake naming the file when the project has no
-      # configuration.
-      def test_names_the_file_when_the_project_it_sets_refs_in_has_no_configuration: () -> void
-
-      # exist? is true for a folder that has a configuration, and false
-      # for one below it and for one with none.
-      def test_says_whether_a_project_has_a_configuration_in_the_folder_itself: () -> void
-
-      # write puts a configuration in a folder that has none, find_root
-      # finds it from below, and read returns what was written, with
-      # strings that need escapes in it.
-      def test_writes_a_configuration_that_reads_back_as_it_was_written: () -> void
-
-      # write replaces the configuration a folder has, leaving nothing of
-      # it.
-      def test_replaces_the_configuration_it_has_whole: () -> void
-
-      # A restore point puts back the configuration a write replaced.
-      def test_puts_back_the_configuration_a_write_replaced: () -> void
-
-      # A restore point taken where there was no configuration takes away
-      # the one a write made, and changes no other project's.
-      def test_takes_away_the_configuration_a_write_made_where_there_was_none: () -> void
-
-      # write changes no other project's configuration.
-      def test_writes_the_configuration_of_one_project_and_no_other: () -> void
-
-      private
-
-      # The configuration `example_configuration_port` holds.
-      def example_configuration: () -> Core::Configuration
-
-      # A configuration with every kind of line, and strings that need
-      # escapes.
-      def written_configuration: (String file) -> Core::Configuration
+      include Write
     end
   end
 end

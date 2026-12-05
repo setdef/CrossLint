@@ -1,0 +1,39 @@
+module CrossLint
+  module Testing
+    module DebtFilesContract
+      # The tests of write and exist? every adapter of the debt-files port
+      # passes.
+      module Write : _DebtFilesTest, Minitest::Assertions
+        # Writing what read gave changes nothing read gives next.
+        def test_writes_back_what_it_read_unchanged: () -> void
+
+        # A file written with no entries reads back with none.
+        def test_reads_no_entries_from_a_file_it_wrote_with_none: () -> void
+
+        # A file written with no entries reads back with its header.
+        def test_keeps_the_header_of_a_file_with_no_entries: () -> void
+
+        # write makes the folder a file goes in.
+        def test_makes_the_folder_of_a_file_it_writes: () -> void
+
+        # exist? is true for a file write wrote.
+        def test_says_a_file_it_wrote_exists: () -> void
+
+        # exist? is false for a file beside one write wrote.
+        def test_says_a_file_beside_one_it_wrote_doesnt_exist: () -> void
+
+        # exist? is false for a file in a folder write never wrote to.
+        def test_says_a_file_in_a_folder_it_never_wrote_to_doesnt_exist: () -> void
+
+        private
+
+        # A file read back after it was written with no entries.
+        def empty_debt: () -> Core::DebtFile
+
+        # A port that has written a file with no entries to
+        # "kept/debt.tsv".
+        def kept_port: () -> _DebtFiles
+      end
+    end
+  end
+end

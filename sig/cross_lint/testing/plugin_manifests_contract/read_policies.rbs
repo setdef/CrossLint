@@ -1,0 +1,40 @@
+module CrossLint
+  module Testing
+    module PluginManifestsContract
+      # The tests of read, of the policies a manifest declares, that every
+      # adapter of the plugin-manifest port passes.
+      module ReadPolicies : _PluginManifestsTest, Minitest::Assertions
+        # read returns each policy's name, in order.
+        def test_reads_the_policies_a_manifest_declares_in_order: () -> void
+
+        # read returns the artifact each policy applies to.
+        def test_reads_what_each_policy_applies_to: () -> void
+
+        # read returns the rule each policy runs.
+        def test_reads_the_rule_each_policy_runs: () -> void
+
+        # read returns the arguments of each rule line, and none for a rule
+        # line with none.
+        def test_reads_the_arguments_of_each_rule_line: () -> void
+
+        # read returns each policy's `when` condition, with `not`, `all`,
+        # and `any` nested, and nil for a policy with none.
+        def test_reads_the_when_condition_of_a_policy: () -> void
+
+        # read returns a rule line's severity, and nil when it has none.
+        def test_reads_the_severity_of_a_rule_line_when_it_has_one: () -> void
+
+        private
+
+        # The policies of the example's manifest in "plugins/signatures".
+        def signatures_policies: () -> Array[Core::Policy]
+
+        # The rule lines of each policy of the example, in order.
+        def policy_rules: () -> Array[Array[Core::PolicyRule]]
+
+        # A condition that the piece exists.
+        def exists: (String piece) -> Core::Condition::PieceExists
+      end
+    end
+  end
+end

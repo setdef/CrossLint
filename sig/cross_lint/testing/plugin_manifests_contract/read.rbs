@@ -1,0 +1,44 @@
+module CrossLint
+  module Testing
+    module PluginManifestsContract
+      # The tests of read, of where it finds a manifest and of the
+      # artifacts, rules, and helpers it declares, that every adapter of
+      # the plugin-manifest port passes.
+      module Read : _PluginManifestsTest, Minitest::Assertions
+        # read names a manifest by its folder and the port's file.
+        def test_names_a_manifest_by_its_folder_and_the_ports_file: () -> void
+
+        # read returns each artifact's name and primary pattern.
+        def test_reads_the_name_and_primary_pattern_of_each_artifact_a_manifest_declares: () -> void
+
+        # read returns an artifact's pieces, each with its name and pattern.
+        def test_reads_the_pieces_of_an_artifact: () -> void
+
+        # read returns each rule, with the file of the helper on
+        # CrossLint's Ruby that runs it.
+        def test_reads_the_rules_a_manifest_declares: () -> void
+
+        # read returns each helper a program runs, with its command and
+        # file.
+        def test_reads_the_helpers_a_manifest_declares: () -> void
+
+        # read finds a manifest in the root folder itself.
+        def test_reads_the_manifest_of_the_root_folder_itself: () -> void
+
+        # read returns nil for a folder with no manifest.
+        def test_reads_nothing_from_a_folder_with_no_manifest: () -> void
+
+        # read raises a mistake naming the file and the line.
+        def test_names_the_file_and_line_of_a_mistake: () -> void
+
+        private
+
+        # The manifest `port` reads in `folder`, which has one.
+        def read_manifest: (_PluginManifests port, String folder) -> Core::Manifest
+
+        # The manifest of the "plugins/signatures" folder of the example.
+        def signatures_manifest: () -> Core::Manifest
+      end
+    end
+  end
+end

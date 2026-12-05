@@ -1,0 +1,29 @@
+module CrossLint
+  module Testing
+    module ConfigurationContract
+      # The tests of find_root every adapter of the configuration port
+      # passes.
+      module FindRoot : _ConfigurationTest, Minitest::Assertions
+        # A project's root can be the folder find_root starts from.
+        def test_finds_the_root_in_the_folder_it_starts_from: () -> void
+
+        # find_root returns the nearest folder above with a configuration,
+        # of two projects one inside the other.
+        def test_finds_the_nearest_root_above_the_folder_it_starts_from: () -> void
+
+        # find_root returns the outer of two projects one inside the other
+        # for a folder of the outer project beside the inner one.
+        def test_finds_the_root_above_a_folder_beside_a_project_inside_it: () -> void
+
+        # find_root returns nil when no folder above has a configuration.
+        def test_finds_no_root_when_no_folder_above_has_a_configuration: () -> void
+
+        private
+
+        # A port with a project in `folder("app")` and another inside it,
+        # in `folder("app/inner")`.
+        def nested_port: () -> _Configuration
+      end
+    end
+  end
+end

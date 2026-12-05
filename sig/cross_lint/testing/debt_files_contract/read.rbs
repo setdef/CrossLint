@@ -1,0 +1,54 @@
+module CrossLint
+  module Testing
+    module DebtFilesContract
+      # The tests of read every adapter of the debt-files port passes.
+      module Read : _DebtFilesTest, Minitest::Assertions
+        # read gives a file that doesn't exist the path it is asked for.
+        def test_reads_a_file_that_doesnt_exist_as_the_path_it_is_given: () -> void
+
+        # read gives a file that doesn't exist no entries.
+        def test_reads_no_entries_from_a_file_that_doesnt_exist: () -> void
+
+        # read gives a file that doesn't exist no header.
+        def test_reads_no_header_from_a_file_that_doesnt_exist: () -> void
+
+        # read gives a file write wrote the path it is asked for.
+        def test_reads_a_file_it_wrote_as_the_path_it_is_given: () -> void
+
+        # read gives back each entry write wrote, in order, every field
+        # kept, tabs, quotes, line endings, and text beyond ASCII included.
+        def test_reads_back_each_entry_it_wrote_in_order: () -> void
+
+        # read puts the first entry on line 2, after the header.
+        def test_reads_the_first_entry_on_line_2: () -> void
+
+        # read puts each entry on a later line than the entry before it.
+        def test_reads_each_entry_on_a_later_line_than_the_entry_before: () -> void
+
+        # read gives each entry its source.
+        def test_reads_each_entry_with_its_source: () -> void
+
+        # read gives a file write wrote a header.
+        def test_reads_a_header_from_a_file_it_wrote: () -> void
+
+        # read raises a mistake naming the file and the line.
+        def test_names_the_file_and_line_of_a_mistake: () -> void
+
+        private
+
+        # The file read at "missing/debt.tsv", where there is none.
+        def missing_debt: () -> Core::DebtFile
+
+        # Entries whose fields have tabs, quotes, line endings, text beyond
+        # ASCII, and a detail.
+        def written_entries: () -> Array[Core::DebtEntry]
+
+        # The file read back after `written_entries` are written to it.
+        def written_debt: () -> Core::DebtFile
+
+        # The fields of `entry` that write writes.
+        def entry_fields: (Core::DebtEntry entry) -> [String, String, String, String?]
+      end
+    end
+  end
+end

@@ -1,0 +1,49 @@
+module CrossLint
+  module Testing
+    module ConfigurationContract
+      # The tests of minimum every adapter of the configuration port
+      # passes.
+      module Minimum : _ConfigurationTest, Minitest::Assertions
+        # minimum returns the minimum version of a configuration as written.
+        def test_reads_the_minimum_version_of_a_configuration: () -> void
+
+        # minimum returns the minimum version's numbers.
+        def test_reads_the_minimum_version_of_a_configuration_as_its_numbers: () -> void
+
+        # minimum places the minimum version in the port's file.
+        def test_names_the_configurations_file_as_the_place_of_its_minimum_version: () -> void
+
+        # minimum places the minimum version on a line before the plugins'.
+        def test_reads_the_minimum_version_of_a_configuration_before_its_other_lines: () -> void
+
+        # minimum returns nil for a configuration with no minimum version.
+        def test_reads_no_minimum_version_from_a_configuration_that_has_none: () -> void
+
+        # minimum returns the minimum version of a configuration whose
+        # other lines read raises a mistake at.
+        def test_reads_the_minimum_version_without_reading_the_other_lines: () -> void
+
+        # read raises a mistake at a configuration with a minimum version
+        # and a mistake on a later line.
+        def test_still_refuses_a_configuration_whose_minimum_version_it_reads: () -> void
+
+        # minimum raises a mistake naming the file when there is none.
+        def test_names_the_file_when_the_project_it_reads_the_minimum_version_of_has_no_configuration: () -> void
+
+        private
+
+        # A port whose project in `folder("app")` has the minimum version
+        # "1.2".
+        def minimum_port: () -> _Configuration
+
+        # A port whose project in `folder("app")` has the minimum version
+        # "9" and a mistake on line 2.
+        def broken_port: () -> _Configuration
+
+        # The minimum version `port` reads in `folder("app")`, which has
+        # one.
+        def minimum_of: (_Configuration port) -> Core::MinimumVersion
+      end
+    end
+  end
+end

@@ -1,0 +1,68 @@
+module CrossLint
+  module Testing
+    module ConfigurationContract
+      # The tests of read, on the example's configuration, which has every
+      # kind of line, that every adapter of the configuration port passes.
+      module ReadEveryKindOfLine : _ConfigurationTest, Minitest::Assertions
+        # read returns each plugin's ref, or nil for one with none.
+        def test_reads_the_ref_of_each_plugin: () -> void
+
+        # read returns plugins whose names make them shared, built-in, and
+        # local.
+        def test_reads_the_kind_of_each_plugin: () -> void
+
+        # read returns each setting of a plugin, with its name and
+        # arguments, in order.
+        def test_reads_the_name_and_arguments_of_each_setting_of_a_plugin: () -> void
+
+        # read returns the settings inside a setting's block.
+        def test_reads_the_settings_inside_a_setting: () -> void
+
+        # read returns a setting's properties.
+        def test_reads_the_properties_of_a_setting: () -> void
+
+        # read returns no properties for a setting with none, inside a
+        # block or not.
+        def test_reads_no_properties_for_a_setting_with_none: () -> void
+
+        # read returns no settings inside a setting with no block, inside a
+        # block or not.
+        def test_reads_no_settings_inside_a_setting_with_no_block: () -> void
+
+        # read returns each policy line's name, in order.
+        def test_reads_the_policy_lines_in_order: () -> void
+
+        # read returns whether each policy line enables or disables its
+        # policy, or nil when it does neither.
+        def test_reads_whether_a_policy_line_enables_or_disables_its_policy: () -> void
+
+        # read returns each policy line's severity, or nil when it has none.
+        def test_reads_the_severity_a_policy_line_gives: () -> void
+
+        # read gives each policy line a later line than the one before it.
+        def test_gives_each_policy_line_its_line_in_order: () -> void
+
+        # read returns the warnings mode.
+        def test_reads_the_warnings_mode: () -> void
+
+        # read returns the verbosity mode.
+        def test_reads_the_verbosity_mode: () -> void
+
+        private
+
+        # The configuration `example_configuration_port` holds.
+        def example_configuration: () -> Core::Configuration
+
+        # The settings of the example's "angular" plugin.
+        def angular_settings: () -> Array[Core::Setting]
+
+        # The example's "role" setting.
+        def role_setting: () -> Core::Setting
+
+        # The example's setting with no properties and no block, and the
+        # one inside a block.
+        def settings_with_none: () -> [Core::Setting, Core::Setting]
+      end
+    end
+  end
+end

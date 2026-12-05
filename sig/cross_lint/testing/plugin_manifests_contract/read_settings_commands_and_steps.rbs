@@ -1,0 +1,42 @@
+module CrossLint
+  module Testing
+    module PluginManifestsContract
+      # The tests of read, of the policies a step reports, the settings,
+      # the commands, and the steps a manifest declares, that every adapter
+      # of the plugin-manifest port passes.
+      module ReadSettingsCommandsAndSteps : _PluginManifestsTest, Minitest::Assertions
+        # read returns the policies a step reports apart from the others.
+        def test_reads_the_policies_a_step_reports: () -> void
+
+        # read returns the settings, in order.
+        def test_reads_the_settings_a_manifest_declares: () -> void
+
+        # read returns the commands.
+        def test_reads_the_commands_a_manifest_declares: () -> void
+
+        # read returns each command's help.
+        def test_reads_the_help_of_each_command: () -> void
+
+        # read returns the steps.
+        def test_reads_the_steps_a_manifest_declares: () -> void
+
+        # read gives the policies a step reports, the settings, the
+        # commands, and the steps each a later line than the one before.
+        def test_gives_each_declaration_after_the_policies_a_later_line_than_the_one_before: () -> void
+
+        # read gives the declarations written after the policies later
+        # lines than the policies'.
+        def test_gives_the_declarations_after_the_policies_later_lines_than_the_policies: () -> void
+
+        private
+
+        # The example's manifest in "plugins/signatures".
+        def steps_manifest: () -> Core::Manifest
+
+        # The policies a step reports, the settings, the commands, and the
+        # steps of `manifest`, in that order.
+        def declarations_after_the_policies: (Core::Manifest manifest) -> Array[Core::StepPolicy | Core::SettingDeclaration | Core::CommandDeclaration | Core::StepDeclaration]
+      end
+    end
+  end
+end

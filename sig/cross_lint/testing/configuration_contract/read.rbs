@@ -1,0 +1,52 @@
+module CrossLint
+  module Testing
+    module ConfigurationContract
+      # The tests of read, on a configuration that lists plugins and
+      # nothing else, and on one with a mistake, that every adapter of the
+      # configuration port passes.
+      module Read : _ConfigurationTest, Minitest::Assertions
+        # read returns a configuration whose file is the port's file.
+        def test_reads_the_configuration_as_the_ports_file: () -> void
+
+        # read returns the listed plugins in order.
+        def test_reads_the_plugins_in_the_order_they_are_listed: () -> void
+
+        # read gives each plugin a later line than the plugin before it.
+        def test_gives_each_plugin_a_later_line_than_the_plugin_before: () -> void
+
+        # read counts lines from 1.
+        def test_counts_the_lines_of_plugins_from_1: () -> void
+
+        # read returns no ref for a plugin listed with none.
+        def test_reads_no_ref_for_a_plugin_listed_without_one: () -> void
+
+        # read returns no settings for a plugin listed with no block.
+        def test_reads_no_settings_for_a_plugin_listed_without_a_block: () -> void
+
+        # read returns no policy lines when the configuration has none.
+        def test_reads_no_policy_lines_from_a_configuration_with_none: () -> void
+
+        # read returns no warnings mode when the configuration has none.
+        def test_reads_no_warnings_mode_from_a_configuration_with_none: () -> void
+
+        # read returns no verbosity mode when the configuration has none.
+        def test_reads_no_verbosity_mode_from_a_configuration_with_none: () -> void
+
+        # read raises a mistake naming the file and the line.
+        def test_names_the_file_and_line_of_a_mistake: () -> void
+
+        # read raises a mistake naming the file when there is none.
+        def test_names_the_file_when_the_project_has_no_configuration: () -> void
+
+        private
+
+        # A port whose project in `folder("app")` lists the plugins "one",
+        # ".config/two", and "three", and nothing else.
+        def listing_port: () -> _Configuration
+
+        # The configuration `listing_port` holds.
+        def listing: () -> Core::Configuration
+      end
+    end
+  end
+end

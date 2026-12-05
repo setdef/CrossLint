@@ -1,0 +1,32 @@
+module CrossLint
+  module Testing
+    module ConfigurationContract
+      # The tests of set_refs every adapter of the configuration port
+      # passes.
+      module SetRefs : _ConfigurationTest, Minitest::Assertions
+        # set_refs sets the ref of the plugin it is given.
+        def test_sets_the_ref_of_a_plugin: () -> void
+
+        # set_refs changes nothing that read returns but the ref it sets.
+        def test_changes_nothing_but_the_ref_it_sets: () -> void
+
+        # set_refs changes nothing when it is given no ref.
+        def test_changes_nothing_when_it_is_given_no_ref: () -> void
+
+        # set_refs changes nothing when it is given a ref for a plugin the
+        # configuration doesn't list.
+        def test_changes_nothing_when_it_is_given_a_ref_for_a_plugin_the_configuration_doesnt_list: () -> void
+
+        # set_refs raises a mistake naming the file when the project has no
+        # configuration.
+        def test_names_the_file_when_the_project_it_sets_refs_in_has_no_configuration: () -> void
+
+        private
+
+        # The configuration `example_configuration_port` holds, read after
+        # set_refs sets `refs` in it.
+        def example_with_refs: (Hash[[String, String?], String] refs) -> Core::Configuration
+      end
+    end
+  end
+end

@@ -35,58 +35,16 @@ module CrossLint
       def base: () -> String
     end
 
-    # The tests every adapter of the plugin-manifest port passes.
+    # The tests every adapter of the plugin-manifest port passes: of
+    # read, by what the manifest declares, and of minimum.
     module PluginManifestsContract : _PluginManifestsTest, Minitest::Assertions
-      # read returns the artifacts, with their pieces, the rules, and
-      # the helpers the manifest declares.
-      def test_reads_the_artifacts_rules_and_helpers_a_manifest_declares: () -> void
+      include Read
 
-      # read returns each policy's name, artifact, and rules with their
-      # arguments.
-      def test_reads_what_each_policy_applies_to_and_runs: () -> void
+      include ReadPolicies
 
-      # read returns each policy's `when` condition, with `not`, `all`,
-      # and `any` nested, and nil for a policy with none.
-      def test_reads_the_when_condition_of_a_policy: () -> void
+      include ReadSettingsCommandsAndSteps
 
-      # read returns a rule line's severity, and nil when it has none.
-      def test_reads_the_severity_of_a_rule_line_when_it_has_one: () -> void
-
-      # read returns the policies a step reports apart from the others,
-      # and the settings, flags, and steps, each in order.
-      def test_reads_the_settings_commands_and_steps_a_manifest_declares: () -> void
-
-      # read finds a manifest in the root folder itself.
-      def test_reads_the_manifest_of_the_root_folder_itself: () -> void
-
-      # read returns nil for a folder with no manifest.
-      def test_reads_nothing_from_a_folder_with_no_manifest: () -> void
-
-      # minimum returns the minimum version of a manifest, from its file
-      # and a line before its artifacts'.
-      def test_reads_the_minimum_version_of_a_manifest_before_its_other_lines: () -> void
-
-      # minimum returns nil for a manifest with no minimum version, and for
-      # a folder with no manifest.
-      def test_reads_no_minimum_version_from_a_manifest_that_has_none_or_a_folder_with_no_manifest: () -> void
-
-      # minimum returns the minimum version of a manifest whose other
-      # lines read raises a mistake at.
-      def test_reads_the_minimum_version_of_a_manifest_without_reading_the_other_lines: () -> void
-
-      # read raises a mistake naming the file and the line.
-      def test_names_the_file_and_line_of_a_mistake: () -> void
-
-      private
-
-      # The manifest `port` reads in `folder`, which has one.
-      def read_manifest: (_PluginManifests port, String folder) -> Core::Manifest
-
-      # The manifest of the "plugins/signatures" folder of the example.
-      def signatures_manifest: () -> Core::Manifest
-
-      # A condition that the piece exists.
-      def exists: (String piece) -> Core::Condition::PieceExists
+      include Minimum
     end
   end
 end

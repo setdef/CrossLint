@@ -1,0 +1,38 @@
+module CrossLint
+  module Testing
+    module DebtFilesContract
+      # The tests of move every adapter of the debt-files port passes.
+      module Move : _DebtFilesTest, Minitest::Assertions
+        # read gives a moved file its new path, in a folder move made.
+        def test_reads_a_moved_file_as_its_new_path: () -> void
+
+        # move leaves the header as it was.
+        def test_moves_a_file_with_its_header_as_it_was: () -> void
+
+        # move leaves each entry as it was.
+        def test_moves_a_file_with_every_entry_as_it_was: () -> void
+
+        # exist? is false for the path a file was moved from.
+        def test_leaves_no_file_where_a_moved_file_was: () -> void
+
+        # read gives no entries at the path a file was moved from.
+        def test_reads_no_entries_where_a_moved_file_was: () -> void
+
+        # move replaces the file at the new path.
+        def test_moves_a_file_over_the_file_at_its_new_path: () -> void
+
+        # move raises a mistake naming the file to move when there is none.
+        def test_names_the_file_it_is_asked_to_move_when_there_is_none: () -> void
+
+        # move makes no file at the new path when there is none to move.
+        def test_makes_no_file_at_the_new_path_when_there_is_none_to_move: () -> void
+
+        private
+
+        # A port that has moved "old/debt.tsv" to "new/folder/debt.tsv",
+        # and the file it read at the old path before the move.
+        def moved_port: () -> [_DebtFiles, Core::DebtFile]
+      end
+    end
+  end
+end
