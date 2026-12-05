@@ -1,0 +1,47 @@
+module CrossLint
+  module Core
+    module NgNudge
+      class Rc
+        # The debt rule's `withComment`, as the debt plugin's
+        # `report-entries`: ng-nudge reads it as a ceiling on the severity
+        # of an entry that has a comment, given as true, false, a ceiling,
+        # or an object with a ceiling and a JavaScript expression, which
+        # becomes a `matching=` translated into Ruby (Expression).
+        class WithComment
+          # The values of a `withComment` ceiling.
+          CEILINGS: Array[String]
+
+          # A conversion that keeps its changes and mistakes in `reading`.
+          def initialize: (Reading reading) -> void
+
+          # The `report-entries` setting for `given`, the value of `key`.
+          # Raises Mistake, naming the key, for a value it can't carry.
+          def report: (String key, untyped given) -> Report
+
+          private
+
+          @reading: Reading
+
+          # The `report-entries` setting for `given`, an object.
+          def object_report: (String key, Hash[String, untyped] given) -> Report
+
+          # `given`, when it is a ceiling; else refuses, naming `key`.
+          def ceiling: (String key, untyped given) -> String
+
+          # A `report-entries` setting for `ceiling`, with the translation
+          # `matching`, if there is one, as its `matching=`.
+          def report_of: (String ceiling, ?Matching? matching) -> Report
+
+          # The translation of `expression`, which `key` names, or nil when
+          # there is none to carry, or the ceiling is "error", which any
+          # expression leaves as it is.
+          def matching_of: (String? ceiling, String key, String expression) -> Matching?
+
+          # The matching for the JavaScript expression `expression`, which
+          # `key` names.
+          def translate: (String key, String expression) -> Matching
+        end
+      end
+    end
+  end
+end

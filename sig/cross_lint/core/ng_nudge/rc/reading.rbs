@@ -1,0 +1,64 @@
+module CrossLint
+  module Core
+    module NgNudge
+      class Rc
+        # What reading an rc.json has found so far: each change that needs
+        # saying, and each mistake, kept so that every mistake in the file
+        # is found before the conversion stops; and how a key's value is
+        # read, checked, and converted.
+        class Reading
+          # Each change that needs saying, as a verb and what it acts on,
+          # in the order of the keys.
+          attr_reader changes: Array[String]
+
+          # A reading of the rc.json that Mistakes name as `file`.
+          def initialize: (String file) -> void
+
+          # Keeps `change` to say.
+          def note: (String change) -> nil
+
+          # What the block converts `given`, the value of `key`, to, keeping
+          # a change that says the value became `name` and what it converts
+          # to, unless that is `given` again.
+          def converted: (String key, String given, String name) { (String given) -> String } -> String
+
+          # Raises a Mistake that names `key` and says `message`.
+          def refuse: (String key, String message) -> bot
+
+          # Keeps a Mistake that names `key` and says `message`, to list with
+          # the others, and goes on.
+          def add_mistake: (String key, String message) -> nil
+
+          # What the block gives, or nil after keeping the mistakes it
+          # raised.
+          def attempt: [T] () { () -> T } -> T?
+
+          # Raises the mistakes kept so far, a Mistake for one and Mistakes
+          # for more, or does nothing when there are none.
+          def raise_any: () -> void
+
+          # Keeps a Mistake for each key of `given` that isn't one of `known`,
+          # naming the nearest spelling, and saying `why`; the key is named inside
+          # `within`, the key of the object it is in, unless that is nil.
+          def refuse_unknown: (Hash[String, untyped] given, Array[String] known, String why, ?within: String?) -> void
+
+          # `value` when it is an object, as a Hash; else refuses, naming `key`.
+          def object: (untyped value, String key) -> Hash[String, untyped]
+
+          # `value` when it is a string; else refuses, naming `key`, and saying
+          # it takes `what`.
+          def string: (untyped value, String key, String what) -> String
+
+          private
+
+          @file: String
+
+          @mistakes: Mistakes::List
+
+          # A Mistake that names `key` and says `message`.
+          def mistake: (String key, String message) -> Mistake
+        end
+      end
+    end
+  end
+end

@@ -3,12 +3,11 @@
 require "json"
 require_relative "../configuration"
 require_relative "../mistake"
-require_relative "../mistakes"
 require_relative "../spelling"
 require_relative "files"
 require_relative "glob"
-require_relative "expression"
-require_relative "matching"
+require_relative "rc/reading"
+require_relative "rc/with_comment"
 
 module CrossLint
   module Core
@@ -32,8 +31,6 @@ module CrossLint
 
         SEVERITIES = %w[error warning].freeze
 
-        CEILINGS = %w[none warning error].freeze
-
         OPTIONS = { "warnings" => %w[all none error], "verbosity" => %w[normal quiet silent] }.freeze
 
         ROLE = /\A[A-Za-z0-9_-]+\z/
@@ -47,9 +44,8 @@ module CrossLint
         def initialize(text, file: SETTINGS_FILE)
           @text = text
           @file = file
-          @changes = [] #: Array[String]
+          @reading = Reading.new(file)
           @globs = {} #: Hash[String, String]
-          @mistakes = Mistakes::List.new
         end
 
         def call
@@ -61,27 +57,20 @@ module CrossLint
         end
 
         private def convert(data)
-          refuse_unknown(data, KEYS, "ng-nudge reads only these keys")
-          @changes << "drop $schema, which CrossLint doesn't read" if data.key?("$schema")
-          src_dir = attempt { location(data, "srcDir", "src-dir", "src") } || "src"
-          tsconfig = attempt { location(data, "tsConfig", "tsconfig", "tsconfig.json") } || "tsconfig.json"
+          reading = @reading
+          reading.refuse_unknown(data, KEYS, "ng-nudge reads only these keys")
+          reading.note("drop $schema, which CrossLint doesn't read") if data.key?("$schema")
+          src_dir = reading.attempt { location(data, "srcDir", "src-dir", "src") } || "src"
+          tsconfig = reading.attempt { location(data, "tsConfig", "tsconfig", "tsconfig.json") } || "tsconfig.json"
           angular = [folder("src-dir", src_dir, "src"), folder("tsconfig", tsconfig, "tsconfig.json"), *roles(data)].compact
           policies, report = rules(data)
           options = options(data)
-          @mistakes.raise_any
+          reading.raise_any
 
           plugins = [plugin("angular", angular), plugin("debt", [report&.setting].compact)]
           Result.new(configuration: Configuration.new(file: FILE, plugins:, policies:, warnings: options["warnings"]&.to_sym, verbosity: options["verbosity"]&.to_sym),
-            changes: @changes, matching: report&.matching, src_dir:, roles: found_roles)
+            changes: reading.changes, matching: report&.matching, src_dir:, roles: found_roles)
         end
-
-        private def mistake(key, message) = Mistake.new("#{key}: #{message}", place: Place.new(file: @file))
-
-        private def refuse(key, message) = raise(mistake(key, message))
-
-        private def add_mistake(key, message) = @mistakes << mistake(key, message)
-
-        private def attempt(&) = @mistakes.attempt(&)
 
         private def parse
           JSON.parse(@text)
@@ -89,43 +78,23 @@ module CrossLint
           raise Mistake.new("isn't valid JSON; fix it, as ng-nudge's schema says: #{error.message}", place: Place.new(file: @file))
         end
 
-        private def refuse_unknown(given, known, why, within: nil)
-          (given.keys - known).each do |key|
-            add_mistake([within, key].compact.join("."), "#{Spelling.unknown('key', key, known)}; #{why}, so remove it")
-          end
-        end
-
-        private def object(value, key)
-          case value
-          when Hash then value
-          else refuse(key, "is #{JSON.generate(value)}, and it takes an object in braces")
-          end
-        end
-
-        private def string(value, key, what)
-          case value
-          when String then value
-          else refuse(key, "is #{JSON.generate(value)}, and it takes #{what}")
-          end
-        end
-
         private def plugin(name, settings) = ListedPlugin.new(name:, ref: nil, settings:, place: PLACE)
 
         private def setting(name, arguments, properties = {}, children = []) = Setting.new(name:, arguments:, properties:, children:, place: PLACE)
 
         private def location(data, key, name, default)
-          path = string(data.fetch(key, ""), key, "a path as a string, such as #{default.dump}")
+          reading = @reading
+          path = reading.string(data.fetch(key, ""), key, "a path as a string, such as #{default.dump}")
           # ng-nudge reads an empty path as the default.
           return default if path.empty?
 
           outside = "is #{path.dump}, which is outside the project; write a path inside it, relative to the project's root"
-          refuse(key, "is #{path.dump}, which has a \\ or a brace; CrossLint reads neither, so write / between folders and no brace") if path.match?(/[\\{}]/)
-          refuse(key, outside) if path.start_with?("/") || path.match?(/\A[A-Za-z]:/)
+          reading.refuse(key, "is #{path.dump}, which has a \\ or a brace; CrossLint reads neither, so write / between folders and no brace") if path.match?(/[\\{}]/)
+          reading.refuse(key, outside) if path.start_with?("/") || path.match?(/\A[A-Za-z]:/)
 
-          cleaned = clean(path) || refuse(key, outside)
-          refuse(key, "is #{path.dump}, which is no file; write the path of the tsconfig.json to read") if cleaned.empty? && name == "tsconfig"
-          @changes << "convert #{key} #{path.dump} to #{name} #{cleaned.dump}" unless cleaned == path || cleaned == default
-          cleaned
+          cleaned = clean(path) || reading.refuse(key, outside)
+          reading.refuse(key, "is #{path.dump}, which is no file; write the path of the tsconfig.json to read") if cleaned.empty? && name == "tsconfig"
+          (cleaned == default) ? cleaned : reading.converted(key, path, name) { cleaned }
         end
 
         private def folder(name, location, default) = (setting(name, [location]) unless location == default)
@@ -143,23 +112,25 @@ module CrossLint
         end
 
         private def roles(data)
-          given = attempt { object(data.fetch("artifacts", NONE), "artifacts") } || NONE
+          reading = @reading
+          given = reading.attempt { reading.object(data.fetch("artifacts", NONE), "artifacts") } || NONE
           given.filter_map { |name, entry| role(name, entry) }
         end
 
         private def role(name, entry)
+          reading = @reading
           key = "artifacts.#{name}"
-          given = attempt { object(entry, key) }
+          given = reading.attempt { reading.object(entry, key) }
           return unless given
 
-          add_mistake(key, "has a role name with a character other than a letter, digit, - or _, which a CrossLint role can't have; rename it") unless name.match?(ROLE)
-          refuse_unknown(given, %w[pattern expects], "ng-nudge reads only these", within: key)
-          pattern = attempt { string(given.fetch("pattern", ""), "#{key}.pattern", "a glob pattern as a string") } || ""
+          reading.add_mistake(key, "has a role name with a character other than a letter, digit, - or _, which a CrossLint role can't have; rename it") unless name.match?(ROLE)
+          reading.refuse_unknown(given, %w[pattern expects], "ng-nudge reads only these", within: key)
+          pattern = reading.attempt { reading.string(given.fetch("pattern", ""), "#{key}.pattern", "a glob pattern as a string") } || ""
           properties = {} #: Hash[String, untyped]
-          converted = attempt { files("#{key}.pattern", pattern) } unless pattern.empty?
+          converted = reading.attempt { files("#{key}.pattern", pattern) } unless pattern.empty?
           properties["files"] = converted if converted
           @globs[name] = pattern.empty? ? "**/*.#{name}.ts" : pattern
-          setting("role", [name], properties, given.slice("expects").filter_map { |_, value| attempt { expects("#{key}.expects", value) } })
+          setting("role", [name], properties, given.slice("expects").filter_map { |_, value| reading.attempt { expects("#{key}.expects", value) } })
         end
 
         private def found_roles
@@ -167,36 +138,35 @@ module CrossLint
         end
 
         private def files(key, pattern)
-          converted = Glob.convert(pattern)
-          @changes << "convert #{key} #{pattern.dump} to files #{converted.dump}" unless converted == pattern
-          converted
+          @reading.converted(key, pattern, "files") { |glob| Glob.convert(glob) }
         rescue Glob::Unsupported => error
-          refuse(key, "is #{pattern.dump}, which " + error.message)
+          @reading.refuse(key, "is #{pattern.dump}, which " + error.message)
         end
 
         private def expects(key, given)
           unless EXPECTS.include?(given)
-            refuse(key, "is #{JSON.generate(given)}, and CrossLint's Angular plugin takes [] or [\"spec\"] only; in ng-nudge 0.3.0 any expects list turned the role's " \
-              "checks off, so the setting never did what it says. Remove it, or write one of those")
+            @reading.refuse(key, "is #{JSON.generate(given)}, and CrossLint's Angular plugin takes [] or [\"spec\"] only; in ng-nudge 0.3.0 any expects list turned the " \
+              "role's checks off, so the setting never did what it says. Remove it, or write one of those")
           end
           setting("expects", given)
         end
 
         private def rules(data)
-          given = attempt { object(data.fetch("rules", NONE), "rules") } || NONE
+          reading = @reading
+          given = reading.attempt { reading.object(data.fetch("rules", NONE), "rules") } || NONE
           known = RULES + [DEBT_RULE]
-          (given.keys - known).each { |unknown| add_mistake("rules.#{unknown}", "#{Spelling.unknown('rule', unknown, known)}; ng-nudge has no other, so remove it") }
+          (given.keys - known).each { |unknown| reading.add_mistake("rules.#{unknown}", "#{Spelling.unknown('rule', unknown, known)}; ng-nudge has no other, so remove it") }
           report = nil #: Report?
           policies = given.filter_map do |name, rule|
             key = "rules.#{name}"
             next unless known.include?(name)
 
-            body = attempt { object(rule, key) } || next
+            body = reading.attempt { reading.object(rule, key) } || next
             body.slice("withComment").each_value do |with_comment|
               if name == DEBT_RULE
-                report = attempt { report_entries("#{key}.withComment", with_comment) }
+                report = reading.attempt { WithComment.new(reading).report("#{key}.withComment", with_comment) }
               else
-                add_mistake("#{key}.withComment", "is a setting of #{DEBT_RULE} only; remove it")
+                reading.add_mistake("#{key}.withComment", "is a setting of #{DEBT_RULE} only; remove it")
               end
             end
             policy(key, name, body)
@@ -205,76 +175,26 @@ module CrossLint
         end
 
         private def policy(key, name, body)
-          refuse_unknown(body, %w[enabled severity withComment], "ng-nudge reads only these", within: key)
+          reading = @reading
+          reading.refuse_unknown(body, %w[enabled severity withComment], "ng-nudge reads only these", within: key)
           enabled = body.fetch("enabled", true)
           enabled_ok = [true, false].include?(enabled)
-          add_mistake("#{key}.enabled", "is #{JSON.generate(enabled)}, and it takes true or false") unless enabled_ok
+          reading.add_mistake("#{key}.enabled", "is #{JSON.generate(enabled)}, and it takes true or false") unless enabled_ok
           severity = body.fetch("severity", nil)
           severity_ok = [nil, *SEVERITIES].include?(severity)
-          add_mistake("#{key}.severity", "is #{JSON.generate(severity)}, and it takes \"error\" or \"warning\"") unless severity_ok
+          reading.add_mistake("#{key}.severity", "is #{JSON.generate(severity)}, and it takes \"error\" or \"warning\"") unless severity_ok
           return if !enabled_ok || !severity_ok || (enabled && severity.nil?)
 
           PolicySetting.new(name: "#{(name == DEBT_RULE) ? 'debt' : 'angular'}/#{name}", enabled: (false unless enabled), severity: severity&.to_sym, place: PLACE)
         end
 
-        private def report_entries(key, given)
-          # ng-nudge reads withComment as a ceiling on the severity of an entry that has a comment,
-          # and a ceiling of "error" changes no severity.
-          case given
-          when true then report("warning")
-          when false then report("error")
-          when String then report(ceiling(key, given))
-          when Hash
-            refuse_unknown(given, %w[maxSeverity matching], "ng-nudge reads only these", within: key)
-            maximum = attempt do
-              ceiling("#{key}.maxSeverity", given.fetch("maxSeverity") do
-                refuse("#{key}.maxSeverity", "is missing, and withComment as an object takes it, as \"none\", \"warning\", or \"error\"")
-              end)
-            end
-            expression = attempt { string(given.fetch("matching", ""), "#{key}.matching", "a JavaScript regular expression as a string") } || ""
-            report(maximum || "error", attempt { matching_of(maximum, "#{key}.matching", expression) })
-          else
-            refuse(key, "is #{JSON.generate(given)}, and it takes true, false, \"none\", \"warning\", \"error\", or an object with maxSeverity and matching")
-          end
-        end
-
-        private def ceiling(key, given)
-          return given if CEILINGS.include?(given)
-
-          refuse(key, "is #{JSON.generate(given)}, and it takes \"none\", \"warning\", or \"error\"")
-        end
-
-        private def report(ceiling, matching = nil)
-          properties = {} #: Hash[String, String]
-          properties["commented"] = ceiling unless ceiling == "error"
-          properties["matching"] = matching.translated if matching
-          Report.new(setting: setting("report-entries", [], properties), matching:)
-        end
-
-        private def matching_of(ceiling, key, expression)
-          return if expression.empty?
-
-          if ceiling == "error"
-            @changes << "drop #{key}, which changes nothing with a maxSeverity of \"error\""
-            return
-          end
-          translate(key, expression)
-        end
-
-        private def translate(key, expression)
-          translated = Expression.translate(expression)
-          @changes << "convert #{key} #{expression.dump} to matching #{translated.dump}" unless translated == expression
-          Matching.new(key:, source: expression, translated:)
-        rescue Expression::Unsupported => error
-          refuse(key, "is #{expression.dump}, which #{error.message}; write it another way, or remove it")
-        end
-
         private def options(data)
-          options = attempt { object(data.fetch("options", NONE), "options") } || NONE
-          refuse_unknown(options, OPTIONS.keys, "ng-nudge reads only these", within: "options")
+          reading = @reading
+          options = reading.attempt { reading.object(data.fetch("options", NONE), "options") } || NONE
+          reading.refuse_unknown(options, OPTIONS.keys, "ng-nudge reads only these", within: "options")
           options.slice(*OPTIONS.keys).each do |name, value|
             choices = OPTIONS.fetch(name)
-            add_mistake("options.#{name}", "is #{JSON.generate(value)}, and it takes #{Spelling.list(choices.map(&:dump))}") unless choices.include?(value)
+            reading.add_mistake("options.#{name}", "is #{JSON.generate(value)}, and it takes #{Spelling.list(choices.map(&:dump))}") unless choices.include?(value)
           end
         end
       end
