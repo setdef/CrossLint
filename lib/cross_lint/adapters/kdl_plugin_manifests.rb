@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "../usage_spec"
 require_relative "kdl_document"
 require_relative "kdl_plugin_manifests/reader"
 

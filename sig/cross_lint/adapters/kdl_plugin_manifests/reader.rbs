@@ -18,12 +18,14 @@ module CrossLint
 
         @helpers: Helpers
 
-        @conditions: Conditions
-
         @artifacts: ArtifactDeclarations
 
-        # Each node at the top of `document` called `name`, read by `read`.
-        def nodes: [T] (String name) { (KDLDocument::Node node) -> T } -> Array[T]
+        @policies: Policies
+
+        @commands: Commands
+
+        # The nodes at the top of `document` called `name`.
+        def nodes: (String name) -> Array[KDLDocument::Node]
 
         # Each node at the top of `document` called `name` that takes a name
         # alone, read by the block from its name and place.
@@ -32,28 +34,12 @@ module CrossLint
         # The name of `node`, which takes nothing else, as `usage` shows.
         def named: (KDLDocument::Node node, String usage) -> String
 
-        # Reads a `policy` node.
-        def policy: (KDLDocument::Node node) -> Core::Policy
-
-        # Reads a policy's `rule` node.
-        def policy_rule: (KDLDocument::Node node) -> Core::PolicyRule
-
-        # Reads a `rule` node, which names the helper that runs the rule.
+        # Reads a `rule` node, which names the helper that runs it.
         def rule: (KDLDocument::Node node) -> Core::RuleDeclaration
 
         # Reads the `artifacts` node, if there is one, which names the helper
         # that declares more artifacts, as the manifest's field for it.
         def artifacts: () -> ({artifacts_ruby: Core::ArtifactsRuby} | {artifacts_helper: Core::ArtifactsHelper} | {})
-
-        # Reads a `command` node, and the `flag` nodes in its block.
-        def command: (KDLDocument::Node node) -> Core::CommandDeclaration
-
-        # Reads a `flag` node in a command's block, written in the usage
-        # spec's syntax.
-        def command_flag: (KDLDocument::Node node) -> Core::CommandFlag
-
-        # Checks that the node has no properties and no children.
-        def no_more: (KDLDocument::Node node) -> void
 
         # Checks that the node has no children.
         def no_children: (KDLDocument::Node node) -> void

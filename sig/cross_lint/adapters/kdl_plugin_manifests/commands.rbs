@@ -1,0 +1,28 @@
+module CrossLint
+  module Adapters
+    class KDLPluginManifests
+      # Reads a manifest's `command` nodes, each with the `flag` nodes in
+      # its block, written in the usage spec's syntax. Raises
+      # Core::Mistake at the first line it can't read.
+      class Commands
+        # A reader of the commands in `document`.
+        def initialize: (KDLDocument document) -> void
+
+        # The command the `command` node `node` declares.
+        def declared: (KDLDocument::Node node) -> Core::CommandDeclaration
+
+        private
+
+        @document: KDLDocument
+
+        # Reads a `flag` node in a command's block.
+        def flag: (KDLDocument::Node node) -> Core::CommandFlag
+
+        # The help= of `node`, which must be a string with text. Raises
+        # Core::Mistake, starting with `shown`, as `command "update"`, when
+        # it has none or an empty one.
+        def help: (KDLDocument::Node node, String shown) -> String
+      end
+    end
+  end
+end
