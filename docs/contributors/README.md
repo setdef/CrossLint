@@ -57,7 +57,7 @@ $ mise exec -- bundle exec rake check
 
 A test run (`test`, `test:rbs`, and `test:oldest_node`) fails on any Ruby warning about a file of the project, in `lib/`, `exe/`, `tasks/`, `test/`, or `plugins/`, and prints each warning with its file and line at the end; warnings about gems and Ruby's own files don't fail it.
 
-Each check runs as a `rake` of its own and runs to its end, whichever check fails. `rake check` prints each check's output whole, in the order above, once that check and the ones before it have ended, then names the checks that failed. Ctrl-C stops every check that is running.
+Each check runs as a `rake` of its own and runs to its end, whichever check fails. `rake check` prints each check's output whole, in the order above, once that check and the ones before it have ended, then names the checks that failed. Each check runs in a process tree of its own, as a plugin's helper does: a process group on macOS and Linux, and a job object on Windows. Ctrl-C ends every check that is running at once, with every process it started, and when a check exits, `rake check` ends whatever it left running.
 
 `bundle exec rake -T` lists each check as a separate task, so that you can run one while you work, such as `rake rubocop` or `rake test`:
 
