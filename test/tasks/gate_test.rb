@@ -2,10 +2,16 @@
 
 require "test_helper"
 require "rbconfig"
+require "timeout"
 require_relative "../../tasks/gate"
 
 # tasks/gate.rb, with steps that are short Ruby scripts.
 class GateTest < Minitest::Test
+  # The longest a test waits for an event, in seconds. A test that waits
+  # for one fails when it hasn't come by then, and nothing else decides how
+  # long a test takes.
+  EVENT_LIMIT = 30
+
   def setup
     @folder = Dir.mktmpdir("crosslint-gate-test")
     @out = StringIO.new
@@ -18,7 +24,7 @@ class GateTest < Minitest::Test
   def test_prints_each_step_whole_in_the_order_the_lanes_list_them
     marker = File.join(@folder, "fast-ended")
     scripts = {
-      "slow" => "sleep 0.01 until File.exist?(#{marker.inspect}); puts 'slow one'; $stdout.flush; warn 'slow two'",
+      "slow" => "require 'timeout'; Timeout.timeout(#{EVENT_LIMIT}) { sleep 0.01 until File.exist?(#{marker.inspect}) }; puts 'slow one'; $stdout.flush; warn 'slow two'",
       "fast" => "puts 'fast'; File.write(#{marker.inspect}, '')",
     }
 
@@ -61,7 +67,7 @@ class GateTest < Minitest::Test
     scripts = { "long" => "File.write(#{pid_file.inspect}, Process.pid.to_s); sleep 60", "next" => "File.write(#{started.inspect}, '')" }
     running = Thread.new { gate([%w[long next]], scripts).call }
     running.report_on_exception = false
-    sleep 0.01 until File.size?(pid_file)
+    Timeout.timeout(EVENT_LIMIT) { sleep 0.01 until File.size?(pid_file) }
     begun = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
     running.raise(Interrupt)
