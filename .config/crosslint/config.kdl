@@ -1,7 +1,9 @@
 // CrossLint's own configuration: the plugin that checks each file under
-// lib/ has its signature under sig/, and the shared plugins of plugins/
+// lib/ has its signature under sig/, no comment sits directly above a
+// definition in lib/, and the shared plugins of plugins/
 // that fit this repository, from their folders.
 plugin ".config/crosslint/signatures"
+plugin ".config/crosslint/definition-comments"
 plugin "./plugins/agents-md"
 plugin "./plugins/markdown-links"
 plugin "./plugins/decision-log" {

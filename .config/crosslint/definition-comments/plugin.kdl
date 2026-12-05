@@ -1,0 +1,14 @@
+// No comment sits directly above a def, class, or module in lib/: it would
+// be RDoc, and the doc comment goes in the matching file under sig/
+// (CONTRIBUTING.md, "Writing code"). A comment line counts when the next
+// line that isn't blank starts a definition, which `private def` does too.
+// The magic comment at the top of a file is no doc comment.
+artifact "ruby-source" {
+  primary "lib/{path}.rb"
+  piece "comment-above-definition" "lib/{path}.rb" regex=#"^[ \t]*#(?! frozen_string_literal:)[^\n]*\n(?:[ \t]*\n)*[ \t]*(?:(?:private|public|protected)[ \t]+)?(?:def|class|module)\b"#
+}
+
+policy "no-comment-above-definition" {
+  applies-to "ruby-source"
+  rule "piece-absent" piece="comment-above-definition"
+}

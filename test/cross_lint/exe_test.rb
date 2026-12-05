@@ -42,7 +42,7 @@ class ExeTest < Minitest::Test
     markdown, = Open3.capture3("git", "-C", ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.md")
     documents = markdown.split("\0").uniq.size
 
-    assert_equal ["", "crosslint: checked #{count} ruby-file, 1 agents-md, #{documents} markdown-file, 1 index, and #{documents} document artifacts: no violations\n", 0],
+    assert_equal ["", "crosslint: checked #{count} ruby-file, #{count} ruby-source, 1 agents-md, #{documents} markdown-file, 1 index, and #{documents} document artifacts: no violations\n", 0],
       crosslint("check", chdir: File.join(ROOT, "lib"))
   end
 
