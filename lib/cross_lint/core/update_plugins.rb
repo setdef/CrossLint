@@ -2,6 +2,8 @@
 
 require_relative "update_plugins/compatible"
 require_relative "update_plugins/latest"
+require_relative "update_plugins/search"
+require_relative "update_plugins/tags"
 
 module CrossLint
   module Core
@@ -55,6 +57,24 @@ module CrossLint
       def changes = updates.reject { |update| update.pinned? || update.current? || update.untagged? }
 
       def lines = updates.map { |update| update.line(dry_run:, crosslint:) }
+
+      def refs
+        changes.to_h do |change|
+          # A change always has a newest tag: a plugin with none is untagged.
+          newest = change.newest #: String
+          listing = change.listing
+          key = [listing.name, listing.path] #: [String, String?]
+          [key, newest]
+        end
+      end
+
+      def written(file)
+        changes = self.changes
+        set, left = dry_run ? ["would set", "would leave"] : ["set", "left"]
+        return "#{file}: #{left} it as it is, since no plugin moves" if changes.empty?
+
+        changes.map { |change| "#{file}: #{set} ref=#{change.newest} of #{change.listing.shown}, where it was #{change.listing.ref}" }.join("\n")
+      end
     end
 
     class UpdatePlugins
@@ -71,105 +91,16 @@ module CrossLint
         @configuration.minimum(root)&.check(@crosslint)
         configuration = @configuration.read(root)
         SharedPlugin.refuse_secrets(configuration)
-        shared = configuration.plugins.select { |listing| listing.shared?(@shared_plugins) }
-        # Plugins listed from folders of one repository share its tags.
-        tags = {} #: Hash[String, Array[String]]
-        result = UpdateResult.new(updates: shared.map { |listing| update(listing, tags, latest) }, dry_run:, crosslint: @crosslint)
-        changes = result.changes
-        @configuration.set_refs(root, refs(changes)) unless dry_run || changes.empty?
-        @debug&.write("write") { writing(configuration.file, changes, dry_run) }
+        result = UpdateResult.new(updates: updates(configuration, latest ? Latest : Compatible), dry_run:, crosslint: @crosslint)
+        @configuration.set_refs(root, result.refs) unless dry_run || result.changes.empty?
+        @debug&.write("write") { result.written(configuration.file) }
         result
       end
 
-      private def writing(file, changes, dry_run)
-        set, left = dry_run ? ["would set", "would leave"] : ["set", "left"]
-        return "#{file}: #{left} it as it is, since no plugin moves" if changes.empty?
-
-        changes.map { |change| "#{file}: #{set} ref=#{change.newest} of #{change.listing.shown}, where it was #{change.listing.ref}" }.join("\n")
-      end
-
-      private def considered(listing, ref, current)
-        place = listing.place
-        line = "#{listing.shown}: listed at #{ref} on line #{place.line} of #{place.file}"
-        current ? line : "#{line}, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update asks for no tags"
-      end
-
-      private def refs(changes)
-        changes.to_h do |change|
-          # A change always has a newest tag: a plugin with none is untagged.
-          newest = change.newest #: String
-          key = [change.listing.name, change.listing.path] #: [String, String?]
-          [key, newest]
-        end
-      end
-
-      private def update(listing, tags, latest)
-        ref = ref_of(listing)
-        # No request for a ref that is no version: a prerelease or a
-        # commit is somewhere a person put it.
-        current = VersionTag.parse(ref)
-        @debug&.write("plugin") { considered(listing, ref, current) }
-        return Update.new(listing:, newest: nil) unless current
-
-        reach = (latest ? Latest : Compatible).new(current:)
-        versions = versions(listing, reach, tags)
-        newer = reach.newer(versions)
-        candidates = reach.reachable(versions).above(current)
-        return Update.new(listing:, newest: reach.target(versions)&.text, newer:) if candidates.empty?
-
-        newest, skipped = readable(listing, current, candidates)
-        Update.new(listing:, newest: newest.text, newer:, skipped:)
-      end
-
-      private def versions(listing, reach, tags)
-        listed = tags[listing.name] ||= @shared_plugins.tags(listing.name)
-        @debug&.write("tag") { TagVerdicts.new(shown: listing.shown, reach:).lines(listed).join("\n") }
-        VersionTags.parse(listed)
-      rescue FetchError => error
-        raise Mistake.new("couldn't list the tags of shared plugin #{listing.name}: " + error.message, place: listing.place)
-      end
-
-      private def ref_of(listing)
-        ref = listing.ref || raise(Mistake.new("shared plugin #{listing.shown.dump} needs ref=, a tag or a full commit SHA", place: listing.place))
-        refusal = SharedPlugin.path_refusal(listing.name, ref, listing.path)
-        raise Mistake.new(refusal, place: listing.place) if refusal
-
-        ref
-      end
-
-      private def readable(listing, current, candidates)
-        skipped = [] #: Array[[String, String]]
-        found = candidates.find do |tag|
-          reason = unreadable(listing, tag)
-          skipped << [tag.text, reason] if reason
-          @debug&.write("tag") { tried(listing, tag, reason) }
-          reason.nil?
-        end
-        @debug&.write("tag") { "#{listing.shown}: takes no tag above #{current.text}, so it stays" } unless found
-        [found || current, skipped]
-      end
-
-      private def tried(listing, tag, reason)
-        return "#{listing.shown}: takes #{tag.text}, whose manifest this CrossLint reads" unless reason
-
-        "#{listing.shown}: skips #{tag.text}, which #{reason}, as this is CrossLint #{@crosslint}"
-      end
-
-      private def unreadable(listing, tag)
-        folder = @shared_plugins.fetch(listing.name, tag.text)
-        unread(folder, listing.path || "")
-      rescue FetchError => error
-        raise Mistake.new("couldn't fetch shared plugin #{listing.plugin_name} from #{listing.name} at #{tag.text}: " + error.message,
-          place: listing.place)
-      end
-
-      private def unread(folder, path)
-        minimum = @manifests.minimum(folder, path)
-        minimum.requirement unless minimum.nil? || minimum.met_by?(@crosslint)
-      # A tag whose crosslint line is a mistake is one this CrossLint can't
-      # read, and not a reason to stop the update of every other plugin.
-      rescue Mistake => mistake
-        "has a crosslint line this CrossLint can't read: #{mistake.location}: #{mistake.message}"
+      private def updates(configuration, reach)
+        tags = Tags.new(shared_plugins: @shared_plugins, manifests: @manifests, crosslint: @crosslint)
+        shared = configuration.plugins.select { |listing| listing.shared?(@shared_plugins) }
+        shared.map { |listing| Search.new(listing:, tags:, reach:, debug: @debug).call }
       end
     end
   end

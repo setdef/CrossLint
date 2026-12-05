@@ -1,0 +1,42 @@
+module CrossLint
+  module Core
+    class UpdatePlugins
+      # The tags of the shared plugins' repositories, as one update reads
+      # them: it lists each repository's tags once, for every plugin
+      # listed from a folder of it, and fetches a tag to read the minimum
+      # version of a plugin's manifest there.
+      class Tags
+        # The version of the CrossLint that reads the manifests.
+        attr_reader crosslint: Version
+
+        # Tags that it lists and fetches through `shared_plugins`, and
+        # whose manifests it reads through `manifests`, for the CrossLint
+        # whose version is `crosslint`.
+        def initialize: (shared_plugins: _SharedPlugins, manifests: _PluginManifests, crosslint: Version) -> void
+
+        # The tags of the repository at `url`, as `shared_plugins` lists
+        # them, listed once. Raises FetchError when they can't be listed.
+        def listed: (String url) -> Array[String]
+
+        # Why this CrossLint can't read the manifest in folder `path` of
+        # the repository at `url`, at `tag`, which it fetches, or nil when
+        # it can: the manifest's minimum version is newer, or its
+        # crosslint line is one this CrossLint can't read. Raises
+        # FetchError when the tag can't be fetched.
+        def unreadable: (String url, String tag, String path) -> String?
+
+        private
+
+        @shared_plugins: _SharedPlugins
+
+        @manifests: _PluginManifests
+
+        @listed: Hash[String, Array[String]]
+
+        # Why this CrossLint can't read the manifest in `path` of `folder`,
+        # or nil when it can.
+        def unread: (String folder, String path) -> String?
+      end
+    end
+  end
+end

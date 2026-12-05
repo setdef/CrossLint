@@ -1,0 +1,78 @@
+module CrossLint
+  module Core
+    class UpdatePlugins
+      # The search for the tag one shared plugin moves to: it reads the
+      # plugin's ref, lists its repository's tags, and fetches the tags
+      # above the ref that it may move to, the highest first, until it
+      # finds one whose manifest this CrossLint reads.
+      class Search
+        # How far the search may move the plugin from the tag it is at:
+        # Compatible, or Latest under --latest.
+        type reach = singleton(Compatible) | singleton(Latest)
+
+        # The search for the shared plugin `listing`, which lists and
+        # fetches its repository's tags through `tags`, and may move it as
+        # far as `reach` allows. With `debug`, it says on it what it does at
+        # each step: under "plugin", the plugin with its ref, and under
+        # "tag", each tag its repository lists, with whether the plugin may
+        # move to it, and each tag it tries, skips with why, or takes.
+        def initialize: (listing: ListedPlugin, tags: Tags, reach: reach, ?debug: _DebugOutput?) -> void
+
+        # The update of the plugin. A plugin whose ref is no version tag
+        # stays, and no request is made for it. Raises Mistake, at the
+        # listing's place, when it has no ref= or its path= is one no
+        # plugin can have, before any request is made for it, or when its
+        # repository's tags can't be listed, or a tag can't be fetched.
+        def call: () -> Update
+
+        private
+
+        @listing: ListedPlugin
+
+        @tags: Tags
+
+        @reach: reach
+
+        @debug: _DebugOutput?
+
+        # The plugin's ref. Raises Mistake when it has none, or its path=
+        # is one no plugin can have.
+        def listed_ref: () -> String
+
+        # What the search says under "plugin" of the plugin, listed at
+        # `ref`, which is `current` as a version tag, or nil when it is
+        # none.
+        def considered: (String ref, VersionTag? current) -> String
+
+        # The update of the plugin, at a version tag, as far as `reach`
+        # allows.
+        def moved: (Compatible | Latest reach) -> Update
+
+        # The version tags of the plugin's repository. Says under "tag"
+        # whether the plugin may move to each tag it lists, by `reach`.
+        # Raises Mistake when they can't be listed.
+        def versions: (Compatible | Latest reach) -> VersionTags
+
+        # The first of `candidates`, the tags above `current` that the
+        # plugin may move to, highest first, that this CrossLint reads, or
+        # `current` when it reads none, and each one before it, with why it
+        # can't read it. It fetches the candidates in turn, so a tag below
+        # the one found is never fetched, and the one found is in the cache
+        # for the check that follows.
+        def readable: (VersionTag current, Array[VersionTag] candidates) -> [VersionTag, Array[[String, String]]]
+
+        # What the search says under "tag" of `tag`, which it fetched to
+        # read its manifest: that it takes it, or skips it for `reason`.
+        def tried: (VersionTag tag, String? reason) -> String
+
+        # Why this CrossLint can't read the plugin at `tag`, which it
+        # fetches, or nil when it can. Raises Mistake when the tag can't be
+        # fetched.
+        def unreadable: (VersionTag tag) -> String?
+
+        # A Mistake that says `message`, at the listing's place.
+        def mistake: (String message) -> Mistake
+      end
+    end
+  end
+end

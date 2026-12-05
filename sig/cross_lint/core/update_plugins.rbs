@@ -103,6 +103,15 @@ module CrossLint
 
       # One line for each update, as Update#line says it.
       def lines: () -> Array[String]
+
+      # The tag each of the changes moves its plugin to, by the plugin's
+      # URL and path.
+      def refs: () -> Hash[[String, String?], String]
+
+      # What the update says under "write" of `file`: for each change, the
+      # ref it sets there, or would set when `dry_run`, or one line saying
+      # that no plugin moves.
+      def written: (String file) -> String
     end
 
     # Moves each shared plugin the configuration lists, whose ref is a
@@ -176,54 +185,9 @@ module CrossLint
 
       @debug: _DebugOutput?
 
-      # What update says under "write": for each of `changes`, the ref it
-      # sets in `file`, or one line saying that no plugin moves.
-      def writing: (String file, Array[Update] changes, bool dry_run) -> String
-
-      # What update says under "plugin" of `listing`, listed at `ref`,
-      # which is `current` as a version tag, or nil when it is none.
-      def considered: (ListedPlugin listing, String ref, VersionTag? current) -> String
-
-      # What update says under "tag" of `tag`, which it fetched to read
-      # its manifest: that it takes it, or skips it for `reason`.
-      def tried: (ListedPlugin listing, VersionTag tag, String? reason) -> String
-
-      # The tag each of `changes` moves its plugin to, by the plugin's URL
-      # and path.
-      def refs: (Array[Update] changes) -> Hash[[String, String?], String]
-
-      # The update of the shared plugin `listing`. `tags` holds the tags
-      # listed so far, by URL.
-      def update: (ListedPlugin listing, Hash[String, Array[String]] tags, bool latest) -> Update
-
-      # The version tags of the repository of `listing`, which `tags`
-      # holds when it has listed them for another plugin of that
-      # repository, and holds from then on otherwise. Says under "tag"
-      # whether the update may move to each tag it lists, by `reach`.
-      # Raises Mistake, at the listing's place, when they can't be listed.
-      def versions: (ListedPlugin listing, _Reach reach, Hash[String, Array[String]] tags) -> VersionTags
-
-      # The ref of `listing`, a shared plugin. Raises Mistake, at the
-      # listing's place, when it has no ref= or its path= is one no
-      # plugin can have, before any request is made for it.
-      def ref_of: (ListedPlugin listing) -> String
-
-      # The first of `candidates`, the tags above `current` that the
-      # update may move to, highest first, that this CrossLint reads, or
-      # `current` when it reads none, and each one before it, with why it
-      # can't read it. It fetches the candidates in turn, so a tag below
-      # the one found is never fetched, and the one found is in the cache
-      # for the check that follows.
-      def readable: (ListedPlugin listing, VersionTag current, Array[VersionTag] candidates) -> [VersionTag, Array[[String, String]]]
-
-      # Why this CrossLint can't read `listing` at `tag`, which it
-      # fetches, or nil when it can. Raises Mistake, at the listing's
-      # place, when the tag can't be fetched.
-      def unreadable: (ListedPlugin listing, VersionTag tag) -> String?
-
-      # Why this CrossLint can't read the manifest in `path` of `folder`,
-      # or nil when it can.
-      def unread: (String folder, String path) -> String?
+      # The update of each shared plugin `configuration` lists, in its
+      # order, each searched with `reach`.
+      def updates: (Configuration configuration, Search::reach reach) -> Array[Update]
     end
   end
 end
