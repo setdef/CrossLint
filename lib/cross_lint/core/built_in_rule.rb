@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "artifact"
+require_relative "spelling"
 
 module CrossLint
   module Core
@@ -11,6 +12,17 @@ module CrossLint
       ].freeze
 
       def self.named(name) = ALL.find { |rule| rule.name == name }
+
+      def refusal(given)
+        names = given.keys
+        unknown = names - arguments
+        return "#{Spelling.unknown('argument', unknown.first, arguments)} for rule #{name.dump}" unless unknown.empty?
+
+        missing = arguments - names
+        return "rule #{name.dump} needs #{missing.first}=NAME" unless missing.empty?
+
+        "piece= takes the name of a piece, as a string" unless given.fetch("piece").is_a?(String)
+      end
 
       def results(artifact, arguments, _read)
         detail = arguments.fetch("piece")

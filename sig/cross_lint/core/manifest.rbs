@@ -105,6 +105,16 @@ module CrossLint
 
       # The artifact `artifact`, named at `place`.
       def initialize: (artifact: String, place: Place) -> void
+
+      # The plugin and the artifact this names, by name: an artifact of
+      # `plugin`'s unless it names another plugin before a /.
+      #
+      # ```ruby
+      # place = CrossLint::Core::Place.new(file: "plugin.kdl", line: 4)
+      # CrossLint::Core::AppliesTo.new(artifact: "angular/component", place:).target("tests") # => ["angular", "component"]
+      # CrossLint::Core::AppliesTo.new(artifact: "ruby-file", place:).target("tests") # => ["tests", "ruby-file"]
+      # ```
+      def target: (String plugin) -> [String, String]
     end
 
     # A rule a policy runs: the rule's name, its arguments, and the

@@ -51,10 +51,9 @@ module CrossLint
         end
 
         private def target(applies_to)
-          before, slash, after = applies_to.artifact.partition("/")
-          owner_name, name = slash.empty? ? [@plugin.name, before] : [before, after]
-          owner = @plugins.find { |listed| listed.name == owner_name }
-          fail_at(applies_to, Spelling.unknown("plugin", owner_name, @plugins.map(&:name))) unless owner
+          owner_name, name = applies_to.target(@plugin.name)
+          owner = @plugins.find { |listed| listed.name == owner_name } ||
+            fail_at(applies_to, Spelling.unknown("plugin", owner_name, @plugins.map(&:name)))
           artifacts = owner.manifest.artifacts
           artifacts.find { |artifact| artifact.name == name } ||
             fail_at(applies_to, Spelling.unknown("artifact", name, artifacts.map(&:name), none: "#{owner.name} declares none"))
@@ -64,17 +63,9 @@ module CrossLint
           built_in = BuiltInRule.named(rule.name)
           return check_helpers_rule(rule) unless built_in
 
-          name = rule.name.dump
-          arguments = rule.arguments
-          given = arguments.keys
-          taken = built_in.arguments
-          unknown = given - taken
-          fail_at(rule, Spelling.unknown("argument", unknown.first, taken) + " for rule #{name}") unless unknown.empty?
-          missing = taken - given
-          fail_at(rule, "rule #{name} needs #{missing.first}=NAME") unless missing.empty?
-          piece = arguments.fetch("piece")
-          fail_at(rule, "piece= takes the name of a piece, as a string") unless piece.is_a?(String)
-          check_piece(artifact, piece, rule) if artifact
+          refusal = built_in.refusal(rule.arguments)
+          fail_at(rule, refusal) if refusal
+          check_piece(artifact, rule.arguments.fetch("piece"), rule) if artifact
         end
 
         private def check_helpers_rule(rule)

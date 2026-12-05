@@ -12,8 +12,7 @@ module CrossLint
           return manifest.artifacts.select { |artifact| named.all? { |piece| artifact.piece(piece) } }.map { |artifact| [name, artifact.name] }
         end
 
-        owner, slash, artifact = applies_to.artifact.partition("/")
-        [slash.empty? ? [name, owner] : [owner, artifact]]
+        [applies_to.target(name)]
       end
     end
 

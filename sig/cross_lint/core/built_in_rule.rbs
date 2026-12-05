@@ -28,6 +28,16 @@ module CrossLint
       # The built-in rule called `name`, or nil.
       def self.named: (String name) -> BuiltInRule?
 
+      # Why a policy can't run the rule with `given`, its arguments by
+      # name, or nil when it can: an argument the rule doesn't take, one
+      # it takes and isn't given, or a piece= that isn't a string.
+      #
+      # ```ruby
+      # CrossLint::Core::BuiltInRule.named("piece-exists").refusal({"piece" => "test"}) # => nil
+      # CrossLint::Core::BuiltInRule.named("piece-exists").refusal({}) # => "rule \"piece-exists\" needs piece=NAME"
+      # ```
+      def refusal: (Hash[String, untyped] given) -> String?
+
       # The messages of the violations the rule reports for `artifact`,
       # given a policy's `arguments`: for piece-exists, one when the
       # piece doesn't exist; for piece-absent, one when it does.

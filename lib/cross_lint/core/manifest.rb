@@ -32,7 +32,12 @@ module CrossLint
       def piece(name) = pieces.find { |piece| piece.name == name }
     end
 
-    class AppliesTo < Data.define(:artifact, :place); end
+    class AppliesTo < Data.define(:artifact, :place)
+      def target(plugin)
+        owner, slash, name = artifact.partition("/")
+        slash.empty? ? [plugin, owner] : [owner, name]
+      end
+    end
 
     class PolicyRule < Data.define(:name, :arguments, :severity, :place)
       def explanation = name + written_arguments
