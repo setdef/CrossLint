@@ -115,6 +115,8 @@ Minitest::TestTask.create("test:rbs") do |task|
   task.warning = true
   task.test_prelude = [
     'ENV["RBS_TEST_TARGET"] = "CrossLint::*"',
+    # RBS aliases each hooked test_* method to more test_* names, so Minitest would run every contract test three times.
+    'ENV["RBS_TEST_SKIP"] = "::CrossLint::Testing::*"',
     'ENV["RBS_TEST_OPT"] = "-r digest -r ferro-kdl -r fileutils -r json -r minitest -r open3 -r pathname -r securerandom -r strscan -I sig"',
     'ENV["RBS_TEST_RAISE"] = "true"',
     'ENV["RBS_TEST_LOGLEVEL"] = "error"',
