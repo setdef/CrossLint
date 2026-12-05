@@ -98,13 +98,22 @@ class ReleaseGemsTest < Minitest::Test
 
   def test_the_download_follows_a_redirect_and_gives_the_body
     serve(["HTTP/1.1 302 Found\r\nLocation: /file\r\nContent-Length: 0\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ngems"]) do |url|
-      assert_equal "gems", ReleaseGems::Download.new.call(url)
+      assert_equal "gems", ReleaseGems::Download.new(err: StringIO.new).call(url)
+    end
+  end
+
+  def test_the_download_says_on_standard_error_which_url_it_is_about_to_follow_a_redirect_to
+    err = StringIO.new
+    serve(["HTTP/1.1 302 Found\r\nLocation: /storage\r\nContent-Length: 0\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ngems"]) do |url|
+      ReleaseGems::Download.new(err:).call(url)
+
+      assert_equal ["tasks/release_gems.rb: fetching #{url.sub('/file', '/storage')}"], err.string.lines(chomp: true)
     end
   end
 
   def test_the_download_stops_at_an_answer_that_is_neither_the_file_nor_a_redirect
     serve(["HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"]) do |url|
-      failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new.call(url) }
+      failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new(err: StringIO.new).call(url) }
 
       assert_equal "#{url} answered 404 Not Found", failed.message
     end
@@ -112,7 +121,7 @@ class ReleaseGemsTest < Minitest::Test
 
   def test_the_download_stops_after_five_redirects
     serve(["HTTP/1.1 302 Found\r\nLocation: /again\r\nContent-Length: 0\r\n\r\n"] * 6) do |url|
-      failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new.call(url) }
+      failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new(err: StringIO.new).call(url) }
 
       assert_match(/redirects more than 5 times\z/, failed.message)
     end
@@ -123,7 +132,7 @@ class ReleaseGemsTest < Minitest::Test
     url = "http://127.0.0.1:#{server.addr[1]}/file"
     server.close
 
-    failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new.call(url) }
+    failed = assert_raises(ReleaseGems::Failed) { ReleaseGems::Download.new(err: StringIO.new).call(url) }
 
     assert_match(/\Acouldn't fetch #{Regexp.escape(url)}: /, failed.message)
   end

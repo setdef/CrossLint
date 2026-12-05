@@ -45,6 +45,10 @@ class ReleaseGems
     OPEN = 10
     READ = 60
 
+    def initialize(err: $stderr)
+      @err = err
+    end
+
     def call(url, redirects = REDIRECTS)
       uri = URI(url)
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: OPEN, read_timeout: READ) do |http|
@@ -62,11 +66,13 @@ class ReleaseGems
     private def redirect(url, location, redirects)
       raise Failed, "#{url} redirects more than #{REDIRECTS} times" if redirects.zero?
 
-      call(URI.join(url, location).to_s, redirects - 1)
+      target = URI.join(url, location).to_s
+      @err.puts "tasks/release_gems.rb: fetching #{target}"
+      call(target, redirects - 1)
     end
   end
 
-  def initialize(root:, fetch: Download.new, err: $stderr)
+  def initialize(root:, err: $stderr, fetch: Download.new(err:))
     @root = root
     @fetch = fetch
     @err = err
