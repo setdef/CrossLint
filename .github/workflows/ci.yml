@@ -48,7 +48,7 @@
 # build cop's rerun, the build cop counts the job as failed and can revert
 # a commit that every check passed.
 #
-# How a release is cut. The last job calls Cutter's release workflow
+# How a release is cut. The Release job calls Cutter's release workflow
 # (setdef/Cutter, docs/reference/release.md at the tag the job pins), with
 # release-without-tag set to false in .config/cutter.yml, so that only a
 # tag's push releases. On a trunk run, it publishes nothing, and writes in
@@ -77,6 +77,17 @@
 # a run stops" and each issue under "Issues for a person". A run started
 # by hand on a tag builds and checks it, and releases and signs nothing:
 # only a tag's push releases.
+#
+# How the documentation site is published. When the Release job of a tag's
+# push published a release, the Docs site job calls RDoculous's workflow
+# (setdef/RDoculous, .github/workflows/github-pages.yml at the commit the
+# job pins). The workflow installs the release of RDoculous whose tag is
+# that commit, builds the site from trunk's tip and every release tag, and
+# deploys it to GitHub Pages. .config/rdoculous/config.kdl holds the site's
+# settings. The job runs only after a release, which only a tag's run
+# makes, so the github-pages environment must allow the tags v*, as
+# docs/contributors/README.md says. After a failure, run only that job
+# again: it builds from trunk's tip, so a fix that landed meanwhile counts.
 
 name: CI
 
@@ -509,3 +520,23 @@ jobs:
       issues: write
     with:
       artifact: release
+
+  # The documentation site, built by the RDoculous release this job pins,
+  # which is the setdef/RDoculous commit that tag v0.8.2 points to: the
+  # workflow finds its release by the commit it was called at. Only a
+  # release published by this run builds it, since the Release job's
+  # published output is false for a trunk run, for a run that stopped, and
+  # for a run started by hand. GitHub starts no workflow for a release that
+  # a run publishes with its token, so the site is a job of this run, after
+  # the Release job. The reusable workflow sets its deploy job's
+  # environment, github-pages, whose rules must allow this run's tag, and
+  # the calling job grants the permissions that the workflow's jobs take.
+  docs:
+    name: Docs site
+    needs: release
+    if: ${{ needs.release.outputs.published == 'true' }}
+    uses: setdef/RDoculous/.github/workflows/github-pages.yml@8630f03e5fdf44c159633a99adea13d02e3764fb # v0.8.2
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

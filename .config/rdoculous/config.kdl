@@ -1,0 +1,21 @@
+// The settings of CrossLint's documentation site, which ci.yml's Docs site
+// job builds with RDoculous after each release
+// (docs/contributors/README.md). The job's app comes from the pinned
+// release, and the settings from trunk's tip, so use a setting only once the
+// pinned release has it.
+name "CrossLint"
+
+// sig/gems holds the signatures of another project's Ruby library.
+// AGENTS.md and CLAUDE.md are instructions for agents.
+exclude "sig/gems" "AGENTS.md" "CLAUDE.md"
+
+// The records of the decision log open with front matter, which the sidebar
+// would show as each record's title. The log's index links each record.
+hide "docs/contributors/decisions/0*"
+
+// The first section, which has no path, lists the pages no other section
+// lists. A section's folder also gets an index page, which the README's
+// link to plugins/ leads to.
+section "Documentation"
+section "Plugins" path="plugins/**"
+section "For Contributors" path="docs/contributors/**"

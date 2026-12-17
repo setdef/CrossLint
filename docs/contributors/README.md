@@ -147,11 +147,22 @@ GitHub runs three workflows for a push to `trunk`, and `ci.yml` also runs for a 
 
 - [`fast.yml`](../../.github/workflows/fast.yml) runs for each push to `trunk` and each pull request. On Linux, it sets the clone up with `tasks/setup.rb` and runs `rake check`, so that each commit gets a verdict.
 - [`ci.yml`](../../.github/workflows/ci.yml) runs on pushes to `trunk` in batches, for every pull request, and for each pushed tag that starts with `v`. It runs `rake check` on Linux, and the tests on macOS and Windows. For a tag, it also builds the app with Fledge for each platform, smoke-tests each archive, and calls the release workflow of `setdef/Cutter`, which publishes the release, dates it in the changelog, and runs `set-version.sh` on `trunk`, so that the version lines of `trunk` follow each release. [`.config/cutter.yml`](../../.config/cutter.yml) has its settings. On `trunk`, that last job only reports in the run's summary the version that the commit would release as.
+
+  After a release, `ci.yml`'s Docs site job calls the workflow [`github-pages.yml` of RDoculous](https://github.com/setdef/RDoculous/blob/v0.8.2/.github/workflows/github-pages.yml), which builds [the documentation site](#the-documentation-site) and publishes it to GitHub Pages.
 - [`build-cop.yml`](../../.github/workflows/build-cop.yml) watches both workflows on `trunk`. When a run is red, it runs the failed jobs again. When they fail again, it finds the commit that broke `trunk`, bisecting the batch when the run tested several commits, and reverts that commit.
 
 - [`mutation.yml`](../../.github/workflows/mutation.yml) runs every night, and when started by hand, on Linux. It sets the clone up as `fast.yml` does, installs `pym` into the Ruby that runs the tests, and runs a full verification, which fails the job when `pym` pulls the andon cord or can't finish. It keeps the verification log as the artifact `error-proofing-verification-log`. The build cop doesn't watch it, so a red run reverts no commit.
 
 The comment at the top of each workflow file describes it in full.
+
+## The documentation site
+
+[The site](https://setdef.github.io/CrossLint/) holds the Markdown pages of the repository and the doc comments of `sig/`, for trunk and for each minor version of each release, in the highest release of that minor version. [RDoculous](https://github.com/setdef/RDoculous) builds it, with the settings in [`.config/rdoculous/config.kdl`](../../.config/rdoculous/config.kdl). [RDoculous's calling workflow](https://github.com/setdef/RDoculous/blob/v0.8.2/.github/workflows/github-pages.yml) installs the app of the release that `ci.yml`'s Docs site job pins, builds trunk from its tip and every release from its tag, and deploys the result.
+
+- **The job runs after a release.** `needs.release.outputs.published` is `true` only for a tag's push that Cutter released, so a push to `trunk` and a run started by hand build no site. The site's trunk docs are those of `trunk`'s tip when the last release's job ran.
+- **The repository's settings.** Pages publishes from GitHub Actions, and the `github-pages` environment allows deployments from the tags `v*`, since the job runs for a tag. Without the tag rule, GitHub refuses the deployment and the job fails.
+- **Move the pin to move RDoculous.** Change the commit and the version in the comment of the job's `uses:` together, to a commit that a release tag of RDoculous points at, and read the release's changelog for settings that `config.kdl` can use.
+- **A broken link fails the build.** RDoculous checks the links of every version it builds, and a build with a broken link publishes nothing. A link to a folder, such as `plugins/`, leads to the folder's index, which RDoculous writes only for a folder that a `section` of `config.kdl` lists. After a failure, put the cause right on `trunk` and run only the Docs site job again: the job builds from `trunk`'s tip, so the fix counts. A link in an older release that fails can't be changed, so leave its file out with `exclude`, or set `oldest-version` above that release.
 
 ## Questions and corrections
 
