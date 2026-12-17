@@ -64,12 +64,12 @@ windows-x64 = { asset_pattern = "alibi-x64-mingw-ucrt.zip" }
 # project's pin of http:pym, which would share the tool's folder. pym has no
 # build for Intel Macs, or for Linux without glibc.
 [tools."http:pym-gem"]
-version = "0.2.0"
+version = "0.2.1"
 rename_exe = "pym.gem"
 os = ["linux/x64", "macos/arm64", "windows/x64"]
-platforms.linux-x64 = { url = "https://github.com/setdef/PokaYokeMutation/releases/download/v{{ version }}/pym-{{ version }}-x86_64-linux.gem", checksum = "sha256:2473fb1ca0c862319946001c16cc8460fd31d99f5585606e2677a9a1930f00d1" }
-platforms.macos-arm64 = { url = "https://github.com/setdef/PokaYokeMutation/releases/download/v{{ version }}/pym-{{ version }}-arm64-darwin.gem", checksum = "sha256:9ea40d54e38d09d2fceed8839e5913e8a30c3dd9825f16b70be6920f0bf7197c" }
-platforms.windows-x64 = { url = "https://github.com/setdef/PokaYokeMutation/releases/download/v{{ version }}/pym-{{ version }}-x64-mingw-ucrt.gem", checksum = "sha256:c0f2fcc6d18d5c5754bff38c59ef66e6f9c3f89c0bcd50ea959ca2d9ad1b2469" }
+platforms.linux-x64 = { url = "https://github.com/setdef/PokaYokeMutation/releases/download/v{{ version }}/pym-{{ version }}-x86_64-linux.gem", checksum = "sha256:8e344cce4ee772f5cfd99e845d2b806d68a5347c16380b98ab56010445fd8b30" }
+platforms.macos-arm64 = { url = "https://github.com/setdef/PokaYokeMutation/releases/download/v{{ version }}/pym-{{ version }}-arm64-darwin.gem", checksum = "sha256:007bc736585fd0150677e8bcaae36853b140785216bd1eb0db159c71adb5616a" }
+platforms.windows-x64 = { url = "https://github.com/setdef/PokaYokeMutation/releases/download/v{{ version }}/pym-{{ version }}-x64-mingw-ucrt.gem", checksum = "sha256:6d30f09b4e1b0ada10c484fabe27873f809c1b65fafc3a3a88bb6cbd6c41cf0a" }
 
 # On Windows, the Ruby that Fledge's x64 Windows runtime carries: the
 # ruby outfit-rb/builds' v0.3.2 release publishes for it (Fledge 0.30.0

@@ -131,7 +131,7 @@ PowerShell expands `$(...)` the same way. Then verify the files you changed, wit
 $ mise exec -- pym verify -s lib/cross_lint/core/version_tag.rb
 ```
 
-`pym` writes its log to the terminal and to `reports/mutation/mutation.html`, which Git ignores, and leaves your files as they are. The log lists each miss, a defect that no test rejected, with its file and line, and the tests that ran that code. Strengthen one of those tests, write the missing test, or delete the code that nothing needs. [How to choose a countermeasure for a miss](https://github.com/setdef/PokaYokeMutation/blob/v0.2.0/docs/how-to/answer-a-miss.md) shows each.
+`pym` writes its log to the terminal and to `reports/mutation/mutation.html`, which Git ignores, and leaves your files as they are. The log lists each miss, a defect that no test rejected, with its file and line, and the tests that ran that code. Strengthen one of those tests, write the missing test, or delete the code that nothing needs. [How to choose a countermeasure for a miss](https://github.com/setdef/PokaYokeMutation/blob/v0.2.1/docs/how-to/answer-a-miss.md) shows each.
 
 Without `-s`, `pym` makes red rabbits from every file in scope: more than ten thousand, which each run through the tests that run their code. Give `-s` the files you changed.
 
