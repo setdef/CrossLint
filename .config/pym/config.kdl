@@ -1,0 +1,10 @@
+// Poka-Yoke Mutation's options for CrossLint (https://github.com/setdef/PokaYokeMutation).
+// The scope is its default: the Ruby files of lib/ and app/.
+
+test-runner minitest
+
+// The tests that rake test runs (TESTS in the Rakefile), the plugins' too,
+// since they run part of lib/.
+minitest {
+    test-files "test/**/*_test.rb" "plugins/*/test/**/*_test.rb"
+}
