@@ -13,6 +13,12 @@ module CrossLint
         # Reads a `flag` node in a command's block.
         def flag: (KDLDocument::Node node) -> Core::CommandFlag
 
+        # The one-letter name, the long name, and the value's name that the
+        # words of a flag's first argument give, such as "-n --dry <v>".
+        # Raises Core::Mistake at `node` for a word it doesn't read and for
+        # a flag with no long name.
+        def flag_names: (String words, KDLDocument::Node node) -> [String?, String, String?]
+
         # The help= of `node`, which must be a string with text. Raises
         # Core::Mistake, starting with `shown`, as `command "update"`, when
         # it has none or an empty one.

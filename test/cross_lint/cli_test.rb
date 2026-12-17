@@ -13,12 +13,6 @@ class CLITest < Minitest::Test
   TOP = File.expand_path("/")
   WORK = File.expand_path("/work")
 
-  # A spec that raises +error+ when CrossLint reads its flags.
-  class BrokenSpec < CrossLint::UsageSpec
-    def initialize(error) = @error = error
-    def flags = raise(@error)
-  end
-
   def test_prints_the_version_with_the_commit_and_platform_of_the_build_and_the_ruby_it_runs_on
     stamp = CrossLint::Stamp.new(commit: "e83c516", platform: "linux-x86_64")
 
@@ -34,7 +28,7 @@ class CLITest < Minitest::Test
     help = CrossLint::Help.new(fixture_spec)
 
     assert_equal [help.render, "", 0], run_cli("--help")
-    assert_equal [help.render(fixture_spec.commands.first), "", 0], run_cli("run", "--help")
+    assert_equal [help.render(fixture_spec.cmd.subcommands.values.first), "", 0], run_cli("run", "--help")
   end
 
   def test_prints_a_short_help_with_no_command
@@ -59,9 +53,9 @@ class CLITest < Minitest::Test
     help = CrossLint::Help.new(fixture_spec)
 
     assert_equal run_cli("--help"), run_cli("help")
-    assert_equal [help.render(fixture_spec.commands.first), "", 0], run_cli("help", "run")
+    assert_equal [help.render(fixture_spec.cmd.subcommands.values.first), "", 0], run_cli("help", "run")
     assert_equal run_cli("run", "--help"), run_cli("help", "run")
-    assert_equal [help.render(fixture_spec.commands.last), "", 0], run_cli("help", "--help")
+    assert_equal [help.render(fixture_spec.cmd.subcommands.values.last), "", 0], run_cli("help", "--help")
   end
 
   def test_help_says_when_it_has_no_such_command
@@ -84,30 +78,12 @@ class CLITest < Minitest::Test
     assert_equal [unstamped_version, 0], [out.string, status]
   end
 
-  # A spec that, while the command line is read, does what Ruby does when
-  # the signal `name` comes: runs the handler trapped for it. `said` gets
-  # what CrossLint had written to standard error by the time the handler
-  # raised, before anything ran that the signal unwinds.
-  class SignaledSpec < CrossLint::UsageSpec
-    def initialize(name, said) = (@name, @said = name, said)
-
-    def flags
-      handler = Signal.trap(@name, "DEFAULT")
-      Signal.trap(@name, handler)
-      begin
-        handler.call(Signal.list.fetch(@name))
-      ensure
-        @said.call
-      end
-    end
-  end
-
   # Windows' way.
   def test_says_at_once_that_it_is_stopping_on_ctrl_c_or_sigterm_and_ending_by_status_exits_with_128_and_the_signals_number
     ran = %w[INT TERM].map do |name|
       err = StringIO.new
       said = nil
-      status = CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: SignaledSpec.new(name, -> { said = err.string.dup }),
+      status = CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: signaled_spec(name, -> { said = err.string.dup }),
         ending: CrossLint::CLI::BY_STATUS).run
       [said, err.string, status]
     end
@@ -122,7 +98,7 @@ class CLITest < Minitest::Test
       err = StringIO.new
       said = nil
       raised = assert_raises(SignalException) do
-        CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: SignaledSpec.new(name, -> { said = err.string.dup }),
+        CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: signaled_spec(name, -> { said = err.string.dup }),
           ending: CrossLint::CLI::BY_SIGNAL).run
       end
       [said, err.string, raised.class, raised.signo]
@@ -135,7 +111,7 @@ class CLITest < Minitest::Test
     err = StringIO.new
     err.define_singleton_method(:puts) { |*| raise Errno::EPIPE }
 
-    assert_equal 143, CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: SignaledSpec.new("TERM", -> {}), ending: CrossLint::CLI::BY_STATUS).run
+    assert_equal 143, CrossLint::CLI.new([], out: StringIO.new, err:, env: {}, spec: signaled_spec("TERM", -> {}), ending: CrossLint::CLI::BY_STATUS).run
   end
 
   def test_leaves_the_handling_of_ctrl_c_and_sigterm_as_it_found_it
@@ -148,7 +124,7 @@ class CLITest < Minitest::Test
 
   def test_ending_by_status_exits_with_130_when_interrupted
     result = begin
-      run_cli(spec: BrokenSpec.new(Interrupt.new), ending: CrossLint::CLI::BY_STATUS)
+      run_cli(spec: broken_spec(Interrupt.new), ending: CrossLint::CLI::BY_STATUS)
     rescue Interrupt
       "the interrupt reached the caller"
     end
@@ -157,7 +133,7 @@ class CLITest < Minitest::Test
   end
 
   def test_reports_a_bug_and_where_to_send_it
-    out, err, status = run_cli(spec: BrokenSpec.new(RuntimeError.new("boom")))
+    out, err, status = run_cli(spec: broken_spec(RuntimeError.new("boom")))
 
     assert_equal ["", 2], [out, status]
     assert_equal <<~ERR, err
@@ -168,19 +144,19 @@ class CLITest < Minitest::Test
   end
 
   def test_reports_a_load_error_as_a_bug
-    _, err, status = run_cli(spec: BrokenSpec.new(LoadError.new("cannot load such file -- kdl")))
+    _, err, status = run_cli(spec: broken_spec(LoadError.new("cannot load such file -- kdl")))
 
     assert_equal 2, status
     assert_equal "crosslint: stopped on a bug in CrossLint: LoadError: cannot load such file -- kdl\n", err.lines.first
   end
 
   def test_shows_where_a_bug_stopped_it_with_debug
-    _, err, status = run_cli("--debug", spec: BrokenSpec.new(RuntimeError.new("boom")))
+    _, err, status = run_cli("--debug", spec: broken_spec(RuntimeError.new("boom")))
     lines = err.lines(chomp: true)
 
     assert_equal 2, status
     assert_equal "crosslint: please report it at https://forum.setdef.com/c/crosslint, with the command you ran and what crosslint --version prints", lines[1]
-    assert_match(/\Acrosslint:   from .*cli_test\.rb:\d+:in 'CLITest::BrokenSpec#flags'\z/, lines[2])
+    assert_match(/\Acrosslint:   from .*cli_test\.rb:\d+:in 'block \(2 levels\) in broken_spec'\z/, lines[2])
     assert_operator lines.size, :>, 3
     assert(lines.drop(2).all? { |line| line.start_with?("crosslint:   from ") })
   end
@@ -188,22 +164,22 @@ class CLITest < Minitest::Test
   def test_shows_no_trace_for_a_bug_that_has_none
     error = RuntimeError.new("boom")
     def error.backtrace = nil
-    _, err, status = run_cli("--debug", spec: BrokenSpec.new(error))
+    _, err, status = run_cli("--debug", spec: broken_spec(error))
 
     assert_equal [2, 2], [err.lines.size, status]
   end
 
   def test_shows_where_a_bug_stopped_it_when_debug_is_set
-    _, err, = run_cli(spec: BrokenSpec.new(RuntimeError.new("boom")), env: { "DEBUG" => "1" })
+    _, err, = run_cli(spec: broken_spec(RuntimeError.new("boom")), env: { "DEBUG" => "1" })
 
     assert_match(/\Acrosslint:   from /, err.lines[2])
-    _, err, = run_cli(spec: BrokenSpec.new(RuntimeError.new("boom")), env: { "DEBUG" => "" })
+    _, err, = run_cli(spec: broken_spec(RuntimeError.new("boom")), env: { "DEBUG" => "" })
 
     assert_equal "crosslint: run it again with --debug to see where it stopped\n", err.lines[2]
   end
 
   def test_writes_the_text_of_an_error_as_it_is_to_standard_error
-    _, err, = run_cli(spec: BrokenSpec.new(RuntimeError.new("bôom \xFF".b.force_encoding("UTF-8"))))
+    _, err, = run_cli(spec: broken_spec(RuntimeError.new("bôom \xFF".b.force_encoding("UTF-8"))))
 
     assert_equal "crosslint: stopped on a bug in CrossLint: RuntimeError: bôom \xFF\n".b, err.lines.first.b
   end
@@ -478,7 +454,7 @@ class CLITest < Minitest::Test
   def test_help_of_a_command_of_crosslint_reads_no_project
     broken = app(broken: CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: "x")))
 
-    assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.commands.first), "", 0], helping("check", "--help", app: broken)
+    assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.cmd.subcommands.values.first), "", 0], helping("check", "--help", app: broken)
   end
 
   def test_the_program_help_says_why_it_shows_no_plugin_commands_and_exits_with_0
@@ -533,7 +509,7 @@ class CLITest < Minitest::Test
       assert_equal [page, "", 0], helping("debt", "update", flag, "--help", app: app(debt: true)), flag
       assert_equal [page, "", 0], helping("debt", "update", "-h", flag, app: app(debt: true)), flag
     end
-    assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.commands.first), "", 0],
+    assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.cmd.subcommands.values.first), "", 0],
       helping("check", "--warnings", "banana", "--help", app: app(debt: true))
   end
 
@@ -587,7 +563,7 @@ class CLITest < Minitest::Test
 
   def test_help_for_a_command_of_crosslint_lists_no_plugin_commands_and_reads_no_project
     spy = Class.new(CrossLint::App) { def listing(_) = raise("read the project") }.new
-    check_help = CrossLint::Help.new(shipped_spec).render(shipped_spec.commands.first)
+    check_help = CrossLint::Help.new(shipped_spec).render(shipped_spec.cmd.subcommands.values.first)
 
     assert_equal [check_help, "", 0], check("check", "--help", app: spy)
     assert_equal [check_help, "", 0], check("help", "check", app: spy)
@@ -721,7 +697,7 @@ class CLITest < Minitest::Test
   end
 
   def test_says_in_the_help_of_silent_quiet_and_debug_that_debug_output_is_printed_with_either
-    flags = CrossLint::UsageSpec.load.global_flags.to_h { |flag| [flag.long, flag.long_help] }
+    flags = CrossLint::UsageSpec.load.cmd.flags.select(&:global).to_h { |flag| [flag.long.first, flag.help_long] }
 
     assert_includes flags.fetch("silent"), "--debug, or DEBUG set to a value that isn't empty, still prints its debug output"
     assert_includes flags.fetch("quiet"), "--debug, or DEBUG set to a value that isn't empty, still prints its debug output"
@@ -1248,6 +1224,30 @@ File.join(CrossLint::App::PLUGINS, "angular") => core::Manifest.new(file: "angul
   #
   # With debt, the project also lists the built-in debt plugin, and with
   # shared, a shared plugin that isn't fetched.
+
+  # A spec that raises +error+ when CrossLint reads its commands.
+  private def broken_spec(error)
+    Ferro::UsageLib::Spec.from_str(%(bin "tool"\n)).tap { |spec| spec.define_singleton_method(:cmd) { raise error } }
+  end
+
+  # A spec that, while the command line is read, does what Ruby does when
+  # the signal +name+ comes: runs the handler trapped for it. +said+ gets
+  # what CrossLint had written to standard error by the time the handler
+  # raised, before anything ran that the signal unwinds.
+  private def signaled_spec(name, said)
+    Ferro::UsageLib::Spec.from_str(%(bin "tool"\n)).tap do |spec|
+      spec.define_singleton_method(:cmd) do
+        handler = Signal.trap(name, "DEFAULT")
+        Signal.trap(name, handler)
+        begin
+          handler.call(Signal.list.fetch(name))
+        ensure
+          said.call
+        end
+      end
+    end
+  end
+
   private def app(files: ["lib/a.rb", "lib/b.rb", "test/a_test.rb"], severity: nil, unused: false, warnings: nil, verbosity: nil, broken: nil, raises: false,
     debt: false, shared: false, fetch_log: StringIO.new, debt_flags: nil
   )

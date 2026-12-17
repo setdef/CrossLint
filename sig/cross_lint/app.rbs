@@ -32,12 +32,12 @@ module CrossLint
     # such as "1.0.0", is the version of the CrossLint that runs.
     def initialize: (?configuration: _Configuration, ?manifests: _PluginManifests, ?project_files: _ProjectFiles,
                      ?crosslint_ruby: _CrossLintRuby, ?helpers: _Helpers?, ?shared_plugins: _SharedPlugins?, ?plugins: String, ?built_in: Array[String],
-                     ?debt_files: _DebtFiles, ?ng_nudge: _NgNudge, ?javascript: _JavaScript, ?spec: UsageSpec, ?err: CLI::_Output, ?debug: bool) -> void
+                     ?debt_files: _DebtFiles, ?ng_nudge: _NgNudge, ?javascript: _JavaScript, ?spec: UsageSpec::_Spec, ?err: CLI::_Output, ?debug: bool) -> void
 
     # How each global flag of `spec`, with --help and --version, is
     # written on a command line, such as "--quiet" and "-q". No flag of a
     # plugin's command takes one of these names.
-    def self.global_flag_names: (UsageSpec spec) -> Array[String]
+    def self.global_flag_names: (UsageSpec::_Spec spec) -> Array[String]
 
     # The project whose root is `start` or the nearest folder above it
     # with a configuration, read and checked (Core::LoadProject).

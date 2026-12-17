@@ -84,10 +84,10 @@ class CommandLineTest < Minitest::Test
   end
 
   def test_takes_the_version_flag_the_spec_declares_in_place_of_its_own
-    spec = CrossLint::UsageSpec.new(%(name "T"\nbin "t"\nversion "1"\nabout "a"\nflag "-V --version" global=#true help="Say which t this is"\n))
+    spec = Ferro::UsageLib::Spec.from_str(%(name "T"\nbin "t"\nversion "1"\nabout "a"\nflag "-V --version" global=#true help="Say which t this is"\n))
 
     assert_equal %i[version version], [read("--version", spec:).action, read("-V", spec:).action]
-    assert_equal %w[version help], known_flags(spec, []).map(&:long)
+    assert_equal %w[version help], known_flags(spec, []).flat_map(&:long)
     assert_equal ["Say which t this is", "Print help"], CrossLint::CommandLine.global_flags(spec).map(&:help)
   end
 
@@ -150,7 +150,7 @@ class CommandLineTest < Minitest::Test
   def test_knows_only_the_top_level_flags_after_the_words_of_a_plugin
     assert_error "tool debt update has no flag --dry-run; tool debt update --help lists them", "debt", "update", "--dry-run"
     assert_error "tool debt has no flag -x; tool debt --help lists them", "debt", "-x"
-    assert_equal %w[verbose color help version], known_flags(fixture_spec, ["debt", "update"]).map(&:long)
+    assert_equal %w[verbose color help version], known_flags(fixture_spec, ["debt", "update"]).flat_map(&:long)
   end
 
   def test_asks_for_the_help_of_a_plugin_command_and_keeps_its_words
@@ -176,9 +176,9 @@ class CommandLineTest < Minitest::Test
   end
 
   def test_lists_the_flags_it_knows_where_it_is
-    assert_equal %w[verbose color help version], known_flags(fixture_spec, []).map(&:long)
+    assert_equal %w[verbose color help version], known_flags(fixture_spec, []).flat_map(&:long)
     assert_equal %w[dry-run out mode verbose help version],
-      known_flags(fixture_spec, ["run"]).map(&:long)
+      known_flags(fixture_spec, ["run"]).flat_map(&:long)
   end
 
   def test_reads_the_flags_a_plugins_command_declares_once_it_has_the_plugins_name_and_the_commands
@@ -187,13 +187,13 @@ class CommandLineTest < Minitest::Test
       CrossLint::Core::CommandFlag.new(short: "s", long: "since", value: "rev", help: "H", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 1)),
       CrossLint::Core::CommandFlag.new(short: "d", long: "dry", value: nil, help: "H", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 2)),
 ]
-    plugin_flags = -> (words, project) { (asked << [words, project]) && declared }
+    plugin_flags = -> (words, project) { (asked << [words, project]) && flags_of(declared) }
     line = -> (*words) { CrossLint::CommandLine.read(fixture_spec, words, plugin_flags:) }
 
     assert_equal({ "verbose" => true, "since" => "x", "dry" => true, "color" => "auto" }, line.call("debt", "update", "-v", "--since", "x", "-d").flags)
     assert_equal({ "since" => "y", "color" => "auto" }, line.call("debt", "update", "-sy").flags)
     assert_equal [%w[debt update], nil], asked.first
-    assert_equal %w[verbose color since dry help version], known_flags(fixture_spec, ["debt", "update"], plugin_flags:).map(&:long)
+    assert_equal %w[verbose color since dry help version], known_flags(fixture_spec, ["debt", "update"], plugin_flags:).flat_map(&:long)
     asked.clear
     line.call("debt", "update", "extra", "--since", "x")
 
@@ -203,7 +203,7 @@ class CommandLineTest < Minitest::Test
   def test_asks_for_no_plugins_flags_before_two_words_or_after_a_command_of_crosslints_own
     asked = []
     declared = [CrossLint::Core::CommandFlag.new(short: "z", long: "zed", value: nil, help: "H", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 2))]
-    plugin_flags = -> (words, project) { (asked << [words, project]) && declared }
+    plugin_flags = -> (words, project) { (asked << [words, project]) && flags_of(declared) }
     ["--zed", "-z"].each do |flag|
       [[flag], ["debt", flag], ["help", "debt", "update", flag], ["run", flag]].each do |words|
         assert_raises(CrossLint::CommandLine::Error, words.inspect) { CrossLint::CommandLine.read(fixture_spec, words, plugin_flags:) }
@@ -226,7 +226,7 @@ class CommandLineTest < Minitest::Test
 
   def test_stops_at_a_flag_the_plugins_command_doesnt_declare_naming_the_nearest_spelling
     declared = [CrossLint::Core::CommandFlag.new(short: "d", long: "dry-run", value: nil, help: "H", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 2))]
-    line = -> (*words) { CrossLint::CommandLine.read(fixture_spec, words, plugin_flags: -> (_words, _project) { declared }) }
+    line = -> (*words) { CrossLint::CommandLine.read(fixture_spec, words, plugin_flags: -> (_words, _project) { flags_of(declared) }) }
 
     error = assert_raises(CrossLint::CommandLine::Error) { line.call("debt", "update", "--dry-ran") }
 
@@ -258,8 +258,8 @@ class CommandLineTest < Minitest::Test
   end
 
   def test_the_help_and_version_flags
-    assert_equal ["h", "help", nil, "Print help", true], flag_fields(CrossLint::CommandLine::HELP)
-    assert_equal ["V", "version", nil, "Print version", true], flag_fields(CrossLint::CommandLine::VERSION)
+    assert_equal [["h"], ["help"], nil, "Print help", true], flag_fields(CrossLint::CommandLine::HELP)
+    assert_equal [["V"], ["version"], nil, "Print version", true], flag_fields(CrossLint::CommandLine::VERSION)
   end
 
   private def read(*words, spec: fixture_spec) = CrossLint::CommandLine.read(spec, words)
@@ -282,5 +282,7 @@ class CommandLineTest < Minitest::Test
     assert_equal message, error.message
   end
 
-  private def flag_fields(flag) = [flag.short, flag.long, flag.value, flag.help, flag.global]
+  private def flag_fields(flag) = [flag.short, flag.long, flag.arg&.name, flag.help, flag.global]
+
+  private def flags_of(declared) = declared.map { |flag| CrossLint::CommandLine::Flags.of(flag) }
 end

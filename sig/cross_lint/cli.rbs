@@ -65,7 +65,7 @@ module CrossLint
     # is nil; and `ending` is how CrossLint ends once a signal has
     # stopped it, ENDING unless given.
     def initialize: (Array[String] argv, out: _Output, err: _Output, env: _Environment,
-                     ?spec: UsageSpec?, ?app: App?, ?stamp: Stamp?, ?ending: ending) -> void
+                     ?spec: UsageSpec::_Spec?, ?app: App?, ?stamp: Stamp?, ?ending: ending) -> void
 
     # Runs the command line, and returns the exit status. On Ctrl-C or
     # SIGTERM, says on `err` at once that it is stopping, ends what it
@@ -94,7 +94,7 @@ module CrossLint
 
     @console: Console
 
-    @spec: UsageSpec?
+    @spec: UsageSpec::_Spec?
 
     @app: App?
 
@@ -107,19 +107,19 @@ module CrossLint
 
     # Writes the program's name and version, with the commit and platform
     # of the build, and the Ruby that runs it, and returns 0.
-    def version: (UsageSpec spec) -> Integer
+    def version: (UsageSpec::_Spec spec) -> Integer
 
     # The flags that the command of a plugin the project lists declares,
     # named by `words`, with `project` as --project gave it, or none when
     # no plugin or command of the words is listed, so that the line then
     # stops at the flag as one CrossLint doesn't have. A project, or a
     # plugin's manifest, that can't be read raises its mistake.
-    def declared_flags: (UsageSpec spec, Array[String] words, String? project) -> Array[Core::CommandFlag]
+    def declared_flags: (UsageSpec::_Spec spec, Array[String] words, String? project) -> Array[UsageSpec::_Flag]
 
     # The app to use: the one given, or else one built once, that has the
     # commands of `spec` as the names no plugin that adds commands can
     # have.
-    def application: (UsageSpec spec) -> App
+    def application: (UsageSpec::_Spec spec) -> App
 
     # Writes `message` to standard error, and returns exit status 2.
     def say: (String message) -> Integer

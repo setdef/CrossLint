@@ -499,7 +499,7 @@ class AppTest < Minitest::Test
   private def spec_of(version: nil, commands: [])
     source = File.read(File.join(ROOT, "test", "fixtures", "tool.usage.kdl"))
     source = source.sub('version "1.2.3"', %(version "#{version}")) if version
-    CrossLint::UsageSpec.new(source + commands.map { |name| %(cmd "#{name}" help="Does it"\n) }.join)
+    Ferro::UsageLib::Spec.from_str(source + commands.map { |name| %(cmd "#{name}" help="Does it"\n) }.join)
   end
 
   # The in-memory shared-plugins port, writing to `err`, with a repository

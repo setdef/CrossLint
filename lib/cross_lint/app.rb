@@ -25,7 +25,7 @@ module CrossLint
       @ng_nudge = ng_nudge
       @javascript = javascript
       @built_in = built_in_plugins(plugins, built_in)
-      @reserved = spec.commands.map(&:name)
+      @reserved = spec.cmd.subcommands.keys
       @reserved_flags = self.class.global_flag_names(spec)
       @version = spec.version
       @crosslint = Core::Version.parse(@version) || raise(ArgumentError, "#{@version.dump} isn't a version of CrossLint, X.Y.Z")
@@ -33,7 +33,7 @@ module CrossLint
     end
 
     def self.global_flag_names(spec)
-      CommandLine.global_flags(spec).flat_map { |flag| ["--#{flag.long}", ("-#{flag.short}" if flag.short)].compact }.uniq
+      CommandLine.global_flags(spec).flat_map { |flag| [*CommandLine::Reading::LONG.call(flag), *CommandLine::Reading::SHORT.call(flag)] }.uniq
     end
 
     def load_project(start) = loader.call(start)

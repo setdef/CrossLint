@@ -5,9 +5,9 @@ require_relative "../core/spelling"
 module CrossLint
   class CommandLine
     class Reading
-      LONG = -> (flag) { "--#{flag.long}" }
+      LONG = -> (flag) { flag.long.map { |name| "--#{name}" } }
 
-      SHORT = -> (flag) { "-#{flag.short}" if flag.short }
+      SHORT = -> (flag) { flag.short.map { |letter| "-#{letter}" } }
 
       def initialize(spec, argv, plugin_flags: nil, probing: false)
         @spec = spec
@@ -29,7 +29,10 @@ module CrossLint
           read(@argv.dup)
           action = @action || :run #: :help | :version | :run
           given = @flags.keys
-          base_flags.each { |flag| @flags[flag.long] ||= flag.default if flag.default }
+          base_flags.each do |flag|
+            default = Flags.default(flag)
+            @flags[Flags.long(flag)] ||= default if default
+          end
           CommandLine.new(spec: @spec, action:, command: @command, topic: @topic, words: @words.freeze, flags: @flags.freeze, given: given.freeze)
         end
       end
@@ -40,7 +43,7 @@ module CrossLint
 
       private def base_flags
         command = @command
-        command ? command.flags + @spec.global_flags : @spec.flags
+        command ? command.flags + @spec.cmd.flags.select(&:global) : @spec.cmd.flags
       end
 
       private def find_flag(&matches)
@@ -54,7 +57,7 @@ module CrossLint
       private def declared_flags
         # Only the first reading asks, since the one for --project has no plugin_flags.
         asking = @plugin_flags
-        return [] unless asking && @command.nil? && @words.size >= 2
+        return [] if @command || !asking || @words.size < 2
 
         @declared[@words.first(2)] ||= asking.call(@words.first(2), project)
       rescue Core::Mistake
@@ -88,7 +91,7 @@ module CrossLint
         flag = flag_for(typed, LONG)
         return unless flag
 
-        value ||= words.shift if flag.value
+        value ||= words.shift if Flags.value(flag)
         set(flag, value)
       end
 
@@ -98,7 +101,7 @@ module CrossLint
           letters = letters[1..]
           flag = flag_for("-#{letter}", SHORT)
           return unless flag
-          next set(flag, nil) unless flag.value
+          next set(flag, nil) unless Flags.value(flag)
 
           set(flag, letters.empty? ? words.shift : letters)
           letters = ""
@@ -106,33 +109,34 @@ module CrossLint
       end
 
       private def flag_for(typed, spelling)
-        flag = find_flag { |known| spelling.call(known) == typed }
+        flag = find_flag { |known| spelling.call(known).include?(typed) }
         return flag if flag || @probing || @helping
 
-        raise Error, unknown_flag(typed, known_flags.filter_map(&spelling))
+        raise Error, unknown_flag(typed, known_flags.flat_map(&spelling))
       end
 
       private def set(flag, value)
+        long = Flags.long(flag)
         return @action = :help if flag.long == HELP.long
         return @action = :version if flag.long == VERSION.long
 
-        if flag.value
-          @flags[flag.long] = flag_value(flag, value)
+        if Flags.value(flag)
+          @flags[long] = flag_value(flag, value)
         else
-          raise Error, "--#{flag.long} takes no value; remove =#{shown(value)}" if value
+          raise Error, "--#{long} takes no value; remove =#{shown(value)}" if value
 
-          @flags[flag.long] = true
+          @flags[long] = true
         end
       rescue Error
         raise unless @helping
       end
 
       private def flag_value(flag, value)
-        raise Error, "--#{flag.long} takes a value, as in #{flag.usage}" unless value
-        choices = flag.choices
+        raise Error, "--#{Flags.long(flag)} takes a value, as in #{Flags.usage(flag)}" unless value
+        choices = Flags.choices(flag)
         return value if choices.nil? || choices.include?(value)
 
-        raise Error, "--#{flag.long} takes #{Core::Spelling.list(choices)}, not #{shown(value)}"
+        raise Error, "--#{Flags.long(flag)} takes #{Core::Spelling.list(choices)}, not #{shown(value)}"
       end
 
       private def read_argument(word)
@@ -140,11 +144,13 @@ module CrossLint
         # A word that is none of CrossLint's commands may be a plugin's name, or
         # its command's, which the plugins the project lists say, so it is kept
         # for the caller, with the words after it.
-        return @words << word if @command.nil? && (@words.any? || spec_command(word).nil?)
+        return @words << word unless @command || own_command?(word)
         raise Error, "#{scope} takes no arguments; remove #{shown(word)}" if @command
 
         @command = spec_command(word)
       end
+
+      private def own_command?(word) = (@words.empty? && spec_command(word)) ? true : false
 
       private def read_topic(word)
         raise Error, "#{scope} takes one command at most; remove #{shown(word)}" if @topic
@@ -156,7 +162,7 @@ module CrossLint
         @words << word unless @topic
       end
 
-      private def spec_command(word) = @spec.commands.find { |command| command.name == word }
+      private def spec_command(word) = @spec.cmd.subcommands[word]
 
       private def unknown_flag(name, names) = suggest("#{scope} has no flag #{shown(name)}", name, names, scope)
 

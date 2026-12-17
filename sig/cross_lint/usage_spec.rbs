@@ -1,272 +1,145 @@
 module CrossLint
-  # What the help and the command line read of a flag, which a flag of
-  # the usage spec and a flag a plugin's command declares both have.
-  interface _Flag
-    # The flag's one-letter name, or nil for none.
-    def short: () -> String?
-
-    # The flag's long name.
-    def long: () -> String
-
-    # The name of the value the flag takes, or nil for none.
-    def value: () -> String?
-
-    # The flag's line of help.
-    def help: () -> String
-
-    # The flag's longer help, or nil for none.
-    def long_help: () -> String?
-
-    # The values the flag takes, or nil for any.
-    def choices: () -> Array[String]?
-
-    # The value the flag has when it isn't given, or nil for none.
-    def default: () -> String?
-
-    # How the flag is written with its value, such as "--project <dir>".
-    def usage: () -> String
-
-    # Whether `other` is the same flag.
-    def ==: (untyped other) -> bool
-  end
-
   # The command-line interface that crosslint.usage.kdl declares, in the
-  # usage spec format (https://usage.jdx.dev): the program's name and
-  # version, its texts, flags, commands, examples, and exit statuses.
-  #
-  # It reads every node and property the spec has, and raises
-  # UsageSpec::Error at one it doesn't know, so a line added to the spec
-  # can't be left out of the help without a test failing.
-  class UsageSpec
-    # The spec CrossLint ships, in the folder above lib/.
-    PATH: String
+  # usage spec format (https://usage.jdx.dev), which ferro-usage_lib reads:
+  # the program's name and version, its texts, flags, commands, examples,
+  # and exit statuses.
+  module UsageSpec
+    # What CrossLint reads of a usage spec, which a
+    # Ferro::UsageLib::Spec has.
+    interface _Spec
+      # The program's name, such as "CrossLint".
+      def name: () -> String?
 
-    # The spec's file name, as a mistake in it names the file.
-    FILE: String
+      # The program's command, such as "crosslint".
+      def bin: () -> String
 
-    # The names in a flag's first argument, such as "-C --project <dir>":
-    # its one-letter name, its long name, and the name of its value.
-    # Calls `failing` with what is wrong at a word it doesn't read and at a
-    # flag with no long name; by default that raises Error, and it must
-    # raise.
-    def self.flag_names: (String words, ?failing: ^(String message) -> bot) -> [String?, String, String?]
+      # The program's version, such as "0.1.0".
+      def version: () -> String?
 
-    # A spec that CrossLint can't read, which is a bug in CrossLint.
-    class Error < StandardError
+      # The program's line of help.
+      def about: () -> String?
+
+      # The program's longer help, or nil for none.
+      def about_long: () -> String?
+
+      # The text at the end of the program's help, or nil for none.
+      def after_help_long: () -> String?
+
+      # The program itself, as a command: its flags before a command, and
+      # the commands it has.
+      def cmd: () -> _Command
+
+      # The program's examples.
+      def examples: () -> Array[_Example]
+
+      # The program's exit statuses, and what each means.
+      def exit_codes: () -> Array[_ExitCode]
     end
 
-    # A flag: its one-letter name, its long name, the name of the value it
-    # takes (nil for none), its help, and for a flag with a value, the
-    # values it takes (nil for any) and its default.
-    class Flag < Data
-      # The flag's one-letter name, such as "q", or nil for none.
-      attr_reader short: String?
-
-      # The flag's long name, such as "quiet".
-      attr_reader long: String
-
-      # The name of the value the flag takes, such as "dir", or nil for
-      # none.
-      attr_reader value: String?
-
-      # The flag's line of help.
-      attr_reader help: String
-
-      # The flag's longer help, or nil for none.
-      attr_reader long_help: String?
-
-      # The values the flag takes, or nil for any.
-      attr_reader choices: Array[String]?
-
-      # The value the flag has when it isn't given, or nil for none.
-      attr_reader default: String?
-
-      # Whether every command takes the flag as well.
-      attr_reader global: bool
-
-      # The children a flag may have.
-      SETTINGS: Array[String]
-
-      # Reads the flag that `line` declares, with its settings.
-      def self.read: (Line line) -> Flag
-
-      # A flag with these fields.
-      def self.new: (short: String?, long: String, value: String?, help: String, long_help: String?,
-                     choices: Array[String]?, default: String?, global: bool) -> instance
-
-      # A flag with these fields.
-      def initialize: (short: String?, long: String, value: String?, help: String, long_help: String?,
-                       choices: Array[String]?, default: String?, global: bool) -> void
-
-      # How the flag is written with its value, such as "--project <dir>".
-      def usage: () -> String
-    end
-
-    # An optional argument of a command, such as the command that help
-    # explains.
-    class Argument < Data
-      # The argument's name, such as "command", written [command] in the
-      # spec.
-      attr_reader name: String
-
-      # The argument's line of help.
-      attr_reader help: String
-
-      # Reads the argument that `line` declares, which is written [name].
-      def self.read: (Line line) -> Argument
-
-      # An argument with these fields.
-      def self.new: (name: String, help: String) -> instance
-
-      # An argument with these fields.
-      def initialize: (name: String, help: String) -> void
-    end
-
-    # A command, such as check, with its arguments, flags, and examples.
-    class Command < Data
+    # A command, such as check, or the program itself.
+    interface _Command
       # The command's name, such as "check".
-      attr_reader name: String
+      def name: () -> String
 
       # The command's line of help.
-      attr_reader help: String
+      def help: () -> String?
 
       # The command's longer help, or nil for none.
-      attr_reader long_help: String?
+      def help_long: () -> String?
+
+      # The commands under this one, by name.
+      def subcommands: () -> Hash[String, _Command]
+
+      # The flags the command takes, besides the global ones of the
+      # program.
+      def flags: () -> Array[_Flag]
 
       # The arguments the command takes, in order.
-      attr_reader arguments: Array[Argument]
-
-      # The flags the command takes, besides the global ones.
-      attr_reader flags: Array[Flag]
+      def args: () -> Array[_Arg]
 
       # The command's examples.
-      attr_reader examples: Array[Example]
+      def examples: () -> Array[_Example]
+    end
 
-      # The children a command may have.
-      CHILDREN: Array[String]
+    # A flag: its one-letter and long names, the value it takes, and its
+    # help.
+    interface _Flag
+      # The flag's one-letter names, such as ["q"]; empty for none.
+      def short: () -> Array[String]
 
-      # Reads the command that `line` declares, with its arguments, flags,
-      # and examples.
-      def self.read: (Line line) -> Command
+      # The flag's long names, such as ["quiet"].
+      def long: () -> Array[String]
 
-      # A command with these fields.
-      def self.new: (name: String, help: String, long_help: String?, arguments: Array[Argument],
-                     flags: Array[Flag], examples: Array[Example]) -> instance
+      # The value the flag takes, or nil for none.
+      def arg: () -> _Arg?
 
-      # A command with these fields.
-      def initialize: (name: String, help: String, long_help: String?, arguments: Array[Argument],
-                       flags: Array[Flag], examples: Array[Example]) -> void
+      # The flag's line of help.
+      def help: () -> String?
+
+      # The flag's longer help, or nil for none.
+      def help_long: () -> String?
+
+      # The value the flag has when it isn't given; empty for none.
+      def default: () -> Array[String]
+
+      # Whether every command takes the flag as well.
+      def global: () -> bool
+
+      # Whether `other` is the same flag.
+      def ==: (untyped other) -> bool
+    end
+
+    # An argument of a command, or the value of a flag.
+    interface _Arg
+      # The argument's name, such as "command", or "dir" for --project
+      # <dir>.
+      def name: () -> String
+
+      # The argument's line of help.
+      def help: () -> String?
+
+      # The values the argument takes, or nil for any.
+      def choices: () -> _Choices?
+    end
+
+    # The values an argument takes.
+    interface _Choices
+      # Each value.
+      def choices: () -> Array[String]
     end
 
     # A command line to show, with a heading and a line of help.
-    class Example < Data
+    interface _Example
       # The command line, such as "crosslint check".
-      attr_reader code: String
+      def code: () -> String
 
       # The example's heading, or nil for none.
-      attr_reader header: String?
+      def header: () -> String?
 
       # What the example does, or nil when the heading says it.
-      attr_reader help: String?
-
-      # Reads the example that `line` declares.
-      def self.read: (Line line) -> Example
-
-      # An example with these fields.
-      def self.new: (code: String, header: String?, help: String?) -> instance
-
-      # An example with these fields.
-      def initialize: (code: String, header: String?, help: String?) -> void
+      def help: () -> String?
     end
 
     # An exit status, and what it means.
-    class ExitCode < Data
+    interface _ExitCode
       # The exit status, such as 2.
-      attr_reader code: Integer
+      def code: () -> Integer
 
       # What the exit status means.
-      attr_reader meaning: String
-
-      # Reads the exit status that `line` declares.
-      def self.read: (Line line) -> ExitCode
-
-      # An exit status with these fields.
-      def self.new: (code: Integer, meaning: String) -> instance
-
-      # An exit status with these fields.
-      def initialize: (code: Integer, meaning: String) -> void
+      def help: () -> String?
     end
 
-    # The nodes at the top of the spec that hold one string.
-    TEXTS: Array[String]
+    # The spec CrossLint ships, in the folder above lib/.
+    PATH: String
 
-    # The texts every spec has, since the help shows each.
-    REQUIRED: Array[String]
-
-    # The oldest usage that reads the spec.
-    attr_reader min_usage_version: String?
-
-    # The program's name, such as "CrossLint".
-    attr_reader name: String
-
-    # The program's command, such as "crosslint".
-    attr_reader bin: String
-
-    # The program's version, such as "0.1.0".
-    attr_reader version: String
-
-    # Who wrote the program.
-    attr_reader author: String?
-
-    # The program's license, such as "MIT".
-    attr_reader license: String?
-
-    # The URL of the program's repository.
-    attr_reader repository: String?
-
-    # The program's line of help.
-    attr_reader about: String
-
-    # The program's longer help, or nil for none.
-    attr_reader long_about: String?
-
-    # The text at the end of the program's help, or nil for none.
-    attr_reader after_long_help: String?
-
-    # The flags the program takes before a command.
-    attr_reader flags: Array[Flag]
-
-    # The program's commands.
-    attr_reader commands: Array[Command]
-
-    # The program's examples.
-    attr_reader examples: Array[Example]
-
-    # The program's exit statuses, and what each means.
-    attr_reader exit_codes: Array[ExitCode]
-
-    # Reads the spec at `path`.
-    def self.load: (?String path) -> UsageSpec
+    # The spec at `path`. Raises Ferro::UsageLib::Error::UsageErr at a
+    # mistake in it.
+    def self.load: (?String path) -> _Spec
 
     # The spec CrossLint ships, read the first time it is asked for and
     # the same one after that, so a run of CrossLint reads it once.
-    def self.shipped: () -> UsageSpec
+    def self.shipped: () -> _Spec
 
-    self.@shipped: UsageSpec?
-
-    # Reads a spec from its KDL `source`.
-    def initialize: (String source) -> void
-
-    # The flags that every command takes as well.
-    def global_flags: () -> Array[Flag]
-
-    private
-
-    # Reads one node at the top of the spec.
-    def read_top: (Line line) -> void
-
-    # Reads unknown_flags, which must be "error": CrossLint stops at an
-    # unknown flag and can do nothing else.
-    def read_unknown_flags: (Line line) -> void
+    self.@shipped: _Spec?
   end
 end

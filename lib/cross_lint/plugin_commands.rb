@@ -65,9 +65,9 @@ module CrossLint
       [nearest(word, commands), nearest(word, others), flag].compact.uniq
     end
 
-    private def flag_names = CommandLine.global_flags(@spec).map(&:long)
+    private def flag_names = CommandLine.global_flags(@spec).flat_map(&:long)
 
-    private def commands = @spec.commands.map(&:name)
+    private def commands = @spec.cmd.subcommands.keys
 
     private def nearest(word, known) = Core::Spelling.nearest(word, known)
 

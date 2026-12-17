@@ -16,19 +16,19 @@ module CrossLint
 
     # The --help flag, which usage adds to every program, for a spec that
     # declares no flag of that name.
-    HELP: UsageSpec::Flag
+    HELP: UsageSpec::_Flag
 
     # The --version flag, which usage adds to every program, for a spec
     # that declares no flag of that name.
-    VERSION: UsageSpec::Flag
+    VERSION: UsageSpec::_Flag
 
     # HELP and VERSION, but for each one that `spec` declares a flag of
     # the same long name in place of, with help of its own.
-    def self.built_in_flags: (UsageSpec spec) -> Array[UsageSpec::Flag]
+    def self.built_in_flags: (UsageSpec::_Spec spec) -> Array[UsageSpec::_Flag]
 
     # The global flags of `spec`, then --help and --version where `spec`
     # declares neither.
-    def self.global_flags: (UsageSpec spec) -> Array[UsageSpec::Flag]
+    def self.global_flags: (UsageSpec::_Spec spec) -> Array[UsageSpec::_Flag]
 
     # `word` as a message quotes it: as it is, or in double quotes with
     # escapes when it holds anything but printable ASCII.
@@ -39,20 +39,20 @@ module CrossLint
     # command's, is looked up by calling `plugin_flags` with those words and
     # the project given with --project, nil for none; it returns the flags
     # that command declares.
-    def self.read: (UsageSpec spec, Array[String] argv, ?plugin_flags: (^(Array[String] words, String? project) -> Array[Core::CommandFlag])?) -> CommandLine
+    def self.read: (UsageSpec::_Spec spec, Array[String] argv, ?plugin_flags: (^(Array[String] words, String? project) -> Array[UsageSpec::_Flag])?) -> CommandLine
 
     # The usage spec the line is read by.
-    attr_reader spec: UsageSpec
+    attr_reader spec: UsageSpec::_Spec
 
     # What the person asked for: :help, :version, or :run.
     attr_reader action: :help | :version | :run
 
     # The command given, or nil for none.
-    attr_reader command: UsageSpec::Command?
+    attr_reader command: UsageSpec::_Command?
 
     # The command that the help command is asked to explain, or nil for
     # none, and for every other command.
-    attr_reader topic: UsageSpec::Command?
+    attr_reader topic: UsageSpec::_Command?
 
     # The words that are not a command of CrossLint's, in the order
     # given: the first can be a plugin's name and the second its command's.
@@ -69,11 +69,11 @@ module CrossLint
     attr_reader given: Array[String]
 
     # A command line with these fields.
-    def self.new: (spec: UsageSpec, action: :help | :version | :run, command: UsageSpec::Command?, topic: UsageSpec::Command?,
+    def self.new: (spec: UsageSpec::_Spec, action: :help | :version | :run, command: UsageSpec::_Command?, topic: UsageSpec::_Command?,
                    words: Array[String], flags: Hash[String, String | true], given: Array[String]) -> instance
 
     # A command line with these fields.
-    def initialize: (spec: UsageSpec, action: :help | :version | :run, command: UsageSpec::Command?, topic: UsageSpec::Command?,
+    def initialize: (spec: UsageSpec::_Spec, action: :help | :version | :run, command: UsageSpec::_Command?, topic: UsageSpec::_Command?,
                      words: Array[String], flags: Hash[String, String | true], given: Array[String]) -> void
 
     # The value given for the flag `long`, or its default, or nil for a

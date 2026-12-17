@@ -32,10 +32,10 @@ module CrossLint
 
     # The help made from `spec`, with `plugins` in the program's help: in a
     # section after CrossLint's commands.
-    def initialize: (UsageSpec spec, ?plugins: Plugins) -> void
+    def initialize: (UsageSpec::_Spec spec, ?plugins: Plugins) -> void
 
     # The help for `command`, or for the program when it is nil.
-    def render: (?UsageSpec::Command? command) -> String
+    def render: (?UsageSpec::_Command? command) -> String
 
     # The help of the plugin `name`, which adds `commands`: what it is, a
     # usage line, its commands, and the global flags.
@@ -51,7 +51,7 @@ module CrossLint
 
     private
 
-    @spec: UsageSpec
+    @spec: UsageSpec::_Spec
 
     @plugins: Plugins
 
@@ -63,23 +63,23 @@ module CrossLint
     def program_sections: () -> Array[String?]
 
     # The sections of `command`'s help, nil for one it doesn't have.
-    def command_sections: (UsageSpec::Command command) -> Array[String?]
+    def command_sections: (UsageSpec::_Command command) -> Array[String?]
 
     # The section of the global flags.
     def global_flags: () -> String?
 
     # A row for each of `flags`: its names, and the lines that describe
     # it.
-    def flag_rows: (Array[_Flag] flags) -> Array[[String, Array[String]]]
+    def flag_rows: (Array[UsageSpec::_Flag] flags) -> Array[[String, Array[String]]]
 
     # The lines that describe `flag`: its help, its choices, and its
     # default.
-    def descriptions: (_Flag flag) -> Array[String]
+    def descriptions: (UsageSpec::_Flag flag) -> Array[String]
 
     # The section that lists each exit status.
     def exit_codes: () -> String?
 
     # The section that shows `examples`, or nil for none.
-    def examples: (Array[UsageSpec::Example] examples) -> String?
+    def examples: (Array[UsageSpec::_Example] examples) -> String?
   end
 end

@@ -23,7 +23,7 @@ class ExeTest < Minitest::Test
   end
 
   def test_help_prints_the_help_of_a_command_as_help_does
-    assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.commands.first), "", 0], command_line("help", "check")
+    assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.cmd.subcommands.values.first), "", 0], command_line("help", "check")
     assert_equal command_line("check", "--help"), command_line("help", "check")
     assert_equal command_line("--help"), command_line("help")
     assert_equal [CrossLint::Help.new(shipped_spec).short, "", 0], command_line

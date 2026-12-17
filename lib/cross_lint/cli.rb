@@ -107,7 +107,7 @@ module CrossLint
       stamp = @stamp || Stamp.load
       # RUBY_DESCRIPTION is what `ruby --version` prints for the Ruby that
       # runs CrossLint, which in an archive is the Ruby the archive carries.
-      @console.write([*stamp.lines(spec.bin, spec.version), RUBY_DESCRIPTION].map { |line| "#{line}\n" }.join)
+      @console.write([*stamp.lines(spec.bin, spec.version.to_s), RUBY_DESCRIPTION].map { |line| "#{line}\n" }.join)
       0
     end
 
@@ -115,7 +115,7 @@ module CrossLint
       found = application(spec).listing(project || Dir.pwd)
       plugin = found.plugins.find { |listed| listed.name == words.fetch(0) }
       command = plugin&.manifest&.commands&.find { |declared| declared.name == words.fetch(1) }
-      command ? command.flags : []
+      command ? command.flags.map { |flag| CommandLine::Flags.of(flag) } : []
     end
 
     private def application(spec) = @app ||= App.new(err: @console.err, debug: @console.debug?, spec:)

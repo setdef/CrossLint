@@ -8,7 +8,7 @@ module CrossLint
   class PluginCommands
     # A reader of words for the usage spec `spec`, whose commands are the
     # ones no plugin's can be.
-    def initialize: (UsageSpec spec) -> void
+    def initialize: (UsageSpec::_Spec spec) -> void
 
     # Settles the first of `words` before any plugin is fetched or loaded,
     # from what the project's configuration lists: it is the name of a
@@ -28,7 +28,7 @@ module CrossLint
 
     private
 
-    @spec: UsageSpec
+    @spec: UsageSpec::_Spec
 
     # The names of the shared plugins `listing` lists that aren't fetched.
     def unfetched: (Core::PluginListing listing) -> Array[String]

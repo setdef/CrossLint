@@ -10,7 +10,7 @@ module CrossLint
 
       # Writes the help of `command`, or of the program when it is nil,
       # which lists the commands of the plugins the project lists.
-      def program: (UsageSpec::Command? command) -> Integer
+      def program: (UsageSpec::_Command? command) -> Integer
 
       # Writes the short help that crosslint with no command prints.
       def short: () -> Integer
