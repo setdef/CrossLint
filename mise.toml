@@ -53,24 +53,6 @@ linux-x64 = { asset_pattern = "alibi-x86_64-linux.tar.gz" }
 linux-arm64 = { asset_pattern = "alibi-aarch64-linux.tar.gz" }
 windows-x64 = { asset_pattern = "alibi-x64-mingw-ucrt.zip" }
 
-# pym, the command of setdef/PokaYokeMutation, finds each change to a file
-# of lib/ that no test runs or that every test passes. Its releases are
-# platform gems, which no RubyGems server holds and no Gemfile lists, by the
-# SHA-256 that each release's SHA256SUMS records. mise leaves the gem of
-# the platform at pym.gem in the tool's folder, and gem install --local puts
-# it in the Ruby that runs the tests (docs/contributors/README.md). The
-# tool is named pym-gem, and the file pym.gem, so that nothing mise puts on
-# PATH stands in for the pym command that the gem installs, or for another
-# project's pin of http:pym, which would share the tool's folder. pym has no
-# build for Intel Macs, or for Linux without glibc.
-[tools."http:pym-gem"]
-version = "0.2.0"
-rename_exe = "pym.gem"
-os = ["linux/x64", "macos/arm64", "windows/x64"]
-platforms.linux-x64 = { url = "https://github.com/setdef/PokaYokeMutation/releases/download/v{{ version }}/pym-{{ version }}-x86_64-linux.gem", checksum = "sha256:2473fb1ca0c862319946001c16cc8460fd31d99f5585606e2677a9a1930f00d1" }
-platforms.macos-arm64 = { url = "https://github.com/setdef/PokaYokeMutation/releases/download/v{{ version }}/pym-{{ version }}-arm64-darwin.gem", checksum = "sha256:9ea40d54e38d09d2fceed8839e5913e8a30c3dd9825f16b70be6920f0bf7197c" }
-platforms.windows-x64 = { url = "https://github.com/setdef/PokaYokeMutation/releases/download/v{{ version }}/pym-{{ version }}-x64-mingw-ucrt.gem", checksum = "sha256:c0f2fcc6d18d5c5754bff38c59ef66e6f9c3f89c0bcd50ea959ca2d9ad1b2469" }
-
 # On Windows, RubyInstaller's build of Ruby's development branch that
 # Fledge's x64 Windows runtime is built from, by the URL and SHA-256 that
 # Fledge's runtime/sources.yml pins. mise's http backend refuses a

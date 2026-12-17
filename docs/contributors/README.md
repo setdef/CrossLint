@@ -22,7 +22,7 @@ $ mise x -- ruby tasks/setup.rb
 $ bin/setup
 ```
 
-- **Tools.** The script installs the tools `mise.toml` pins: Ruby, Node, `usage`, Python with `uv` and the REUSE tool, Alibi, and the gem of `pym`, the command of Poka-Yoke Mutation. Tools listed only in your mise configuration stay uninstalled. To install fewer, set `MISE_ENABLE_TOOLS` to a comma-separated list of tools, such as `ruby,node`.
+- **Tools.** The script installs the tools `mise.toml` pins: Ruby, Node, `usage`, Python with `uv` and the REUSE tool, and Alibi. Tools listed only in your mise configuration stay uninstalled. To install fewer, set `MISE_ENABLE_TOOLS` to a comma-separated list of tools, such as `ruby,node`.
 - **Gems and packages.** The script runs `tasks/release_gems.rb`, which downloads the gems that rubygems.org doesn't have, such as ferro-kdl, from their GitHub releases into `vendor/cache`, and checks each against its SHA-256 in `Gemfile.lock`. It downloads the file for your platform only, the one Bundler installs. It then runs `bundle install --no-cache`, which installs them from there, then `bundle exec rake fixtures`, which runs `npm ci` for each built-in plugin and each of its test fixtures, so that the tests find the packages they lock.
 - **Where the gems go.** Bundler puts the gems in `~/.cache/crosslint/bundle`, outside the repository, because RuboCop and `reuse lint` read gems in any folder inside it. To use another folder, set `BUNDLE_PATH` before you run the script. `bundle exec` reads `BUNDLE_PATH` from the environment too, so set it again for every `bundle exec`:
 
@@ -67,28 +67,6 @@ $ mise exec -- bundle exec rake test
 ```
 
 The tests that behave differently on Windows, or that read the path separator, run on Windows and on the other systems in CI, as [CONTRIBUTING.md](../../CONTRIBUTING.md#committing-to-the-trunk) says.
-
-## Verifying the tests with Poka-Yoke Mutation
-
-`pym`, the command of [Poka-Yoke Mutation](https://github.com/setdef/PokaYokeMutation), puts one known defect at a time into the Ruby files of `lib/`, runs the tests that run the changed code, and lists each defect that none of them rejected. `rake check` doesn't run it. `.config/pym/config.kdl` has its options.
-
-`pym` comes as a gem that no RubyGems server has, so it isn't in the `Gemfile`. `mise.toml` lists the release's gem for each system `pym` supports (macOS on Apple silicon, Linux on x86-64 with glibc, and Windows on x86-64) with its SHA-256, and `mise install` downloads it. Install it into the Ruby that runs the tests, and again after `mise.toml` lists another release:
-
-```console
-$ mise exec -- gem install --local --no-document "$(mise where http:pym-gem)/pym.gem"
-```
-
-PowerShell expands `$(...)` the same way. Then verify the files you changed, with `-s`. Run `pym` by name, not through `bundle exec`, and set `BUNDLE_PATH` as for the other commands, since `pym` sets up the bundle from it:
-
-```console
-$ mise exec -- pym verify -s lib/cross_lint/core/version_tag.rb
-```
-
-`pym` writes its log to the terminal and to `reports/mutation/mutation.html`, which Git ignores, and leaves your files as they are. The log lists each miss, a defect that no test rejected, with its file and line, and the tests that ran that code. Strengthen one of those tests, write the missing test, or delete the code that nothing needs. [How to choose a countermeasure for a miss](https://github.com/setdef/PokaYokeMutation/blob/v0.2.0/docs/how-to/answer-a-miss.md) shows each.
-
-Without `-s`, `pym` makes red rabbits from every file of `lib/`: more than ten thousand, which each run through the tests that run their code. Give `-s` the files you changed.
-
-`pym` empties `Minitest::Runnable.runnables` as it loads the tests, so that its process doesn't run them again when it exits. Under `pym`, a test that reads that list sees an empty list, and fails in the green rabbit test, where `pym` runs the tests on your unchanged code. Find test classes with `ObjectSpace.each_object(Class)` instead.
 
 ## Continuous integration
 
