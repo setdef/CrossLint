@@ -13,7 +13,8 @@ minitest {
     test-files "test/**/*_test.rb" "plugins/*/test/**/*_test.rb"
 }
 
-// The miss rate that the first full verification with this scope measured
-// on Linux, 6.16%, rounded up to the next hundredth: pym pulls the andon
-// cord when the miss rate is over it, so the rate only goes down.
-andon 6.17
+// The miss rate of a full verification with this scope on Linux, as the
+// Mutation workflow measured it on GitHub's runner, 4.87%, rounded up to the
+// next hundredth: pym pulls the andon cord when the miss rate is over it, so
+// the rate only goes down.
+andon 4.87
