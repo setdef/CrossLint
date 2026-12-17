@@ -243,6 +243,44 @@ A `rule` line also takes `severity="error"` or `severity="warning"`, which overr
 
 For example, ng-nudge's rule that a component with an interface must have a stub is a policy on components, `when piece-exists "interface"`, that runs `piece-exists piece="stub"`.
 
+`when` takes `piece-exists` and the piece's name, or `not`, `all`, or `any` with conditions in braces, which can hold `not`, `all`, and `any` in turn. Here a module needs a declaration file and a test, unless a generator wrote it, which the module's first line says, or it has neither yet:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```kdl
+artifact "module" {
+  primary "src/{path}.js"
+  piece "declaration" "src/{path}.d.ts"
+  piece "test" "test/{path}.test.js"
+  piece "generated" "src/{path}.js" regex=#"\A// @generated"#
+}
+
+policy "declared-and-tested" {
+  applies-to "module"
+  when not {
+    any {
+      piece-exists "generated"
+      all {
+        not {
+          piece-exists "declaration"
+        }
+        not {
+          piece-exists "test"
+        }
+      }
+    }
+  }
+  rule "piece-exists" piece="declaration"
+  rule "piece-exists" piece="test"
+}
+```
+<!-- SPDX-SnippetEnd -->
+
+`not` holds one condition, and `all` and `any` at least one each.
+
 A condition that these can't state goes in a rule that a [helper](#helpers) runs, which can return no violation where the condition doesn't hold.
 
 ## Rules
@@ -258,7 +296,7 @@ A rule is built into CrossLint, or run by one of the plugin's [helpers](#helpers
 
 ## Helpers
 
-A plugin's code is in its helpers. A helper is a command and a file in the plugin's folder, declared as `helper NAME`, and the file is in whatever language the command runs. A helper runs rules, each declared as `rule NAME helper=HELPER`, which a policy then runs as it runs a built-in one, and it can declare the plugin's artifacts, with [`artifacts helper=HELPER`](#artifacts-a-helper-declares). The command says which runtime runs the file:
+A plugin's code is in its helpers. A helper is a command and a file in the plugin's folder, declared as `helper NAME command=COMMAND file=FILE`, and the file is in whatever language the command runs. A helper runs rules, each declared as `rule NAME helper=HELPER`, which a policy then runs as it runs a built-in one, and it can declare the plugin's artifacts, with [`artifacts helper=HELPER`](#artifacts-a-helper-declares). The command says which runtime runs the file:
 
 | Command | Runs the file on |
 | --- | --- |
@@ -641,3 +679,18 @@ end
 | `mistake(MESSAGE, SETTING)` | A mistake in the configuration at that setting's line, for `declare` to raise. It stops CrossLint with exit status 2, as any mistake does. |
 
 Anything else `declare` raises stops CrossLint with exit status 2, naming the plugin, since no check can run without its artifacts.
+
+## The schema
+
+[`plugin-kdl.schema.kdl`](plugin-kdl.schema.kdl) describes the nodes this page lists in [KDL Schema 1.0.0](https://github.com/kdl-org/kdl/blob/main/SCHEMA-SPEC.md), so that a tool that reads KDL Schema can check a manifest before CrossLint reads it. It lists each node's values and properties, the text each value takes, and how many of each node the manifest may hold. Its header says how to read its patterns and its nodes with no name. Take the schema from the tag of the CrossLint you run, since each release's schema describes that release. [The configuration's schema](configuration.md#the-schema) describes `config.kdl` the same way.
+
+KDL Schema has no way to state these rules, so the schema leaves them out, and CrossLint checks them when it reads the manifest:
+
+- [`crosslint`](#crosslint) comes first.
+- A placeholder in `name`, in a piece's path pattern, or in a regex is one the `primary` pattern has, or a capture of its regex, and `regex=` is a regex Ruby reads, with nothing CrossLint refuses in [the dialect](#the-dialect).
+- A piece's second value is a path pattern.
+- `when`'s values, and how many conditions `not`, `all`, and `any` hold, as [Conditions](#conditions) says.
+- A policy with a block has at least one `rule`.
+- Each helper's name is unique, and a helper has either `command=` or a `command` node, with `(crosslint)` only on `"ruby"`.
+
+It also leaves out what CrossLint checks once it has read every plugin, such as the names of commands and the role a policy applies to. A manifest the schema accepts can still stop CrossLint with exit status 2 at one of them.

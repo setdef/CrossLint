@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- [`docs/reference/config-kdl.schema.kdl`](docs/reference/config-kdl.schema.kdl) and [`docs/reference/plugin-kdl.schema.kdl`](docs/reference/plugin-kdl.schema.kdl) describe `.config/crosslint/config.kdl` and `plugin.kdl` in KDL Schema 1.0.0, so that a tool that reads KDL Schema can check either file before `crosslint check` runs. The configuration reference and the plugin reference link them, and list the rules that CrossLint checks and the schemas leave out.
+
 ### Changed
 
 - A `piece-absent` rule on a piece found by a regex lists the line of every match in its message, in order, as `todo at src/cart/total.js:2, 10, 16`, and `--json`'s "message" says the same. It is still one violation for each artifact, so a debt entry written for it still matches. Before, the message gave only the line of the first match, so the other matches showed only as each was fixed.

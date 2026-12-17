@@ -71,6 +71,21 @@ A [`plugin.kdl`](plugin.md#crosslint) takes the same line, for the plugin's mini
   > **Warning:** a shared plugin's helpers run with your rights, on CrossLint's Ruby as on any other runtime, and CrossLint doesn't sandbox them. List only a plugin you would run as a script, at a ref you have read.
 - Any other name is a built-in plugin: `angular` or `debt`.
 
+A configuration that lists a built-in plugin, a local one, a shared plugin from its repository's root, and another from a folder of the same repository has:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```kdl
+plugin "debt"
+plugin ".config/crosslint/modules"
+plugin "https://github.com/OWNER/REPO" ref="v1.2.0"
+plugin "https://github.com/OWNER/REPO" ref="v1.2.0" path="plugins/links"
+```
+<!-- SPDX-SnippetEnd -->
+
 The block holds the settings the plugin's `plugin.kdl` declares, and can be left out when there are none. A setting the plugin doesn't declare stops CrossLint with exit status 2, naming it.
 
 ### `angular`
@@ -126,4 +141,25 @@ A policy that no listed plugin has stops CrossLint with exit status 2.
 
 ## `warnings` and `verbosity`
 
-`warnings MODE` sets the default for `crosslint check --warnings`: `all`, `none`, or `error`. `verbosity MODE` sets the default output: `normal`, `quiet` as for `--quiet`, or `silent` as for `--silent`. A flag on the command line wins over either.
+`warnings MODE` sets the default for `crosslint check --warnings`: `all`, `none`, or `error`. `verbosity MODE` sets the default output: `normal`, `quiet` as for `--quiet`, or `silent` as for `--silent`. A flag on the command line wins over either. A project whose check fails on warnings too, and prints only what fails it, has:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```kdl
+plugin "debt"
+
+warnings "error"
+verbosity "quiet"
+```
+<!-- SPDX-SnippetEnd -->
+
+A second `warnings` line, or a second `verbosity` line, stops CrossLint with exit status 2.
+
+## The schema
+
+[`config-kdl.schema.kdl`](config-kdl.schema.kdl) describes the nodes this page lists in [KDL Schema 1.0.0](https://github.com/kdl-org/kdl/blob/main/SCHEMA-SPEC.md), so that a tool that reads KDL Schema can check a configuration before CrossLint runs. It lists each node's values and properties, the text each value takes, and how many of each node the file may hold. Its header says how to read its patterns and its nodes with no name. Take the schema from the tag of the CrossLint you run, since each release's schema describes that release.
+
+KDL Schema has no way to state a rule between nodes, such as that `crosslint` comes first, or between properties, such as that a `policy` line has `enabled=` or `severity=`, so the schema leaves those rules out, with the ones CrossLint checks against the plugins the file lists, such as a plugin's settings and whether a `policy` line is for a policy of a listed plugin. A configuration the schema accepts can still stop CrossLint with exit status 2 at one of them.

@@ -1,0 +1,120 @@
+// The schema of .config/crosslint/config.kdl, a project's configuration of
+// CrossLint, in KDL Schema 1.0.0
+// (https://github.com/kdl-org/kdl/blob/main/SCHEMA-SPEC.md).
+//
+// It describes the shape of each node CrossLint reads in the file: the nodes at
+// its top, how many of each, their values and properties, and the text each
+// value takes. configuration.md describes the same file for people, with
+// the rules that a schema can't state, such as that crosslint comes first,
+// and the ones CrossLint checks against the plugins the file lists, such as
+// a plugin's settings and whether a policy node is for a listed plugin's
+// policy.
+//
+// How to read it:
+// - A node, value, or property the schema doesn't list is refused: a node
+//   with no value node takes no values, one with no prop node takes no
+//   properties, and one with no children node takes no nodes in braces.
+// - A node with no name stands for every node of its level, and a prop with
+//   no key for every property of its node.
+// - A value node with no min or max takes any number of values, and one
+//   with no type takes values of any type.
+// - Where a value or property has several patterns, it matches each of them.
+//   A pattern matches anywhere in the text unless ^ or $ anchors it, which
+//   mean the start and the end of the text. The patterns use only what
+//   ECMAScript's and Ruby's regular expressions read alike.
+// - A children node with ref= has the nodes of the children node whose id=
+//   matches it.
+// - CrossLint refuses a type annotation on any node, value, or property of
+//   the file, so every node, value, and property here has
+//   tag { pattern "(?!)"; }, a pattern no tag matches.
+
+document {
+    info {
+        title "config.kdl" lang=en
+        description "A project's configuration of CrossLint: the plugins it runs, and its settings for their policies, read by crosslint" lang=en
+        link "https://github.com/setdef/CrossLint/blob/trunk/docs/reference/configuration.md" rel=documentation
+        license "MIT License" spdx=MIT {
+            link "https://spdx.org/licenses/MIT.html"
+        }
+    }
+
+    node crosslint description="The oldest CrossLint that reads the configuration, as the file's first line" {
+        max 1
+        tag { pattern "(?!)"; }
+        prop min description="One to three numbers between dots, with no operator or pre-release part" {
+            required #true
+            type string
+            tag { pattern "(?!)"; }
+            pattern #"^[0-9]+(\.[0-9]+){0,2}$"#
+        }
+    }
+    node plugin description="A plugin CrossLint runs: a built-in one by its name, a local one by its folder, or a shared one by its Git repository's URL" {
+        tag { pattern "(?!)"; }
+        value {
+            min 1
+            max 1
+            type string
+            tag { pattern "(?!)"; }
+        }
+        prop ref description="A shared plugin's tag or full commit SHA" {
+            type string
+            tag { pattern "(?!)"; }
+        }
+        prop path description="The folder of a shared plugin's repository that holds its plugin.kdl" {
+            type string
+            tag { pattern "(?!)"; }
+        }
+        children id=settings description="The settings the plugin's plugin.kdl declares, each with what the plugin reads in it" {
+            node {
+                tag { pattern "(?!)"; }
+                value {
+                    tag { pattern "(?!)"; }
+                }
+                prop {
+                    tag { pattern "(?!)"; }
+                }
+                children ref=#"[id="settings"]"#
+            }
+        }
+    }
+    node policy description="A change to one listed plugin's policy, named as PLUGIN/POLICY" {
+        tag { pattern "(?!)"; }
+        value {
+            min 1
+            max 1
+            type string
+            tag { pattern "(?!)"; }
+        }
+        prop enabled description="With #false, the policy doesn't run" {
+            type boolean
+            tag { pattern "(?!)"; }
+        }
+        prop severity description="The severity the policy's violations are reported at" {
+            type string
+            tag { pattern "(?!)"; }
+            enum error warning
+        }
+    }
+    node warnings description="The default of crosslint check --warnings" {
+        max 1
+        tag { pattern "(?!)"; }
+        value {
+            min 1
+            max 1
+            type string
+            tag { pattern "(?!)"; }
+            enum all none error
+        }
+    }
+    node verbosity description="The default output: normal, or as for --quiet or --silent" {
+        max 1
+        tag { pattern "(?!)"; }
+        value {
+            min 1
+            max 1
+            type string
+            tag { pattern "(?!)"; }
+            enum normal quiet silent
+        }
+    }
+}

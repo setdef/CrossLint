@@ -1,0 +1,278 @@
+// The schema of plugin.kdl, a CrossLint plugin's manifest, in KDL Schema
+// 1.0.0 (https://github.com/kdl-org/kdl/blob/main/SCHEMA-SPEC.md).
+//
+// It describes the shape of each node CrossLint reads in the file: the nodes at
+// its top, how many of each, their values and properties, and the text each
+// value takes. plugin.md describes the same file for people, with the rules
+// that a schema can't state, such as that crosslint comes first, that a
+// helper has one command, and that a name, a piece, or a regex uses only the
+// placeholders its artifact has, and the ones CrossLint checks once it has
+// read every plugin, such as the names of commands and the roles policies
+// apply to.
+//
+// How to read it:
+// - A node, value, or property the schema doesn't list is refused: a node
+//   with no value node takes no values, one with no prop node takes no
+//   properties, and one with no children node takes no nodes in braces.
+// - A node with no name stands for every node of its level, and a prop with
+//   no key for every property of its node, the ones with a key included.
+// - A value node with no min or max takes any number of values, and one
+//   with no type takes values of any type. Its checks hold for each value
+//   of its node.
+// - Where a value or property has several patterns, it matches each of them.
+//   A pattern matches anywhere in the text unless ^ or $ anchors it, which
+//   mean the start and the end of the text. The patterns use only what
+//   ECMAScript's and Ruby's regular expressions read alike.
+// - A children node with ref= has the nodes of the children node whose id=
+//   matches it.
+// - CrossLint refuses a type annotation on any node, value, or property of
+//   the file but a helper's command=, which takes (crosslint), so every
+//   other node, value, and property here has tag { pattern "(?!)"; }, a
+//   pattern no tag matches.
+
+document {
+    info {
+        title "plugin.kdl" lang=en
+        description "A CrossLint plugin's manifest: its artifacts, policies, rules, helpers, settings, commands, and step, read by crosslint" lang=en
+        link "https://github.com/setdef/CrossLint/blob/trunk/docs/reference/plugin.md" rel=documentation
+        license "MIT License" spdx=MIT {
+            link "https://spdx.org/licenses/MIT.html"
+        }
+    }
+
+    node crosslint description="The oldest CrossLint that reads the plugin, as the manifest's first line" {
+        max 1
+        tag { pattern "(?!)"; }
+        prop min description="One to three numbers between dots, with no operator or pre-release part" {
+            required #true
+            type string
+            tag { pattern "(?!)"; }
+            pattern #"^[0-9]+(\.[0-9]+){0,2}$"#
+        }
+    }
+    node artifact description="A role: where each artifact's primary piece is, its name, and where its other pieces are" {
+        tag { pattern "(?!)"; }
+        value {
+            min 1
+            max 1
+            type string
+            tag { pattern "(?!)"; }
+        }
+        children {
+            node primary description="The path pattern that finds each artifact's primary piece, with {path} and {name}" {
+                min 1
+                max 1
+                tag { pattern "(?!)"; }
+                value {
+                    min 1
+                    max 1
+                    type string
+                    tag { pattern "(?!)"; }
+                    pattern #"^([^{}\\]|\{(path|name)\})+$"#
+                }
+                prop regex description="A regex in Ruby's dialect, each of whose matches in a file is an artifact" {
+                    type string
+                    tag { pattern "(?!)"; }
+                }
+            }
+            node name description="The artifact's name, from the placeholders of primary and the captures of its regex" {
+                max 1
+                tag { pattern "(?!)"; }
+                value {
+                    min 1
+                    max 1
+                    type string
+                    tag { pattern "(?!)"; }
+                    pattern #"^([^{}\\]|\{[^{}\\]+\})+$"#
+                }
+            }
+            node piece description="A piece: its name, then the path pattern of its path" {
+                tag { pattern "(?!)"; }
+                value {
+                    min 2
+                    max 2
+                    type string
+                    tag { pattern "(?!)"; }
+                }
+                prop regex description="A regex in Ruby's dialect, which makes the piece a part of its file" {
+                    type string
+                    tag { pattern "(?!)"; }
+                }
+            }
+        }
+    }
+    node artifacts description="The helper that declares the plugin's artifacts from its settings" {
+        max 1
+        tag { pattern "(?!)"; }
+        prop helper {
+            required #true
+            type string
+            tag { pattern "(?!)"; }
+        }
+    }
+    node policy description="When rules apply: with a block, a policy whose rules run on artifacts; with none, a policy the plugin's step reports" {
+        tag { pattern "(?!)"; }
+        value {
+            min 1
+            max 1
+            type string
+            tag { pattern "(?!)"; }
+        }
+        children {
+            node applies-to description="The role the policy covers, the plugin's own or another's as PLUGIN/ROLE" {
+                max 1
+                tag { pattern "(?!)"; }
+                value {
+                    min 1
+                    max 1
+                    type string
+                    tag { pattern "(?!)"; }
+                }
+            }
+            node when description="The condition: piece-exists and a piece's name, or not, all, or any with conditions in braces" {
+                max 1
+                tag { pattern "(?!)"; }
+                value {
+                    min 1
+                    max 2
+                    type string
+                    tag { pattern "(?!)"; }
+                }
+                children id=conditions {
+                    node piece-exists description="Holds when the artifact's piece of that name exists" {
+                        tag { pattern "(?!)"; }
+                        value {
+                            min 1
+                            max 1
+                            type string
+                            tag { pattern "(?!)"; }
+                        }
+                    }
+                    node not description="Holds when the one condition inside doesn't" {
+                        tag { pattern "(?!)"; }
+                        children ref=#"[id="conditions"]"#
+                    }
+                    node all description="Holds when every condition inside does" {
+                        tag { pattern "(?!)"; }
+                        children ref=#"[id="conditions"]"#
+                    }
+                    node any description="Holds when at least one condition inside does" {
+                        tag { pattern "(?!)"; }
+                        children ref=#"[id="conditions"]"#
+                    }
+                }
+            }
+            node rule description="A rule the policy runs, with its arguments as properties" {
+                tag { pattern "(?!)"; }
+                value {
+                    min 1
+                    max 1
+                    type string
+                    tag { pattern "(?!)"; }
+                }
+                prop severity description="The severity of the rule's violations under this policy" {
+                    type string
+                    tag { pattern "(?!)"; }
+                    enum error warning
+                }
+                prop description="An argument of the rule" {
+                    tag { pattern "(?!)"; }
+                }
+            }
+        }
+    }
+    node rule description="A rule one of the plugin's helpers runs" {
+        tag { pattern "(?!)"; }
+        value {
+            min 1
+            max 1
+            type string
+            tag { pattern "(?!)"; }
+        }
+        prop helper {
+            required #true
+            type string
+            tag { pattern "(?!)"; }
+        }
+    }
+    node helper description="A command and a file in the plugin's folder, which run the plugin's code" {
+        tag { pattern "(?!)"; }
+        value {
+            min 1
+            max 1
+            type string
+            tag { pattern "(?!)"; }
+        }
+        prop command description="The program on the project's PATH that runs the file, or (crosslint)\"ruby\" for the Ruby CrossLint carries" {
+            type string
+            tag { pattern "^crosslint$"; }
+        }
+        prop file {
+            required #true
+            type string
+            tag { pattern "(?!)"; }
+        }
+        children {
+            node command description="The program that runs the file, and the words it takes before the file" {
+                max 1
+                tag { pattern "(?!)"; }
+                value {
+                    min 1
+                    type string
+                    tag { pattern "(?!)"; }
+                }
+            }
+        }
+    }
+    node setting description="A setting the plugin takes in its block in the configuration" {
+        tag { pattern "(?!)"; }
+        value {
+            min 1
+            max 1
+            type string
+            tag { pattern "(?!)"; }
+        }
+    }
+    node step description="A step built into CrossLint, which runs after every rule" {
+        tag { pattern "(?!)"; }
+        value {
+            min 1
+            max 1
+            type string
+            tag { pattern "(?!)"; }
+        }
+    }
+    node command description="A command a project runs as crosslint PLUGIN NAME" {
+        tag { pattern "(?!)"; }
+        value {
+            min 1
+            max 1
+            type string
+            tag { pattern "(?!)"; }
+        }
+        prop help description="The command's line in --help" {
+            required #true
+            type string
+            tag { pattern "(?!)"; }
+            min-length 1
+        }
+        children {
+            node flag description="A flag of the command alone: a short name, a long name, and a value's name, in the usage spec's syntax" {
+                tag { pattern "(?!)"; }
+                value {
+                    min 1
+                    max 1
+                    type string
+                    tag { pattern "(?!)"; }
+                    pattern #"^[\t\n\v\f\r ]*(-[A-Za-z0-9]|--[a-z0-9][a-z0-9-]*|<[a-z][a-z0-9_-]*>)([\t\n\v\f\r ]+(-[A-Za-z0-9]|--[a-z0-9][a-z0-9-]*|<[a-z][a-z0-9_-]*>))*[\t\n\v\f\r ]*$"# #"(^|[\t\n\v\f\r ])--[a-z0-9]"#
+                }
+                prop help description="The flag's line in the command's --help" {
+                    required #true
+                    type string
+                    tag { pattern "(?!)"; }
+                    min-length 1
+                }
+            }
+        }
+    }
+}
