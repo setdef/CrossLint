@@ -261,7 +261,21 @@ $ tar -xzf crosslint-*-macos-aarch64.tar.gz
 ```
 <!-- SPDX-SnippetEnd -->
 
-The archive unpacks to one folder, with `crosslint` at its top. Keep the folder whole, anywhere you like, since `crosslint` runs on the Ruby inside it, and put the folder on your `PATH`. The archive contains everything CrossLint needs, so you install no Ruby or other runtime. CrossLint sends no usage data anywhere, and [the deployment reference](docs/reference/deployment.md) lists the files it reads and writes, the network it reaches, and the programs it runs. Check that your shell finds it, and that it prints the version you downloaded:
+On Windows, in Git Bash, which comes with Git for Windows:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```console
+$ sha256sum --ignore-missing -c SHA256SUMS
+crosslint-VERSION-windows-x86_64.zip: OK
+$ unzip -q crosslint-*-windows-x86_64.zip
+```
+<!-- SPDX-SnippetEnd -->
+
+The archive unpacks to one folder, with `crosslint` at its top (`crosslint.exe` on Windows). Keep the folder whole, anywhere you like, since `crosslint` runs on the Ruby inside it, and put the folder on your `PATH`. The archive contains everything CrossLint needs, so you install no Ruby or other runtime. CrossLint sends no usage data anywhere, and [the deployment reference](docs/reference/deployment.md) lists the files it reads and writes, the network it reaches, and the programs it runs. Check that your shell finds it, and that it prints the version you downloaded:
 
 <!--
 SPDX-SnippetBegin
@@ -273,6 +287,21 @@ $ crosslint --version
 crosslint VERSION+COMMIT
 built for macos-aarch64
 ruby 4.1.0preview1 (2026-10-11 master 2d08b5f42f) +PRISM [arm64-darwin23]
+```
+<!-- SPDX-SnippetEnd -->
+
+On Windows:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```console
+$ crosslint --version
+crosslint VERSION+COMMIT
+built for windows-x86_64
+ruby 4.1.0dev (2026-11-10 master 0e25874222) +PRISM [x64-mingw-ucrt]
 ```
 <!-- SPDX-SnippetEnd -->
 
