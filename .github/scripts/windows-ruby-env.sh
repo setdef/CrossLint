@@ -12,7 +12,11 @@
 set -eu
 
 : "${MSYS2_PATH:?mise.toml sets no MSYS2_PATH}"
+# MSYS2's own bash, which mise puts first on PATH, takes the folder of MSYS2
+# for its root and prints it as "/", so a trailing slash comes off before
+# a path is built from it ("//usr/bin" names a network share).
 msys2=$(cygpath -u "$MSYS2_PATH")
+msys2=${msys2%/}
 locale=$("$msys2/usr/bin/locale" -uU)
 case "$locale" in *UTF-8*) ;; *) locale=C ;; esac
 mingw=$(cygpath -w "$msys2/ucrt64/bin")
