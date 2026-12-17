@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Every archive carries Ruby 4.1.0-preview2, which a `(crosslint)"ruby"` helper runs on and the third line of `crosslint --version` names. Before, the macOS and Linux archives carried Ruby 4.1.0-preview1, and the Windows archive a build of Ruby's development branch.
+- The macOS archive runs on macOS 26 or later. Before, it ran on macOS 14 or later.
 - A `piece-absent` rule on a piece found by a regex lists the line of every match in its message, in order, as `todo at src/cart/total.js:2, 10, 16`, and `--json`'s "message" says the same. It is still one violation for each artifact, so a debt entry written for it still matches. Before, the message gave only the line of the first match, so the other matches showed only as each was fixed.
 
 ### Fixed

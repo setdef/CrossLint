@@ -18,7 +18,7 @@ If you get stuck, [post on the forum](https://forum.setdef.com/c/crosslint) with
   $ crosslint --version
   crosslint VERSION+COMMIT
   built for macos-aarch64
-  ruby 4.1.0preview1 (2026-10-11 master 2d08b5f42f) +PRISM [arm64-darwin23]
+  ruby 4.1.0preview2 (2026-12-08 master 30054fe83a) +PRISM [arm64-darwin25]
   ```
   <!-- SPDX-SnippetEnd -->
 
