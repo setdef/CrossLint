@@ -14,9 +14,3 @@ AllCops:
     - "**/node_modules/**/*"
     - "tmp/**/*"
     - "vendor/**/*"
-
-# Layout/EndOfLine is "native" in the baseline, which on Windows demands
-# CRLF. Every text file is LF on every system (.gitattributes), so the cop
-# checks for LF everywhere.
-Layout/EndOfLine:
-  EnforcedStyle: lf

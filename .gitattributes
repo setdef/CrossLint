@@ -1,3 +1,4 @@
-# Every text file is LF on every system, so a Windows checkout does not turn
-# LF into CRLF, which RuboCop refuses and byte-exact tests do not expect.
-* text=auto eol=lf
+# Git converts each text file's line endings to the system's: LF on macOS and
+# Linux, CRLF on Windows. The RuboCop baseline's Layout/EndOfLine style,
+# native, expects exactly that.
+* text=auto

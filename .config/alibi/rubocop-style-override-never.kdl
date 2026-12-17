@@ -18,35 +18,4 @@ about #"""
 files ".rubocop.yml"
 pattern #"^[ \t]*EnforcedStyle\w*[ \t]*:"#
 
-alibi ".rubocop.yml" {
-    id "79c8206"
-    snippet #"""
-          EnforcedStyle: lf
-        """#
-    tried #"""
-        Removed the override, so that Layout/EndOfLine takes the baseline's `native`
-        style, and ran RuboCop 1.93.0 on Windows over a folder of 963 Ruby files
-        that have LF line endings. It reported "Carriage return character missing"
-        for every one of them.
-        """#
-    evidence #"""
-        RuboCop 1.93.0 on Windows with `EnforcedStyle: native` over files with LF
-        endings: 963 files inspected, 963 offenses, each "Layout/EndOfLine: Carriage
-        return character missing". .gitattributes holds `* text=auto eol=lf`, and says
-        why: a Windows checkout must not turn LF into CRLF, which RuboCop refuses and
-        byte-exact tests do not expect.
-        """#
-    unfixable #"""
-        No change to the code removes the line. .gitattributes keeps every text file
-        LF on every system, `native` is CRLF on Windows, and `lf` is the one style
-        that accepts the files as they are checked out there and elsewhere.
-        """#
-    reason #"""
-        The baseline's style for Layout/EndOfLine is `native`, which on
-        Windows demands CRLF. .gitattributes checks every text file out as LF
-        on every system, so the cop would refuse every file there. `lf` is the
-        style that matches .gitattributes, and it holds on every system.
-        """#
-}
-
-seal "sha256:0042cf8547e829032fd4e45a0c7d0c6896d807f5b414b03ec57b06161f837e0c"
+seal "sha256:22c2bff47b678b2de29644dbb4791fcfe9e35ebe1ea3a6f754a5c19b554969f5"
