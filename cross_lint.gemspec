@@ -29,5 +29,5 @@ Gem::Specification.new do |spec|
   # written. It isn't on rubygems.org: tasks/release_gems.rb fetches its
   # precompiled gems from its GitHub release into vendor/cache. Before its
   # 1.0.0, a minor release can break its API.
-  spec.add_dependency "ferro-kdl", "~> 0.4.0"
+  spec.add_dependency "ferro-kdl", "~> 0.6.0"
 end
