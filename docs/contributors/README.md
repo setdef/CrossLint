@@ -92,6 +92,8 @@ Without `-s`, `pym` makes red rabbits from every file in scope: more than ten th
 
 `pym` empties `Minitest::Runnable.runnables` as it loads the tests, so that its process doesn't run them again when it exits. Under `pym`, a test that reads that list sees an empty list, and fails in the green rabbit test, where `pym` runs the tests on your unchanged code. Find test classes with `ObjectSpace.each_object(Class)` instead.
 
+`test/test_helper.rb` fails a test that makes no assertion. `pym` empties the body of a test method in `lib/cross_lint/testing/`, and Minitest would pass the emptied test; this check fails it, so `pym` rejects that defect. A test that checks only that code raises nothing needs an assertion, such as `assert_silent`.
+
 ## Continuous integration
 
 GitHub runs three workflows for a push to `trunk`, and `ci.yml` also runs for a tag. A fourth, `mutation.yml`, runs on a schedule.

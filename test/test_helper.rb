@@ -117,7 +117,17 @@ module TestHelper
   end
 end
 
+# Fails a test that made no assertion: it passes whatever the code does,
+# as a test does whose body a defect of Poka-Yoke Mutation emptied.
+module AssertionRequired
+  def after_teardown
+    super
+    flunk "#{name} made no assertion" if passed? && assertions.zero?
+  end
+end
+
 Minitest::Test.include(TestHelper)
+Minitest::Test.prepend(AssertionRequired)
 
 # Leaves out the flaky tests test/quarantine.yml lists, except in rake
 # test:quarantined, which runs every test.
