@@ -1,0 +1,16 @@
+// What Fledge builds (rake build): a folder named CrossLint, whose one
+// program, crosslint, runs in a terminal. Its version is the gemspec's,
+// which is crosslint.usage.kdl's.
+name "CrossLint"
+publisher "setdef"
+description "Checks the rules that span files"
+homepage "https://github.com/setdef/CrossLint"
+program "exe/crosslint" name="crosslint" kind=console
+
+// Fledge leaves what Git ignores out of the app, and the app needs two
+// such things: the stamp that rake build writes, the commit and the
+// platform that crosslint --version prints, and the packages each
+// built-in plugin runs with, which rake packages installs into the
+// plugin's node_modules. Fledge still leaves out a folder that contains a
+// CACHEDIR.TAG, as the node_modules of each plugin's test fixtures does.
+ship-ignored "build/stamp.json" "plugins"

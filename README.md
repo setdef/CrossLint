@@ -221,7 +221,7 @@ $ echo $?
 
 | What | Supported |
 | --- | --- |
-| Where `crosslint` runs | macOS on Apple silicon; Linux on x86-64, with glibc 2.39 or later; Windows on x86-64 |
+| Where `crosslint` runs | macOS 26 or later, on Apple silicon; Linux on x86-64, with glibc 2.39 or later; Windows on x86-64 |
 | Projects | Any language, in any folder layout, in a Git working tree, with Git on the `PATH` |
 | A helper that runs a program | Projects with that program on the `PATH`, such as `python3` or `node` |
 | The Angular plugin | Angular projects with a Node.js release line that [Node.js maintains](https://nodejs.org/en/about/previous-releases) on the `PATH` |
@@ -243,7 +243,7 @@ CrossLint's versions follow [Semantic Versioning](https://semver.org/). Before 1
 
 A minor or patch release may change the line format of findings and any other text CrossLint prints for people, on standard output and standard error, and the layout of the cache folder. Read `--json` from a script, and leave the cache folder to CrossLint.
 
-CrossLint 1.0.0's macOS and Linux archives carry Ruby 4.1.0-preview1, and its Windows archive carries RubyInstaller's build of Ruby's development branch, whose `ruby --version` starts `ruby 4.1.0dev`. A `(crosslint)"ruby"` helper runs on the Ruby of the archive it runs from, which is the third line of `crosslint --version`. The release that moves CrossLint to Ruby 4.1.0 is a minor release.
+CrossLint 1.0.0's archives carry Ruby 4.1.0-preview2. A `(crosslint)"ruby"` helper runs on the Ruby of the archive it runs from, which is the third line of `crosslint --version`. The release that moves CrossLint to Ruby 4.1.0 is a minor release.
 
 ## Installation
 
@@ -286,7 +286,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 $ crosslint --version
 crosslint VERSION+COMMIT
 built for macos-aarch64
-ruby 4.1.0preview1 (2026-10-11 master 2d08b5f42f) +PRISM [arm64-darwin23]
+ruby 4.1.0preview2 (2026-12-08 master 30054fe83a) +PRISM [arm64-darwin25]
 ```
 <!-- SPDX-SnippetEnd -->
 
@@ -301,7 +301,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 $ crosslint --version
 crosslint VERSION+COMMIT
 built for windows-x86_64
-ruby 4.1.0dev (2026-11-10 master 0e25874222) +PRISM [x64-mingw-ucrt]
+ruby 4.1.0preview2 (2026-12-08 master 30054fe83a) +PRISM [x64-mingw-ucrt]
 ```
 <!-- SPDX-SnippetEnd -->
 
