@@ -148,9 +148,14 @@ module NpmNotices
     entries = found.map { |package| entry(package, sources.fetch([package.name, package.version])) }
     section = "#{HEADING}\n\nThe app carries these npm packages, which npm installed from the package-lock.json beside each node_modules folder.\n" \
       "Each package keeps its license files in its own folder, at the path in its entry.\n\n#{entries.join("\n")}#{bundled_section(works)}"
-    raise Failure, "#{NOTICES} has no LICENSE TEXTS heading to put the npm packages before" unless text.match?(/^LICENSE TEXTS$/)
+    heading = text.match(/^LICENSE TEXTS(\r?)$/) or raise Failure, "#{NOTICES} has no LICENSE TEXTS heading to put the npm packages before"
 
-    text.sub(/^LICENSE TEXTS$/) { "#{section}\n\nLICENSE TEXTS".b } + license_texts(works).b
+    # The notices of Fledge's Windows runtime end their lines with CRLF,
+    # and the other runtimes' with LF, so the text added here ends its
+    # lines as the heading does.
+    newline = "#{heading[1]}\n"
+    added = "#{section}\n\nLICENSE TEXTS".gsub("\n", newline).b
+    heading.pre_match + added + heading[1] + heading.post_match + license_texts(works).gsub("\n", newline).b
   end
 
   # The section for the works that the packages bundle, which is empty
@@ -248,7 +253,7 @@ module NpmNotices
   # packages it carries, as a list of sentences. It reads the folders
   # the app holds, as #installed does, and not what #add wrote.
   def problems(app)
-    notices = File.binread(File.join(app, NOTICES))
+    notices = File.binread(File.join(app, NOTICES)).gsub("\r\n", "\n")
     document = JSON.parse(File.binread(File.join(app, SBOM)))
     packages = installed(app)
     works = BundledWorks.find(app, packages)

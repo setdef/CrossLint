@@ -171,6 +171,22 @@ class NpmNoticesTest < Minitest::Test
     assert_empty NpmNotices.problems(@app)
   end
 
+  def test_writes_the_packages_with_the_line_ending_of_the_notices_as_windows_runtime_has_crlf
+    write(@app, "notices/NOTICES.txt", NOTICES.gsub("\n", "\r\n"))
+    lf = Dir.mktmpdir("npm-notices-lf")
+    FileUtils.cp_r(File.join(@app, "."), lf)
+    write(lf, "notices/NOTICES.txt", NOTICES)
+
+    [@app, lf].each { |app| NpmNotices.add(app, sbom: sbom_of("@ts-morph/common" => "0.29.1", "ts-morph" => "28.0.0")) }
+
+    notices = File.binread(File.join(@app, "notices/NOTICES.txt"))
+
+    assert_equal File.binread(File.join(lf, "notices/NOTICES.txt")).gsub("\n", "\r\n"), notices
+    assert_empty NpmNotices.problems(@app)
+  ensure
+    FileUtils.remove_entry(lf)
+  end
+
   def test_refuses_node_modules_with_no_lockfile_beside_it
     File.delete(File.join(@app, PLUGIN, "package-lock.json"))
 
