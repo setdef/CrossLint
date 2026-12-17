@@ -241,6 +241,17 @@ class KDLPluginManifestsTest < Minitest::Test
       [artifact.regex.captures, artifact.name_pattern.source, artifact.pieces.first.pattern.source, artifact.pieces.first.regex.source]
   end
 
+  def test_reads_a_primarys_regex_that_uses_the_primary_patterns_placeholders
+    artifact = read(<<~'KDL').artifacts.first
+      artifact "export" {
+        primary "src/{path}.js" regex=#"^// {path}: (?<function>\w+)"#
+        name "{path}#{function}"
+      }
+    KDL
+
+    assert_equal [["path"], ["function"]], [artifact.regex.placeholders, artifact.regex.captures]
+  end
+
   def test_refuses_a_primarys_regex_whose_capture_has_a_placeholders_name_or_that_the_others_use_wrong
     assert_refuses 2, "regex captures (?<path>...), which has the name of a placeholder; name it otherwise",
       %(artifact "a" {\n  primary "x" regex="(?<path>y)"\n}\n)

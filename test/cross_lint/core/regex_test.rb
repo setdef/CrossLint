@@ -35,6 +35,10 @@ class RegexTest < Minitest::Test
     assert_equal ["action"], regex.placeholders
   end
 
+  def test_names_the_captures_of_a_source_whatever_its_placeholders_hold
+    assert_equal ["function"], Regex.new(source: "^// {path}: (?<function>\\w+)").captures
+  end
+
   def test_reads_a_brace_after_a_backslash_as_a_brace_and_never_as_a_placeholder
     assert_equal [1], Regex.new(source: '\{action}').match_lines("{action}", {})
     assert_empty Regex.new(source: '\{action}').placeholders

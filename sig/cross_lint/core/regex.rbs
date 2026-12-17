@@ -68,6 +68,16 @@ module CrossLint
       # ```
       def self.tokens: (String source) -> Array[String]
 
+      # The regex `tokens` make with a letter in place of each placeholder,
+      # for what doesn't depend on what the placeholders stand for, such as
+      # the names of its captures. Raises RegexpError when Ruby can't read
+      # it.
+      #
+      # ```ruby
+      # CrossLint::Core::Regex.shape(["(?<a>", "{b}", ")"]) # => /(?<a>x)/
+      # ```
+      def self.shape: (Array[String] tokens) -> Regexp
+
       # Why `token` is refused, or nil. A token is refused when Ruby reads
       # it without an error and PCRE or JavaScript, the dialects most tools
       # share, reads it another way.

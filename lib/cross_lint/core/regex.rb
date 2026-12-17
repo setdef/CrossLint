@@ -33,13 +33,15 @@ module CrossLint
           refused = refusal(token, known)
           return "regex #{source.dump} has #{refused}" if refused
         end
-        Regexp.new(tokens.map { |token| token.match?(PLACEHOLDER) ? "x" : token }.join)
+        shape(tokens)
         nil
       rescue RegexpError => error
         "regex #{source.dump} isn't one Ruby reads: #{error.message}"
       end
 
       def self.tokens(source) = source.scan(TOKEN) #: Array[String]
+
+      def self.shape(tokens) = Regexp.new(tokens.map { |token| token.match?(PLACEHOLDER) ? "x" : token }.join)
 
       def self.refusal(token, known)
         placeholder = token[PLACEHOLDER, 1]
@@ -79,7 +81,7 @@ module CrossLint
 
       def placeholders = placeholders_of(source)
 
-      def captures = regexp({}).names
+      def captures = Regex.shape(Regex.tokens(source)).names
 
       def matches(text, values)
         normal = lines(text)
