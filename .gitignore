@@ -8,8 +8,9 @@
 /build/.bundle/
 /build/vendor/
 
-# What the tests, RubyCritic, and the Fledge build write.
+# What the tests, RubyCritic, Poka-Yoke Mutation, and the Fledge build write.
 /coverage/
+/reports/
 /tmp/rubycritic/
 /build/dist/
 /build/stamp.json
