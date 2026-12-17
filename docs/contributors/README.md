@@ -70,7 +70,7 @@ The tests that behave differently on Windows, or that read the path separator, r
 
 ## Verifying the tests with Poka-Yoke Mutation
 
-`pym`, the command of [Poka-Yoke Mutation](https://github.com/setdef/PokaYokeMutation), puts one known defect at a time into the Ruby files of `lib/`, runs the tests that run the changed code, and lists each defect that none of them rejected. `rake check` doesn't run it. `.config/pym/config.kdl` has its options.
+`pym`, the command of [Poka-Yoke Mutation](https://github.com/setdef/PokaYokeMutation), puts one known defect at a time into Ruby files, runs the tests that run the changed code, and lists each defect that none of them rejected. Its scope is the Ruby files of `lib/`, which include `lib/cross_lint/testing/`, the contract tests that every adapter of a port passes, and the Ruby files of the plugins in `plugins/`. `rake check` doesn't run it, and neither does a push: [the Mutation workflow](#continuous-integration) runs it on a schedule. `.config/pym/config.kdl` has its options.
 
 `pym` comes as a gem that no RubyGems server has, so it isn't in the `Gemfile`. `mise.toml` lists the release's gem for each system `pym` supports (macOS on Apple silicon, Linux on x86-64 with glibc, and Windows on x86-64) with its SHA-256, and `mise install` downloads it. Install it into the Ruby that runs the tests, and again after `mise.toml` lists another release:
 
@@ -86,17 +86,21 @@ $ mise exec -- pym verify -s lib/cross_lint/core/version_tag.rb
 
 `pym` writes its log to the terminal and to `reports/mutation/mutation.html`, which Git ignores, and leaves your files as they are. The log lists each miss, a defect that no test rejected, with its file and line, and the tests that ran that code. Strengthen one of those tests, write the missing test, or delete the code that nothing needs. [How to choose a countermeasure for a miss](https://github.com/setdef/PokaYokeMutation/blob/v0.2.0/docs/how-to/answer-a-miss.md) shows each.
 
-Without `-s`, `pym` makes red rabbits from every file of `lib/`: more than ten thousand, which each run through the tests that run their code. Give `-s` the files you changed.
+Without `-s`, `pym` makes red rabbits from every file in scope: more than ten thousand, which each run through the tests that run their code. Give `-s` the files you changed.
+
+`pym` pulls the andon cord, and exits with status 1, when the miss rate is over `andon` in `.config/pym/config.kdl`. That is the miss rate of a full verification on Linux, so the rate of a few files can be over it. `pym` counts only the code that runs on the system it runs on: `lib/cross_lint/adapters/job_object.rb`, which runs only on Windows, has no controls on Linux. Lower `andon` when a verification of the whole scope on Linux ends with a lower miss rate, and never raise it.
 
 `pym` empties `Minitest::Runnable.runnables` as it loads the tests, so that its process doesn't run them again when it exits. Under `pym`, a test that reads that list sees an empty list, and fails in the green rabbit test, where `pym` runs the tests on your unchanged code. Find test classes with `ObjectSpace.each_object(Class)` instead.
 
 ## Continuous integration
 
-GitHub runs three workflows for a push to `trunk`, and `ci.yml` also runs for a tag.
+GitHub runs three workflows for a push to `trunk`, and `ci.yml` also runs for a tag. A fourth, `mutation.yml`, runs on a schedule.
 
 - [`fast.yml`](../../.github/workflows/fast.yml) runs for each push to `trunk` and each pull request. On Linux, it sets the clone up with `tasks/setup.rb` and runs `rake check`, so that each commit gets a verdict.
 - [`ci.yml`](../../.github/workflows/ci.yml) runs on pushes to `trunk` in batches, for every pull request, and for each pushed `v0.*.*` tag. It runs `rake check` on Linux, and the tests on macOS and Windows. For a tag, it also builds the app with Fledge for each platform, smoke-tests each archive, and calls the release workflow of `setdef/Cutter`, which publishes the release. On `trunk`, that last job only reports in the run's summary the version that the commit would release as.
 - [`build-cop.yml`](../../.github/workflows/build-cop.yml) watches both workflows on `trunk`. When a run is red, it runs the failed jobs again. When they fail again, it finds the commit that broke `trunk`, bisecting the batch when the run tested several commits, and reverts that commit.
+
+- [`mutation.yml`](../../.github/workflows/mutation.yml) runs every night, and when started by hand, on Linux. It sets the clone up as `fast.yml` does, installs `pym` into the Ruby that runs the tests, and runs a full verification, which fails the job when `pym` pulls the andon cord or can't finish. It keeps the verification log as the artifact `error-proofing-verification-log`. The build cop doesn't watch it, so a red run reverts no commit.
 
 The comment at the top of each workflow file describes it in full.
 

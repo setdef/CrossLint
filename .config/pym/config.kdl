@@ -1,10 +1,19 @@
 // Poka-Yoke Mutation's options for CrossLint (https://github.com/setdef/PokaYokeMutation).
-// The scope is its default: the Ruby files of lib/ and app/.
 
 test-runner minitest
+
+// The Ruby files of lib/, lib/cross_lint/testing/ (the contract tests) included,
+// and of the plugins. Naming scope replaces pym's default whole, so the two
+// last patterns leave out the plugins' tests, as the default does.
+scope "lib/**/*.rb" "plugins/*/**/*.rb" "!**/test/**/*" "!**/*_test.rb"
 
 // The tests that rake test runs (TESTS in the Rakefile), the plugins' too,
 // since they run part of lib/.
 minitest {
     test-files "test/**/*_test.rb" "plugins/*/test/**/*_test.rb"
 }
+
+// The miss rate that the first full verification with this scope measured
+// on Linux, 6.16%, rounded up to the next hundredth: pym pulls the andon
+// cord when the miss rate is over it, so the rate only goes down.
+andon 6.17
