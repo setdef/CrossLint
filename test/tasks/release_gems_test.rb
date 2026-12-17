@@ -93,6 +93,7 @@ class ReleaseGemsTest < Minitest::Test
 
   def test_chooses_the_most_specific_file_of_those_that_install_on_this_platform
     lock({ "ferro-kdl-0.2.0.gem" => "ruby", LINUX => "linux" })
+    cache("ferro-kdl-0.2.0.gem", "ruby")
     fetch = FakeFetch.new({ "#{RELEASE}#{LINUX}" => "linux" })
 
     release_gems(fetch, platform: Gem::Platform.new("x86_64-linux"))
@@ -107,6 +108,16 @@ class ReleaseGemsTest < Minitest::Test
     release_gems(fetch, platform: Gem::Platform.new("arm64-darwin-25"))
 
     assert_equal ["#{RELEASE}ferro-kdl-0.2.0.gem"], fetch.asked
+  end
+
+  def test_fetches_the_source_gem_beside_the_file_bundler_installs_since_bundler_checks_the_lock_against_both
+    lock({ "ferro-kdl-0.2.0.gem" => "ruby", LINUX => "linux", MAC => "mac" })
+    fetch = FakeFetch.new({ "#{RELEASE}#{LINUX}" => "linux", "#{RELEASE}ferro-kdl-0.2.0.gem" => "ruby" })
+
+    status, = release_gems(fetch, platform: Gem::Platform.new("x86_64-linux"))
+
+    assert_equal 0, status
+    assert_equal ["#{RELEASE}#{LINUX}", "#{RELEASE}ferro-kdl-0.2.0.gem"], fetch.asked
   end
 
   def test_fetches_nothing_when_no_file_the_lock_lists_installs_on_this_platform

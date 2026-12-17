@@ -27,8 +27,8 @@ Gem::Specification.new do |spec|
 
   # setdef's binding of kdl-rs, whose nodes and values know where they are
   # written. It isn't on rubygems.org: tasks/release_gems.rb fetches its
-  # precompiled gems from its GitHub release into vendor/cache. Before its
-  # 1.0.0, a minor release can break its API.
+  # gem files from its GitHub release into vendor/cache. Before its 1.0.0,
+  # a minor release can break its API.
   spec.add_dependency "ferro-kdl", "~> 0.6.0"
 
   # setdef's binding of usage-lib, the library behind the usage CLI, which

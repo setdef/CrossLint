@@ -3,13 +3,14 @@
 # Puts the .gem files of the gems that only a GitHub release holds into
 # vendor/cache, where Bundler finds them. ferro-kdl and ferro-usage_lib
 # are two: their releases on GitHub carry a precompiled gem for each
-# platform, and rubygems.org has none. Gemfile.lock's CHECKSUMS lists each
-# platform's file with the SHA-256 the release's SHA256SUMS gives. Bundler
-# installs one file of each gem, the one that matches Gem::Platform.local
-# best, so the script picks that file the way Bundler does and fetches it
-# when vendor/cache lacks it, or holds it with another SHA-256. It refuses
-# a file whose SHA-256 differs from the lock's. Bundler checks the file
-# against the lock again as it installs it.
+# platform and a source gem, and rubygems.org has none. Gemfile.lock's
+# CHECKSUMS lists each file with the SHA-256 the release's SHA256SUMS
+# gives. Bundler installs one file of each gem, the one that matches
+# Gem::Platform.local best, so the script picks that file the way Bundler
+# does and fetches it when vendor/cache lacks it, or holds it with another
+# SHA-256, and the source gem the same way, which Bundler reads too. It
+# refuses a file whose SHA-256 differs from the lock's. Bundler checks the
+# file against the lock again as it installs it.
 #
 #   ruby tasks/release_gems.rb
 #
@@ -142,10 +143,13 @@ class ReleaseGems
     checksums.scan(CHECKSUM).map { |line| Listed.new(*line) }.select { |one| RELEASES.key?(one.name) }
   end
 
-  # The file name, URL, and SHA-256 of each release gem the lock lists, for
-  # the one platform Bundler installs it for.
+  # The file name, URL, and SHA-256 of each file of a release gem that
+  # Bundler reads here: the one it installs, and the source gem. Bundler
+  # checks every locked file that would install on this platform against
+  # its source, and counts a source gem that vendor/cache lacks as yanked,
+  # which a frozen bundle refuses.
   private def wanted
-    chosen.map do |one|
+    (chosen | listed.select { |one| one.platform == Gem::Platform::RUBY }).map do |one|
       raise Failed, "Gemfile.lock has no SHA-256 for #{one.file}; write the one the release's SHA256SUMS lists" unless one.sha
 
       [one.file, format(RELEASES.fetch(one.name), version: one.release[/\A[^-]+/], file: one.file), one.sha]

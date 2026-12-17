@@ -55,9 +55,13 @@ GEM
       dry-logic (~> 1.4)
       zeitwerk (~> 2.6)
     erubi (1.13.1)
+    ferro-kdl (0.6.0)
+      rb_sys (~> 0.9.129)
     ferro-kdl (0.6.0-arm64-darwin)
     ferro-kdl (0.6.0-x64-mingw-ucrt)
     ferro-kdl (0.6.0-x86_64-linux-gnu)
+    ferro-usage_lib (0.12.0)
+      rb_sys (~> 0.9.129)
     ferro-usage_lib (0.12.0-arm64-darwin)
     ferro-usage_lib (0.12.0-x64-mingw-ucrt)
     ferro-usage_lib (0.12.0-x86_64-linux-gnu)
@@ -100,9 +104,12 @@ GEM
     racc (1.8.1)
     rainbow (3.1.1)
     rake (13.4.2)
+    rake-compiler-dock (1.12.0)
     rb-fsevent (0.11.2)
     rb-inotify (0.11.1)
       ffi (~> 1.0)
+    rb_sys (0.9.130)
+      rake-compiler-dock (= 1.12.0)
     rbs (4.3.0)
       logger
       prism (>= 1.6.0)
@@ -186,6 +193,7 @@ GEM
 
 PLATFORMS
   arm64-darwin
+  ruby
   x64-mingw-ucrt
   x86_64-linux
 
@@ -221,9 +229,11 @@ CHECKSUMS
   dry-schema (1.17.0) sha256=404b448f4266998795b88edcd9f5dc51af798d8b3831cc6f60da5a1af8d5faa1
   dry-types (1.9.2) sha256=c52d3d6bdb0269fc299c44a7d9d5fcd736a63b393e2459b38728d9736b7df164
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
+  ferro-kdl (0.6.0) sha256=a19dfe20422c2620feb9ecb8db48a40ec2346c0fe8b161a8e286bb6680e781b3
   ferro-kdl (0.6.0-arm64-darwin) sha256=b2d2fdde381284e8ec8686704fb774e8ec79bd596581ade542df90dd9aa40df1
   ferro-kdl (0.6.0-x64-mingw-ucrt) sha256=315c543169114891e958f6306a3bf160b00973aa9a59646b0327119323018e03
   ferro-kdl (0.6.0-x86_64-linux-gnu) sha256=5cec382240f5a3ab6ea7caf201be7e3c6431296ffb941b0a9330bba790d7dc3d
+  ferro-usage_lib (0.12.0) sha256=d954438279e28d7994595c81de1e6f4ad6a909efcfb224c25f9be5c9466e4c44
   ferro-usage_lib (0.12.0-arm64-darwin) sha256=0d4fde6168f71e14c1fce33b252a51eb07c8b9ad8f8aba4bfcb02075650188d1
   ferro-usage_lib (0.12.0-x64-mingw-ucrt) sha256=41954b3e743ade9d2d8db5fc32f3f1b43aaa5e1261940226a4033b9a2f50c875
   ferro-usage_lib (0.12.0-x86_64-linux-gnu) sha256=64f844a7d4925576860e25fbb31a02e4ee4ea5c45cddc8f378959831c4183494
@@ -249,8 +259,10 @@ CHECKSUMS
   racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
   rainbow (3.1.1) sha256=039491aa3a89f42efa1d6dec2fc4e62ede96eb6acd95e52f1ad581182b79bc6a
   rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
+  rake-compiler-dock (1.12.0) sha256=f13205c2738f3d2053afcd03491a9e4541b22a59a0bfc53fc8bc883bd8188023
   rb-fsevent (0.11.2) sha256=43900b972e7301d6570f64b850a5aa67833ee7d87b458ee92805d56b7318aefe
   rb-inotify (0.11.1) sha256=a0a700441239b0ff18eb65e3866236cd78613d6b9f78fea1f9ac47a85e47be6e
+  rb_sys (0.9.130) sha256=7d486d99c1da02635515deaf9860fc5aea90bb4ab2589b2deec7fdc7d3548615
   rbs (4.3.0) sha256=b8d2b93b10b13599251ffc47545773b10856ca42be83b1339c743e28ed4c9ee0
   reek (6.5.0) sha256=d26d3a492773b2bbc228888067a21afe33ac07954a17dbd64cdeae42c4c69be1
   regexp_parser (2.13.4) sha256=1d0547814f57e6f00946957bd0ca201bc42f42cfb08eee89df60998aedcd8a3b
