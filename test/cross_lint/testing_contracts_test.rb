@@ -56,7 +56,7 @@ class TestingContractsTest < Minitest::Test
 
   def test_no_test_class_defines_a_name_a_contract_it_includes_defines
     self.class.load_files_that_include_a_contract
-    classes = Minitest::Runnable.runnables.select { |each| each.is_a?(Class) && CONTRACTS.any? { |contract| each < contract } }
+    classes = ObjectSpace.each_object(Class).select { |each| CONTRACTS.any? { |contract| each < contract } }
 
     refute_empty classes
     classes.each do |klass|
