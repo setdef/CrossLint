@@ -277,11 +277,44 @@ task :build, [:platform] => :packages do |_, arguments|
   env = FLEDGE_ENV.merge("GEM_PATH" => (Gem.path + [Gem.default_dir]).uniq.join(File::PATH_SEPARATOR))
   Bundler.with_unbundled_env do
     sh env, "bundle", "install", chdir: "build"
-    sh env, "bundle", "exec", "fledge", "build", "..", chdir: "build"
+    with_source_builds(runtime_abi(env)) { sh env, "bundle", "exec", "fledge", "build", "..", chdir: "build" }
     sh env, "bundle", "exec", "ruby", "../tasks/npm_notices.rb", "dist", chdir: "build"
   end
 ensure
   FileUtils.rm_f(CrossLint::Stamp::PATH) if defined?(CrossLint::Stamp)
+end
+
+# The ABI of the Ruby in Fledge's runtime for this computer, such as
+# 4.1.0+8, which a gem's extension must be built for: Fledge builds a
+# program that prints it, in a folder of its own outside the project, and
+# the task runs it. Fledge has no command that tells it.
+def runtime_abi(env)
+  Dir.mktmpdir("crosslint-abi") do |folder|
+    probe = File.join(folder, "abi")
+    FileUtils.mkdir(probe)
+    File.write(File.join(probe, "fledge.kdl"), "name \"abi\"\n")
+    File.write(File.join(probe, "main.rb"), "print RbConfig::CONFIG[\"ruby_version\"]\n")
+    sh env, "bundle", "exec", "fledge", "build", probe, "--out", File.join(folder, "dist"), chdir: "build"
+    program = Dir[File.join(folder, "dist", "*", "abi{,.exe}")].first || abort("rake build: Fledge didn't build the abi program in #{folder}")
+    abi = IO.popen([program], &:read)
+    abort "rake build: #{program} printed #{abi.inspect}, not a Ruby ABI such as 4.1.0+8" unless $?.success? && abi.match?(/\A\d+\.\d+\.\d+(\+\d+)?\z/)
+
+    abi
+  end
+end
+
+# Runs the block with Gemfile.lock locking a release gem as its source gem
+# alone where its precompiled gem lacks an extension for ABI
+# (tasks/source_builds.rb), then puts Gemfile.lock back. The source gem
+# is in vendor/cache already, where tasks/release_gems.rb put it.
+def with_source_builds(abi)
+  lock = File.binread("Gemfile.lock")
+  begin
+    ruby "tasks/source_builds.rb", abi
+    yield
+  ensure
+    File.binwrite("Gemfile.lock", lock)
+  end
 end
 
 # --version names HEAD's commit, so the app was built from this checkout;
