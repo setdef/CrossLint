@@ -211,15 +211,15 @@ jobs:
         continue-on-error: true
         run: bundle exec rake test:quarantined || echo "::warning title=Quarantined tests::rake test:quarantined failed on $RUNNER_OS, so a quarantined test is still flaky or another test failed"
 
-  # Windows' Ruby is RubyInstaller's, with the DLLs and the MSYS2 its gems
-  # compile with, all from mise.toml.
+  # Windows' Ruby is the one Fledge's Windows runtime carries, with the
+  # MSYS2 its gems compile with, all from mise.toml.
   test-windows:
     name: Tests (Windows)
     runs-on: windows-2025
     timeout-minutes: 30
     env:
       BUNDLE_WITHOUT: check
-      MISE_ENABLE_TOOLS: http:rubyinstaller-head,http:msys2-zlib,http:msys2-libgcc,http:msys2,node
+      MISE_ENABLE_TOOLS: http:outfit-ruby,http:msys2,node
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -308,8 +308,8 @@ jobs:
           version: 2026.10.11
           install_args: ruby node
 
-      # Windows' Ruby is RubyInstaller's, with the DLLs and the MSYS2 its
-      # gems compile with, all from mise.toml, as in test-windows.
+      # Windows' Ruby is the one Fledge's Windows runtime carries, with the
+      # MSYS2 its gems compile with, all from mise.toml, as in test-windows.
       - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
         if: runner.os == 'Windows'
         env:
@@ -318,7 +318,7 @@ jobs:
         with:
           cache_save: ${{ github.ref == 'refs/heads/trunk' }}
           version: 2026.10.11
-          install_args: http:rubyinstaller-head http:msys2-zlib http:msys2-libgcc http:msys2 node
+          install_args: http:outfit-ruby http:msys2 node
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
 
