@@ -33,6 +33,53 @@ $ bin/setup
 - **Worktrees.** Run `bin/setup` in the clone itself, never in a Git worktree: the pre-commit hook below is shared by every worktree of a clone. In a worktree, run `mise install`, `mise exec -- ruby tasks/release_gems.rb`, and `bundle install --no-cache` instead.
 - **The pre-commit hook.** The script writes a `pre-commit` hook into the clone's hooks folder. Before each commit, the hook runs `bin/pre-commit`, which runs `rake check` on the working tree. `git commit --no-verify` skips the hook. The script installs no hook, and says why, when `CI` is set, when `core.hooksPath` is set (Git then reads hooks from that folder, so make a `pre-commit` hook there that runs `bin/pre-commit`), when a `pre-commit` hook that the script didn't write is already there (the script leaves it as it is), or when the folder isn't a Git clone.
 
+## Line endings
+
+`.gitattributes` says `* text=auto`, so Git checks each text file out with the line ending of the system: LF on macOS and Linux, CRLF on Windows. RuboCop's `Layout/EndOfLine` expects the same (its `native` style), and `rake rubocop` reports every Ruby file in a clone with the other ending, as "Carriage return character detected" on macOS and Linux and "Carriage return character missing" on Windows.
+
+Git's defaults give the right endings: a clone on macOS or Linux with no `core.autocrlf` or `core.eol` setting, and a clone with Git for Windows' default of `core.autocrlf=true`. These give the wrong ones:
+
+- On Windows, `core.autocrlf=input`, or `core.eol=lf` with `core.autocrlf` not `true`.
+- On macOS and Linux, `core.autocrlf=true`, or `core.eol=crlf` with `core.autocrlf` not `input`.
+- A clone checked out while `.gitattributes` said `eol=lf`, until its files are checked out again.
+- A copy of a commit's files made without a checkout, such as the output of `git archive`. It holds the commit's bytes, which end in LF, so it fails on Windows. Check the commit out in a clone instead.
+
+To set up a clone, give `git clone` the setting for your system, so that the settings in your Git configuration files can't change the result. On Windows:
+
+```console
+$ git clone -c core.autocrlf=true https://github.com/setdef/CrossLint.git
+```
+
+On macOS and Linux:
+
+```console
+$ git clone -c core.autocrlf=input https://github.com/setdef/CrossLint.git
+```
+
+`git clone -c` writes the setting into the clone's `.git/config`, which every worktree of the clone shares, and applies it to the first checkout. Put `-c` after `clone`: `git -c ... clone` applies the setting to the clone command only.
+
+To see which settings a clone uses, run this. Each line shows the file that holds the setting, and the last line for a name wins:
+
+```console
+$ git config --show-origin --get-regexp "core\.(autocrlf|eol)"
+```
+
+To fix a clone whose files have the wrong ending, set `core.autocrlf` in the clone as above (`true` on Windows, `input` on macOS and Linux), and check every file out again:
+
+```console
+$ git config core.autocrlf true
+$ git rm --cached -r -q .
+$ git reset --hard -q
+```
+
+Use `input` in place of `true` on macOS and Linux. `git reset --hard` discards the uncommitted changes to tracked files, so commit them first. It alone leaves a file that Git sees as unchanged as it is, which is why `git rm --cached` comes first. Untracked files stay as they are. A worktree has files of its own and shares the clone's settings, so run the last two commands in each worktree whose files have the wrong ending.
+
+Then `rake rubocop` passes:
+
+```console
+$ mise exec -- bundle exec rake rubocop
+```
+
 ## The gate before a push
 
 Run `rake check` before every push:
