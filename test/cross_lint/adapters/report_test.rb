@@ -38,8 +38,6 @@ module ReportTestHelper
 end
 
 class TextReportTest < Minitest::Test
-  cover "CrossLint::Adapters::TextReport*"
-
   include CrossLint::Testing::ReportContract
   include ReportTestHelper
 
@@ -204,8 +202,6 @@ class TextReportTest < Minitest::Test
 end
 
 class JSONReportTest < Minitest::Test
-  cover "CrossLint::Adapters::JSONReport*"
-
   include CrossLint::Testing::ReportContract
   include ReportTestHelper
 
@@ -288,8 +284,6 @@ class JSONReportTest < Minitest::Test
 end
 
 class MemoryReportTest < Minitest::Test
-  cover "CrossLint::Adapters::MemoryReport*"
-
   include CrossLint::Testing::ReportContract
   include ReportTestHelper
 

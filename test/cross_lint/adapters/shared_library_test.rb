@@ -6,8 +6,6 @@ require "test_helper"
 # JobObject calls it, and the C library on macOS and Linux, which the
 # program has loaded.
 class SharedLibraryTest < Minitest::Test
-  cover "CrossLint::Adapters::SharedLibrary*"
-
   SharedLibrary = CrossLint::Adapters::SharedLibrary
 
   # The library and how it reports a failed call; a function that gives

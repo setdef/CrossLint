@@ -5,8 +5,6 @@ require "test_helper"
 # Core::NgNudge::Differences: the files the Angular plugin finds for a
 # pattern, and the lines for those only node-glob or only CrossLint finds.
 class NgNudgeDifferencesTest < Minitest::Test
-  cover "CrossLint::Core::NgNudge::Differences*"
-
   Differences = CrossLint::Core::NgNudge::Differences
 
   def test_finds_the_files_below_src_dir_that_the_pattern_matches_relative_to_it

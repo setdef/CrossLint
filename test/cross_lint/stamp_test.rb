@@ -3,8 +3,6 @@
 require "test_helper"
 
 class StampTest < Minitest::Test
-  cover "CrossLint::Stamp*"
-
   def test_reads_back_the_commit_and_platform_it_wrote
     Dir.mktmpdir("stamp") do |folder|
       path = File.join(folder, "stamp.json")

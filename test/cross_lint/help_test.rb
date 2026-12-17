@@ -3,8 +3,6 @@
 require "test_helper"
 
 class HelpTest < Minitest::Test
-  cover "CrossLint::Help*"
-
   def test_renders_the_short_help
     assert_equal <<~HELP, CrossLint::Help.new(fixture_spec).short
       Does things

@@ -6,8 +6,6 @@ require "test_helper"
 # Ruby's Process and Open3 as they are kept in memory. ProcessTreeTest
 # makes them through Ruby's own, on macOS and Linux.
 class PosixTest < Minitest::Test
-  cover "CrossLint::Adapters::Posix*"
-
   Posix = CrossLint::Adapters::Posix
 
   # The methods of Ruby's Process that the calls use, as macOS and Linux

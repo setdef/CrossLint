@@ -5,8 +5,6 @@ require "json"
 require "open3"
 
 class CLITest < Minitest::Test
-  cover "CrossLint::CLI*"
-
   # A mistake of a kind that no code of CrossLint's raises, to tell a mistake
   # from one of its subclasses.
   class RareMistake < CrossLint::Core::Mistake; end

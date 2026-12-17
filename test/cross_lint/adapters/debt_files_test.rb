@@ -3,9 +3,6 @@
 require "test_helper"
 
 class MemoryDebtFilesTest < Minitest::Test
-  cover "CrossLint::Adapters::MemoryDebtFiles*"
-  cover "CrossLint::Core::DebtEntry*"
-
   include CrossLint::Testing::DebtFilesContract
 
   def debt_root = File.expand_path("/app")
@@ -39,8 +36,6 @@ end
 # read and write (lib/config/debt-file.js), without the defects listed in
 # docs/contributors/design/debt.md#defects-not-to-copy.
 class TSVDebtFilesTest < Minitest::Test
-  cover "CrossLint::Adapters::TSVDebtFiles*"
-
   include CrossLint::Testing::DebtFilesContract
 
   Core = CrossLint::Core

@@ -7,8 +7,6 @@ require "open3"
 require "rbconfig"
 
 class MemorySharedPluginsTest < Minitest::Test
-  cover "CrossLint::Adapters::MemorySharedPlugins*"
-
   include CrossLint::Testing::SharedPluginsContract
 
   Repository = CrossLint::Adapters::MemorySharedPlugins::Repository
@@ -181,10 +179,6 @@ end
 # network. A fake git is a Ruby script that GitSharedPlugins runs as
 # `ruby SCRIPT ARGUMENTS`.
 class GitSharedPluginsTest < Minitest::Test
-  cover "CrossLint::Adapters::GitSharedPlugins*"
-  cover "CrossLint::Adapters::GitCommand*"
-  cover "CrossLint::Adapters::GitEnvironment*"
-
   include CrossLint::Testing::SharedPluginsContract
 
   Adapters = CrossLint::Adapters

@@ -6,8 +6,6 @@ require "test_helper"
 # process groups as they are kept in memory. ProcessTreeTest runs it
 # against the system's own, on macOS and Linux.
 class ProcessGroupTest < Minitest::Test
-  cover "CrossLint::Adapters::ProcessGroup*"
-
   ProcessGroup = CrossLint::Adapters::ProcessGroup
 
   # The calls of macOS and Linux that a process group makes: the group of

@@ -4,8 +4,6 @@ require "test_helper"
 
 # What the debt-files contract can't say of MemoryDebtFiles#move.
 class MemoryDebtFilesMoveTest < Minitest::Test
-  cover "CrossLint::Adapters::MemoryDebtFiles*"
-
   ROOT = File.expand_path("/app")
 
   def test_moves_a_file_it_cannot_read_as_it_is

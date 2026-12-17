@@ -3,8 +3,6 @@
 require "test_helper"
 
 class UsageSpecTest < Minitest::Test
-  cover "CrossLint::UsageSpec*"
-
   Spec = CrossLint::UsageSpec
 
   # The texts every spec has, for a spec that tests something else.

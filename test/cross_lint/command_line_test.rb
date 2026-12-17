@@ -3,8 +3,6 @@
 require "test_helper"
 
 class CommandLineTest < Minitest::Test
-  cover "CrossLint::CommandLine*"
-
   def test_with_no_words_it_runs_no_command_with_the_defaults
     line = read
 

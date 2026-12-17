@@ -3,8 +3,6 @@
 require "test_helper"
 
 class VersionTagsTest < Minitest::Test
-  cover "CrossLint::Core::VersionTags*"
-
   VersionTag = CrossLint::Core::VersionTag
   VersionTags = CrossLint::Core::VersionTags
 

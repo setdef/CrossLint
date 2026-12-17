@@ -5,8 +5,6 @@ require "test_helper"
 # CrossLint::Artifacts, which the Ruby of a helper that declares
 # artifacts inherits from.
 class ArtifactsTest < Minitest::Test
-  cover "CrossLint::Artifacts*"
-
   include CrossLint::Core
 
   def setup

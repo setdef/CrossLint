@@ -3,8 +3,6 @@
 require "test_helper"
 
 class TextDebugOutputTest < Minitest::Test
-  cover "CrossLint::Adapters::TextDebugOutput*"
-
   include CrossLint::Testing::DebugOutputContract
 
   def setup
@@ -23,8 +21,6 @@ class TextDebugOutputTest < Minitest::Test
 end
 
 class MemoryDebugOutputTest < Minitest::Test
-  cover "CrossLint::Adapters::MemoryDebugOutput*"
-
   include CrossLint::Testing::DebugOutputContract
 
   def debug_output_port = @port ||= CrossLint::Adapters::MemoryDebugOutput.new

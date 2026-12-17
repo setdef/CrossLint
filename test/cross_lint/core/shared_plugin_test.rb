@@ -3,10 +3,6 @@
 require "test_helper"
 
 class SharedPluginTest < Minitest::Test
-  cover "CrossLint::Core::SharedPlugin*"
-  cover "CrossLint::Core::FetchError*"
-  cover "CrossLint::Core::ListedPlugin*"
-
   SharedPlugin = CrossLint::Core::SharedPlugin
 
   def test_names_a_plugin_for_the_last_part_of_its_repositorys_url

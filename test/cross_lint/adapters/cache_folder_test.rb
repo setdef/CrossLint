@@ -3,8 +3,6 @@
 require "test_helper"
 
 class CacheFolderTest < Minitest::Test
-  cover "CrossLint::Adapters::CacheFolder*"
-
   def test_keeps_its_cache_in_xdg_cache_home_or_dot_cache_in_the_home_folder
     xdg = File.expand_path("/xdg/cache")
     home = -> { File.expand_path("/home/me") }

@@ -6,10 +6,6 @@ require "test_helper"
 # requirement of checking that isn't about Git, the filesystem, or how the
 # report looks.
 class CheckTest < Minitest::Test
-  cover "CrossLint::Core::Check*"
-  cover "CrossLint::Core::BuiltInRule*"
-  cover "CrossLint::Core::Condition*"
-
   include CrossLint::Core
 
   ROOT = File.expand_path("/app")

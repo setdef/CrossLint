@@ -3,8 +3,6 @@
 require "test_helper"
 
 class MemoryPluginManifestsTest < Minitest::Test
-  cover "CrossLint::Adapters::MemoryPluginManifests*"
-
   include CrossLint::Testing::PluginManifestsContract
   include CrossLint::Core
 

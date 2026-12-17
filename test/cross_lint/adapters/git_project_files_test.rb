@@ -4,8 +4,6 @@ require "test_helper"
 require "open3"
 
 class GitProjectFilesTest < Minitest::Test
-  cover "CrossLint::Adapters::GitProjectFiles*"
-
   include CrossLint::Testing::ProjectFilesContract
 
   Mistake = CrossLint::Core::Mistake

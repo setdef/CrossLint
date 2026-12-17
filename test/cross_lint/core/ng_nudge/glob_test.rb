@@ -5,8 +5,6 @@ require "test_helper"
 # Core::NgNudge::Glob: the forms of node-glob pattern it converts, and
 # every other form it refuses with the reason.
 class NgNudgeGlobTest < Minitest::Test
-  cover "CrossLint::Core::NgNudge::Glob*"
-
   Glob = CrossLint::Core::NgNudge::Glob
 
   def test_converts_ng_nudges_seven_default_patterns

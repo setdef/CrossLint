@@ -5,8 +5,6 @@ require "rbconfig"
 
 # Node is the one mise.toml pins, which the tests run on.
 class NodeJavaScriptTest < Minitest::Test
-  cover "CrossLint::Adapters::NodeJavaScript*"
-
   include CrossLint::Testing::JavaScriptContract
 
   JavaScriptError = CrossLint::Core::JavaScriptError

@@ -3,8 +3,6 @@
 require "test_helper"
 
 class MemoryProjectFilesTest < Minitest::Test
-  cover "CrossLint::Adapters::MemoryProjectFiles*"
-
   include CrossLint::Testing::ProjectFilesContract
 
   def project_files_port(listed:, ignored: [], linked_out: [])

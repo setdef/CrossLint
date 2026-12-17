@@ -3,12 +3,6 @@
 require "test_helper"
 
 class CheckResultTest < Minitest::Test
-  cover "CrossLint::Core::Summary*"
-  cover "CrossLint::Core::CheckResult*"
-  cover "CrossLint::Core::Artifact*"
-  cover "CrossLint::Core::Piece*"
-  cover "CrossLint::Core::Spelling*"
-
   include CrossLint::Core
 
   def test_says_how_many_artifacts_of_each_kind_it_checked

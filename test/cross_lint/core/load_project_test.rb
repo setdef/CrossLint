@@ -5,8 +5,6 @@ require "test_helper"
 # Core::LoadProject against the in-memory adapters: every requirement of
 # the configuration and plugin references that isn't about KDL.
 class LoadProjectTest < Minitest::Test
-  cover "CrossLint::Core::LoadProject*"
-
   include CrossLint::Core
 
   CONFIG = ".config/crosslint/config.kdl"

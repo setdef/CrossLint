@@ -3,8 +3,6 @@
 require "test_helper"
 
 class PluginCommandsTest < Minitest::Test
-  cover "CrossLint::PluginCommands*"
-
   Core = CrossLint::Core
 
   FILE = ".config/crosslint/config.kdl"

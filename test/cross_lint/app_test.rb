@@ -5,8 +5,6 @@ require "digest"
 require "open3"
 
 class AppTest < Minitest::Test
-  cover "CrossLint::App*"
-
   App = CrossLint::App
   Core = CrossLint::Core
   Mistake = CrossLint::Core::Mistake

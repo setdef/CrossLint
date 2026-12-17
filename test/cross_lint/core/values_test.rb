@@ -4,20 +4,6 @@ require "test_helper"
 
 # The value objects of the core that have behavior beyond their fields.
 class CoreValuesTest < Minitest::Test
-  cover "CrossLint::Core::Place*"
-  cover "CrossLint::Core::Mistake*"
-  cover "CrossLint::Core::Mistakes*"
-  cover "CrossLint::Core::Spelling*"
-  cover "CrossLint::Core::Condition*"
-  cover "CrossLint::Core::ArtifactDeclaration*"
-  cover "CrossLint::Core::ListedPlugin*"
-  cover "CrossLint::Core::BuiltInRule*"
-  cover "CrossLint::Core::Project*"
-  cover "CrossLint::Core::Policy*"
-  cover "CrossLint::Core::Plugin*"
-  cover "CrossLint::Core::CommandFlag*"
-  cover "CrossLint::Core::CommandDeclaration*"
-
   include CrossLint::Core
 
   def test_a_violation_and_a_rule_line_explain_themselves_with_their_detail_and_arguments_only_when_they_have_some

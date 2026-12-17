@@ -6,8 +6,6 @@ require "test_helper"
 # as it is kept in memory. ProcessTreeTest runs it against Windows itself,
 # on Windows.
 class JobObjectTest < Minitest::Test
-  cover "CrossLint::Adapters::JobObject*"
-
   JobObject = CrossLint::Adapters::JobObject
 
   # The functions of kernel32.dll that a job object calls, as Microsoft

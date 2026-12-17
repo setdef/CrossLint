@@ -3,8 +3,6 @@
 require "test_helper"
 
 class MinimumVersionTest < Minitest::Test
-  cover "CrossLint::Core::MinimumVersion*"
-
   Core = CrossLint::Core
 
   def minimum(text) = Core::MinimumVersion.parse(text, place: Core::Place.new(file: "plugin.kdl", line: 1))

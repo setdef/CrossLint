@@ -5,8 +5,6 @@ require "test_helper"
 # What the debt-files contract can't say of TSVDebtFiles#move: the bytes it
 # moves, and what it leaves when the system denies the move.
 class TSVDebtFilesMoveTest < Minitest::Test
-  cover "CrossLint::Adapters::TSVDebtFiles*"
-
   Core = CrossLint::Core
 
   WINDOWS = RbConfig::CONFIG.fetch("host_os").match?(/mswin|mingw/)

@@ -7,9 +7,6 @@ require "test_helper"
 # Linux. ProcessHelpersTest runs helpers in it; these are the cases no
 # helper reaches.
 class ProcessTreeTest < Minitest::Test
-  cover "CrossLint::Adapters::JobObject*"
-  cover "CrossLint::Adapters::ProcessGroup*"
-
   Adapters = CrossLint::Adapters
 
   TREE = Adapters::ProcessHelpers::TREE

@@ -6,9 +6,6 @@ require "json"
 # Core::NgNudge::Rc: what each key of ng-nudge 0.3.0's rc.json becomes, and
 # what stops the conversion.
 class NgNudgeRcTest < Minitest::Test
-  cover "CrossLint::Core::NgNudge::Rc*"
-  cover "CrossLint::Core::NgNudge::Matching*"
-
   Core = CrossLint::Core
   FILE = ".config/ng-nudge/rc.json"
 

@@ -6,11 +6,6 @@ require "test_helper"
 # CrossLintRuby port: what a Ruby rule can do and how its faults stop a
 # plugin, except what only files on disk show (FileCrossLintRubyTest).
 class RubyRuleTest < Minitest::Test
-  cover "CrossLint::Core::RubyRule*"
-  cover "CrossLint::Core::Fault*"
-  cover "CrossLint::Core::Check*"
-  cover "CrossLint::Rule*"
-
   include CrossLint::Core
 
   ROOT = File.expand_path("/app")

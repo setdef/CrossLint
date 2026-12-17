@@ -3,8 +3,6 @@
 require "test_helper"
 
 class FileCrossLintRubyTest < Minitest::Test
-  cover "CrossLint::Adapters::FileCrossLintRuby*"
-
   include CrossLint::Testing::CrossLintRubyContract
 
   def setup
@@ -48,8 +46,6 @@ class FileCrossLintRubyTest < Minitest::Test
 end
 
 class MemoryCrossLintRubyTest < Minitest::Test
-  cover "CrossLint::Adapters::MemoryCrossLintRuby*"
-
   include CrossLint::Testing::CrossLintRubyContract
 
   def crosslint_ruby_port(files)

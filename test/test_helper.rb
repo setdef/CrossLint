@@ -30,12 +30,6 @@ require "cross_lint"
 require "cross_lint/testing"
 require_relative "crosslint_ruby"
 
-# The tests name what each covers, with `cover "CrossLint::App*"`, a
-# declaration that mutation testing used and that nothing reads now.
-class Minitest::Test
-  def self.cover(*) = nil
-end
-
 module TestHelper
   ROOT = File.expand_path("..", __dir__)
 

@@ -7,8 +7,6 @@ require "test_helper"
 # with when the system denies the rename and then the deletion of the file
 # it wrote beside.
 class ReplaceFileTest < Minitest::Test
-  cover "CrossLint::Adapters::ReplaceFile*"
-
   # Denies each File.rename in this thread while :crosslint_replace_rename_denied
   # is set, as Windows does over a file another program has open.
   module DeniedRenames

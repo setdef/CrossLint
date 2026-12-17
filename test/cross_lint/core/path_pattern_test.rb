@@ -3,8 +3,6 @@
 require "test_helper"
 
 class PathPatternTest < Minitest::Test
-  cover "CrossLint::Core::PathPattern*"
-
   PathPattern = CrossLint::Core::PathPattern
 
   def test_lists_its_placeholders_once_each_in_order

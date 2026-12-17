@@ -3,8 +3,6 @@
 require "test_helper"
 
 class KDLConfigurationTest < Minitest::Test
-  cover "CrossLint::Adapters::KDLConfiguration*"
-
   include CrossLint::Testing::ConfigurationContract
 
   Mistake = CrossLint::Core::Mistake

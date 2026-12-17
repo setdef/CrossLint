@@ -20,9 +20,6 @@ end
 # The helpers port as processes. A helper here is a shell script, run by
 # sh, which the CI jobs and Git for Windows have.
 class ProcessHelpersTest < Minitest::Test
-  cover "CrossLint::Adapters::ProcessHelpers*"
-  cover "CrossLint::Adapters::ProcessGroup*"
-
   include CrossLint::Testing::HelpersContract
   include HelpersTestHelper
 
@@ -569,9 +566,6 @@ class ProcessHelpersTest < Minitest::Test
 end
 
 class MemoryHelpersTest < Minitest::Test
-  cover "CrossLint::Adapters::MemoryHelpers*"
-  cover "CrossLint::Core::HelperDeclaration*"
-
   include CrossLint::Testing::HelpersContract
   include HelpersTestHelper
 

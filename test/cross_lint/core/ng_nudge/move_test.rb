@@ -5,9 +5,6 @@ require "json"
 
 # Core::NgNudge::Move against the in-memory adapters.
 class NgNudgeMoveTest < Minitest::Test
-  cover "CrossLint::Core::NgNudge::Move*"
-  cover "CrossLint::Core::NgNudge::MoveResult*"
-
   Core = CrossLint::Core
   Memory = CrossLint::Adapters
 

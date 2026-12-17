@@ -5,8 +5,6 @@ require "test_helper"
 # What environment a helper starts with: the one CrossLint was started
 # with, as its launcher saved it.
 class HelperEnvironmentTest < Minitest::Test
-  cover "CrossLint::Adapters::HelperEnvironment*"
-
   UNSET = CrossLint::Adapters::HelperEnvironment::UNSET
 
   def test_gives_back_each_value_the_launcher_saved_and_removes_what_it_saved_as_unset

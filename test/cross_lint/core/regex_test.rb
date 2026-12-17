@@ -3,8 +3,6 @@
 require "test_helper"
 
 class RegexTest < Minitest::Test
-  cover "CrossLint::Core::Regex*"
-
   include CrossLint::Core
 
   ROUTE = %((?<verb>get|post) "(?<route>[^"]+)", to: "(?<controller>\\w+)#(?<action>\\w+)")

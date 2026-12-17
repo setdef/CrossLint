@@ -3,8 +3,6 @@
 require "test_helper"
 
 class MemoryConfigurationTest < Minitest::Test
-  cover "CrossLint::Adapters::MemoryConfiguration*"
-
   include CrossLint::Testing::ConfigurationContract
 
   FILE = ".config/crosslint/config.kdl"

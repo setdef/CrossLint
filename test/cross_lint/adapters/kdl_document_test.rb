@@ -3,8 +3,6 @@
 require "test_helper"
 
 class KDLDocumentTest < Minitest::Test
-  cover "CrossLint::Adapters::KDLDocument*"
-
   Document = CrossLint::Adapters::KDLDocument
   Mistake = CrossLint::Core::Mistake
 

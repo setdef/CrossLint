@@ -6,9 +6,6 @@ require "test_helper"
 # run by Core::Check through the in-memory helpers port: what the helper
 # is sent, what its answer becomes, and how its faults stop the plugin.
 class HelperRuleTest < Minitest::Test
-  cover "CrossLint::Core::HelperRule*"
-  cover "CrossLint::Core::Check*"
-
   include CrossLint::Core
 
   ROOT = File.expand_path("/app")

@@ -5,8 +5,6 @@ require "test_helper"
 # Core::NgNudge::Expression: what it rewrites, what it keeps, and what it
 # refuses.
 class NgNudgeExpressionTest < Minitest::Test
-  cover "CrossLint::Core::NgNudge::Expression*"
-
   Expression = CrossLint::Core::NgNudge::Expression
 
   # JavaScript's \s, and the characters its . leaves out, as Ruby escapes.

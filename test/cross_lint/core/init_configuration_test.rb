@@ -4,9 +4,6 @@ require "test_helper"
 
 # Core::InitConfiguration against the in-memory configuration port.
 class InitConfigurationTest < Minitest::Test
-  cover "CrossLint::Core::InitConfiguration*"
-  cover "CrossLint::Core::InitResult*"
-
   Core = CrossLint::Core
   Memory = CrossLint::Adapters
 

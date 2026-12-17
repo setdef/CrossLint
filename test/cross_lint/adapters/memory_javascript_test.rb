@@ -4,8 +4,6 @@ require "test_helper"
 require "rbconfig"
 
 class MemoryJavaScriptTest < Minitest::Test
-  cover "CrossLint::Adapters::MemoryJavaScript*"
-
   include CrossLint::Testing::JavaScriptContract
 
   def javascript_port

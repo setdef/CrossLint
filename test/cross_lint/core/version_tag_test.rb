@@ -3,8 +3,6 @@
 require "test_helper"
 
 class VersionTagTest < Minitest::Test
-  cover "CrossLint::Core::VersionTag*"
-
   VersionTag = CrossLint::Core::VersionTag
 
   def test_reads_a_plain_version_tag_with_or_without_a_v_and_no_other_ref

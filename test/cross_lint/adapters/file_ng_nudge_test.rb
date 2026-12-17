@@ -3,8 +3,6 @@
 require "test_helper"
 
 class FileNgNudgeTest < Minitest::Test
-  cover "CrossLint::Adapters::FileNgNudge*"
-
   include CrossLint::Testing::NgNudgeContract
 
   def setup

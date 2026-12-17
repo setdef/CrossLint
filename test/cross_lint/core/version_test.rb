@@ -3,8 +3,6 @@
 require "test_helper"
 
 class VersionTest < Minitest::Test
-  cover "CrossLint::Core::Version*"
-
   Version = CrossLint::Core::Version
 
   def version(text) = Version.new(numbers: text.split(".").map(&:to_i))

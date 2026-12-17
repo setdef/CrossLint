@@ -3,8 +3,6 @@
 require "test_helper"
 
 class MemoryNgNudgeTest < Minitest::Test
-  cover "CrossLint::Adapters::MemoryNgNudge*"
-
   include CrossLint::Testing::NgNudgeContract
 
   def ng_nudge_root = File.expand_path("/app")

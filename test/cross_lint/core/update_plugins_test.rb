@@ -4,12 +4,6 @@ require "test_helper"
 
 # Core::UpdatePlugins against the in-memory adapters.
 class UpdatePluginsTest < Minitest::Test
-  cover "CrossLint::Core::UpdatePlugins*"
-  cover "CrossLint::Core::Update*"
-  cover "CrossLint::Core::UpdateResult*"
-  cover "CrossLint::Core::TagVerdicts*"
-  cover "CrossLint::Core::Mistake*"
-
   Core = CrossLint::Core
   Memory = CrossLint::Adapters
 

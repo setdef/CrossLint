@@ -3,8 +3,6 @@
 require "test_helper"
 
 class KDLPluginManifestsTest < Minitest::Test
-  cover "CrossLint::Adapters::KDLPluginManifests*"
-
   include CrossLint::Testing::PluginManifestsContract
   include CrossLint::Core
 

@@ -6,8 +6,6 @@ require "test_helper"
 # match violations and how an update changes them, with a test for each
 # ng-nudge defect that CrossLint doesn't copy.
 class TrackDebtTest < Minitest::Test
-  cover "CrossLint::Core::TrackDebt*"
-
   include CrossLint::Core
 
   ROOT = File.expand_path("/app")
