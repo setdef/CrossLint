@@ -24,7 +24,7 @@ end
 
 group :test do
   gem "minitest", "~> 6.1"
-  gem "simplecov", "~> 0.22"
+  gem "simplecov", "~> 1.3"
   # rbs validate, and RBS's runtime type checker (rake test:rbs).
   gem "rbs", "~> 4.2"
 end

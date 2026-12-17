@@ -12,10 +12,9 @@ require "simplecov"
 SimpleCov.start do
   root File.expand_path("..", __dir__)
   enable_coverage :branch
-  track_files "{lib,plugins}/**/*.rb"
+  cover "{lib,plugins}/**/*.rb"
   # A plugin's tests are counted no more than test/ is.
-  add_filter %r{\A/(test|tasks|vendor)/}
-  add_filter %r{\A/plugins/[^/]+/test/}
+  skip %r{\Aplugins/[^/]+/test/}
   # Nothing of lib/ is left out on any system, the bindings to one
   # system's calls included: SharedLibrary and Posix take the library they
   # call as a value, so each system's tests run their every line, against
@@ -26,7 +25,7 @@ SimpleCov.start do
   # last ten minutes, such as one of a few tests, or of other code, and
   # that run's branches, at lines that have since moved, would count as
   # branches no test reached.
-  use_merging false
+  merging false
   # rake check runs rake test and rake test:rbs at the same time, and
   # gives test:rbs a folder of its own for the report.
   coverage_dir ENV.fetch("CROSSLINT_COVERAGE_DIR", "coverage")
