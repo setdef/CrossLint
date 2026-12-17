@@ -132,16 +132,23 @@ class ReleaseGems
     1
   end
 
+  # The line of the lock's CHECKSUMS of each release gem's file that
+  # Bundler installs on the platform, as a Listed.
+  def chosen = listed.group_by(&:name).filter_map { |_, files| best(files) }
+
+  # Each line of the lock's CHECKSUMS for a release gem, as a Listed.
+  private def listed
+    checksums = File.read(File.join(@root, "Gemfile.lock"))[/^CHECKSUMS\n(.*?)(?:\n\n|\z)/m, 1].to_s
+    checksums.scan(CHECKSUM).map { |line| Listed.new(*line) }.select { |one| RELEASES.key?(one.name) }
+  end
+
   # The file name, URL, and SHA-256 of each release gem the lock lists, for
   # the one platform Bundler installs it for.
   private def wanted
-    checksums = File.read(File.join(@root, "Gemfile.lock"))[/^CHECKSUMS\n(.*?)(?:\n\n|\z)/m, 1].to_s
-    listed = checksums.scan(CHECKSUM).map { |line| Listed.new(*line) }.select { |one| RELEASES.key?(one.name) }
-    listed.group_by(&:name).filter_map do |name, files|
-      one = best(files) or next
+    chosen.map do |one|
       raise Failed, "Gemfile.lock has no SHA-256 for #{one.file}; write the one the release's SHA256SUMS lists" unless one.sha
 
-      [one.file, format(RELEASES.fetch(name), version: one.release[/\A[^-]+/], file: one.file), one.sha]
+      [one.file, format(RELEASES.fetch(one.name), version: one.release[/\A[^-]+/], file: one.file), one.sha]
     end
   end
 
