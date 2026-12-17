@@ -139,7 +139,7 @@ class ReleaseGems
 
   # Each line of the lock's CHECKSUMS for a release gem, as a Listed.
   private def listed
-    checksums = File.read(File.join(@root, "Gemfile.lock"))[/^CHECKSUMS\n(.*?)(?:\n\n|\z)/m, 1].to_s
+    checksums = File.read(File.join(@root, "Gemfile.lock"), newline: :universal)[/^CHECKSUMS\n(.*?)(?:\n\n|\z)/m, 1].to_s
     checksums.scan(CHECKSUM).map { |line| Listed.new(*line) }.select { |one| RELEASES.key?(one.name) }
   end
 

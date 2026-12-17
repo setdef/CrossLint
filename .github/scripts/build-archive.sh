@@ -17,7 +17,11 @@
 # vendor/cache, which Fledge leaves out of the app, Bundler installs the
 # gems, and rake build installs the packages each built-in plugin runs with
 # (rake packages), which the app then carries, and lists them in the
-# archive's notices and SBOM. It stamps the app with the commit Git has
+# archive's notices and SBOM. Where the precompiled file of one of those
+# gems has no extension for the Ruby of Fledge's runtime, rake build has
+# Fledge compile the gem's source gem instead
+# (tasks/source_builds.rb), which needs Rust (mise.rust.toml) and
+# libclang. It stamps the app with the commit Git has
 # checked out and with PLATFORM, which `crosslint --version` prints.
 
 set -eu

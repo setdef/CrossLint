@@ -1,0 +1,18 @@
+# What compiling a Rust gem from its source gem needs beyond mise.toml:
+# Rust itself. The Fledge build (rake build) compiles ferro-kdl or
+# ferro-usage_lib from its source gem when its precompiled gem has no
+# extension for the Ruby of Fledge's runtime (tasks/source_builds.rb).
+# mise reads this file beside mise.toml only when MISE_ENV is rust, as
+# in CI's jobs that build archives on Linux and macOS, so contributors
+# and the gate, which install the precompiled gems, download none of it.
+#
+# bindgen, which rb-sys runs to read Ruby's headers, also loads libclang:
+# Xcode's on macOS, and on Linux the one CI's job installs with
+# libclang-dev. The Windows job installs neither: there the precompiled
+# gems contain an extension for the Ruby of Fledge's Windows runtime, and
+# a source build would need Rust's GNU host and an LLVM besides.
+#
+# mise installs Rust with rustup, which checks every component it
+# downloads against the SHA-256 that the release's manifest lists.
+[tools]
+rust = { version = "1.100.1", profile = "minimal", os = ["linux", "macos"] }

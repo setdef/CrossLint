@@ -282,9 +282,15 @@ jobs:
         continue-on-error: true
         run: bundle exec rake test:quarantined || echo "::warning title=Quarantined tests::rake test:quarantined failed on $RUNNER_OS, so a quarantined test is still flaky or another test failed"
 
-  # The Linux archive is built on Ubuntu 24.04, not a newer one: two gems
-  # with C extensions compile on the build computer, and a newer glibc there
-  # would raise the glibc version the README gives.
+  # The Linux archive is built on Ubuntu 24.04, not a newer one: gems
+  # with C and Rust extensions compile on the build computer, and a newer
+  # glibc there would raise the glibc version the README gives.
+  #
+  # The build compiles ferro-kdl or ferro-usage_lib from its source gem
+  # when its precompiled gem has no extension for the Ruby of Fledge's
+  # runtime (tasks/source_builds.rb), so the Linux and macOS jobs also
+  # install the Rust that mise.rust.toml pins (MISE_ENV=rust), and the
+  # Linux job the libclang that bindgen loads; macOS has Xcode's.
   #
   # It runs for a tag, and for a run started by hand on any branch but
   # trunk and a bisect/ branch, as the header says.
@@ -299,16 +305,20 @@ jobs:
     env:
       # The archive leaves out the Gemfile's check group.
       BUNDLE_WITHOUT: check
+      MISE_ENV: ${{ matrix.mise_env }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: macos-aarch64
             runner: macos-15
+            mise_env: rust
           - platform: linux-x86_64
             runner: ubuntu-24.04
+            mise_env: rust
           - platform: windows-x86_64
             runner: windows-2025
+            mise_env: ""
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -319,7 +329,16 @@ jobs:
         with:
           cache_save: ${{ github.ref == 'refs/heads/trunk' }}
           version: 2026.12.10
-          install_args: ruby node
+          install_args: ruby node rust
+
+      # apt tries each download again, five times, before it fails, as a
+      # dropped connection to GitHub's Ubuntu mirror would fail the job.
+      - name: Install libclang
+        if: runner.os == 'Linux'
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libclang-dev
 
       # Windows' Ruby is the one Fledge's Windows runtime carries, with the
       # MSYS2 its gems compile with, all from mise.toml, as in test-windows.
