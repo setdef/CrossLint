@@ -1,0 +1,7 @@
+# Cutter's settings, which its release workflow reads (setdef/Cutter,
+# docs/reference/release.md at the tag that ci.yml's Release job pins).
+#
+# A run on trunk releases nothing: releasing a trunk run's commit would
+# need the build jobs on trunk and a job that calls Cutter's version
+# workflow, which ci.yml has neither of. A tag's push releases.
+release-without-tag: false
