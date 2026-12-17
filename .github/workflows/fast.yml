@@ -74,7 +74,7 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           cache_save: ${{ github.ref == 'refs/heads/trunk' }}
-          version: 2026.10.11
+          version: 2026.12.10
 
       - name: Place Bundler outside the checkout
         id: paths
