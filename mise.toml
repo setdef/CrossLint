@@ -43,7 +43,7 @@ uv = "0.13.17"
 # off PATH. The version is exact: mise holds back "latest" until a release
 # is a day old. Alibi has no build for Intel Macs.
 [tools."github:setdef/Alibi"]
-version = "0.4.5"
+version = "0.5.3"
 strip_components = 1
 bin_path = "."
 

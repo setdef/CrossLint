@@ -1,27 +1,52 @@
-// Bans a style setting in .rubocop.yml, such as EnforcedStyle, that
-// overrides the style the baseline in .config/rubocop/ruby_quality.yml sets
-// for a cop. The baseline is the project's style, and .rubocop.yml only
-// inherits it and says where RuboCop looks.
-//
-// A cop reports a violation so that someone fixes the code. A different
-// style for the same cop makes the code that broke the baseline pass, with a
-// reason, if there is one, only in a commit message. Ban it, so that the
-// baseline's styles hold.
-//
-// The pattern finds every setting whose name starts with EnforcedStyle,
-// such as EnforcedStyleForMultiline. It leaves the baseline itself alone.
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    Bans a style setting in .rubocop.yml, such as EnforcedStyle, that
+    overrides the style the baseline in .config/rubocop/ruby_quality.yml sets
+    for a cop. The baseline is the project's style, and .rubocop.yml only
+    inherits it and says where RuboCop looks.
+
+    A cop reports a violation so that someone fixes the code. A different
+    style for the same cop makes the code that broke the baseline pass, with a
+    reason, if there is one, only in a commit message. Ban it, so that the
+    baseline's styles hold.
+
+    The pattern finds every setting whose name starts with EnforcedStyle,
+    such as EnforcedStyleForMultiline. It leaves the baseline itself alone.
+    """#
 files ".rubocop.yml"
 pattern #"^[ \t]*EnforcedStyle\w*[ \t]*:"#
 
 alibi ".rubocop.yml" {
-  snippet #"""
-    Layout/EndOfLine:
-      EnforcedStyle: lf
-    """#
-  reason """
-    The baseline's style for Layout/EndOfLine is `native`, which on
-    Windows demands CRLF. .gitattributes checks every text file out as LF
-    on every system, so the cop would refuse every file there. `lf` is the
-    style that matches .gitattributes, and it holds on every system.
-    """
+    id "79c8206"
+    snippet #"""
+          EnforcedStyle: lf
+        """#
+    tried #"""
+        Removed the override, so that Layout/EndOfLine takes the baseline's `native`
+        style, and ran RuboCop 1.93.0 on Windows over a folder of 963 Ruby files
+        that have LF line endings. It reported "Carriage return character missing"
+        for every one of them.
+        """#
+    evidence #"""
+        RuboCop 1.93.0 on Windows with `EnforcedStyle: native` over files with LF
+        endings: 963 files inspected, 963 offenses, each "Layout/EndOfLine: Carriage
+        return character missing". .gitattributes holds `* text=auto eol=lf`, and says
+        why: a Windows checkout must not turn LF into CRLF, which RuboCop refuses and
+        byte-exact tests do not expect.
+        """#
+    unfixable #"""
+        No change to the code removes the line. .gitattributes keeps every text file
+        LF on every system, `native` is CRLF on Windows, and `lf` is the one style
+        that accepts the files as they are checked out there and elsewhere.
+        """#
+    reason #"""
+        The baseline's style for Layout/EndOfLine is `native`, which on
+        Windows demands CRLF. .gitattributes checks every text file out as LF
+        on every system, so the cop would refuse every file there. `lf` is the
+        style that matches .gitattributes, and it holds on every system.
+        """#
 }
+
+seal "sha256:0042cf8547e829032fd4e45a0c7d0c6896d807f5b414b03ec57b06161f837e0c"

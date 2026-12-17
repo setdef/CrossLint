@@ -1,15 +1,22 @@
-// Bans the RuboCop comments that switch a cop off: disable, todo, push and
-// next, and the -next forms of disable and todo, such as disable-next-line.
-// It finds each with the spaces RuboCop accepts around the colon, and leaves
-// alone the comments that only switch a cop back on (enable, pop).
-//
-// RuboCop reports a violation so that someone fixes the code. A directive
-// makes it stop reporting, and a reviewer reading the change sees a comment,
-// not a check that no longer holds at that line. Ban it everywhere, so that
-// no one can quiet a cop without the change showing up in this check.
-//
-// A string that opens with the marker, such as "# rubocop:disable", is left
-// alone. A comment that mentions the directive in prose is left alone, but
-// one that starts with the marker is a directive, as RuboCop reads it.
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    Bans the RuboCop comments that switch a cop off: disable, todo, push and
+    next, and the -next forms of disable and todo, such as disable-next-line.
+    It finds each with the spaces RuboCop accepts around the colon, and leaves
+    alone the comments that only switch a cop back on (enable, pop).
+
+    RuboCop reports a violation so that someone fixes the code. A directive
+    makes it stop reporting, and a reviewer reading the change sees a comment,
+    not a check that no longer holds at that line. Ban it everywhere, so that
+    no one can quiet a cop without the change showing up in this check.
+
+    A string that opens with the marker, such as "# rubocop:disable", is left
+    alone. A comment that mentions the directive in prose is left alone, but
+    one that starts with the marker is a directive, as RuboCop reads it.
+    """#
 files "{**/*.{rb,rbs,rake,gemspec,ru},**/{Gemfile,Rakefile,Steepfile},exe/*}"
 pattern #"(?<!["'])#\s*rubocop\s*:\s*(?:disable|todo|push|next)\b"#
+
+seal "sha256:8a7d92fdd4e5a5c409648ab8495d901908d1cc11dfedcd18ccffa8c6b20f63dc"
