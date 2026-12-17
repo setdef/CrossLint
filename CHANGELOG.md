@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The documentation is published at <https://setdef.github.io/CrossLint/> after each release: the README, the guides and references in `docs/`, the plugins' READMEs, and the reference of CrossLint's Ruby classes. Each minor version has its pages, from its highest release, beside trunk's, and a switcher on every page changes the version.
 - [`docs/reference/config-kdl.schema.kdl`](docs/reference/config-kdl.schema.kdl) and [`docs/reference/plugin-kdl.schema.kdl`](docs/reference/plugin-kdl.schema.kdl) describe `.config/crosslint/config.kdl` and `plugin.kdl` in KDL Schema 1.0.0, so that a tool that reads KDL Schema can check either file before `crosslint check` runs. The configuration reference and the plugin reference link them, and list the rules that CrossLint checks and the schemas leave out.
 
 ### Changed
