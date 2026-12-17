@@ -12,23 +12,34 @@ module CrossLint
       class Reader
         def initialize(document)
           @document = document
-          @helpers = Helpers.new(document)
           @artifacts = ArtifactDeclarations.new
           @policies = Policies.new
           @commands = Commands.new
         end
 
         def manifest
+          @document.whole_minimum
+          check_nodes
+          helpers = Helpers.new(@document)
           blockless, policies = @document.nodes_called("policy").partition { |node| node.children.empty? }
           Core::Manifest.new(file: @document.file, artifacts: @document.nodes_called("artifact").map { |node| @artifacts.declared(node) },
             policies: policies.map { |node| @policies.declared(node) },
-            rules: @document.nodes_called("rule").map { |node| rule(node) },
-            helpers: @helpers.programs,
+            rules: @document.nodes_called("rule").map { |node| rule(node, helpers) },
+            helpers: helpers.programs,
             step_policies: blockless.map { |node| Core::StepPolicy.new(name: named(node, "policy NAME { ... }"), place: node.place) },
             settings: named_nodes("setting") { |name, place| Core::SettingDeclaration.new(name:, place:) },
             commands: @document.nodes_called("command").map { |node| @commands.declared(node) },
             steps: named_nodes("step") { |name, place| Core::StepDeclaration.new(name:, place:) },
-            **artifacts)
+            **artifacts(helpers))
+        end
+
+        private def check_nodes
+          @document.nodes.each do |node|
+            next if NODES.include?(node.name)
+            raise node.mistake(FLAG_MISTAKE) if node.name == "flag"
+
+            raise node.mistake(Core::Spelling.unknown("node", node.name, NODES))
+          end
         end
 
         private def named_nodes(name)
@@ -42,7 +53,7 @@ module CrossLint
           name
         end
 
-        private def rule(node)
+        private def rule(node, helpers)
           name = node.string("rule NAME helper=HELPER")
           raise node.mistake(format(GONE, "rule #{name.dump}")) if node.properties.key?("ruby")
 
@@ -51,10 +62,10 @@ module CrossLint
           helper = node.string_property("helper")
           raise node.mistake("rule #{name.dump} has no helper=, the helper that runs it") unless helper
 
-          @helpers.rule(name, helper, node.place)
+          helpers.rule(name, helper, node.place)
         end
 
-        private def artifacts
+        private def artifacts(helpers)
           first, again = @document.nodes_called("artifacts")
           return {} unless first
           raise Core::Mistake.twice("artifacts is declared", again:, first:) if again
@@ -66,7 +77,7 @@ module CrossLint
           helper = first.string_property("helper")
           raise first.mistake("artifacts has no helper=, the helper that declares them") unless helper
 
-          @helpers.artifacts(helper, first.place)
+          helpers.artifacts(helper, first.place)
         end
 
         private def no_children(node) = node.allowed_children([])

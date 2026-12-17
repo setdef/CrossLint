@@ -37,15 +37,7 @@ module CrossLint
         path = File.join(root, folder, FILE)
         return unless File.file?(path)
 
-        document = KDLDocument.load(path, shown(folder), typed: TYPED)
-        document.whole_minimum
-        document.nodes.each do |node|
-          next if NODES.include?(node.name)
-          raise node.mistake(FLAG_MISTAKE) if node.name == "flag"
-
-          raise node.mistake(Core::Spelling.unknown("node", node.name, NODES))
-        end
-        Reader.new(document).manifest
+        Reader.new(KDLDocument.load(path, shown(folder), typed: TYPED)).manifest
       end
 
       private def shown(folder) = folder.empty? ? FILE : "#{folder}/#{FILE}"
