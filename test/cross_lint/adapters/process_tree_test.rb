@@ -106,7 +106,7 @@ class ProcessTreeTest < Minitest::Test
     # The pipe reaches its end when the process closes its output as it
     # exits, which is when it has nothing left to run.
     Timeout.timeout(EVENT_LIMIT) { output.read }
-    TREE.new(pid).kill
+    assert_silent { TREE.new(pid).kill }
   ensure
     Process.wait(pid) if pid
     output&.close

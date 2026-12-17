@@ -40,12 +40,16 @@ class QuarantineTest < Minitest::Test
   end
 
   def test_each_quarantined_test_exists_with_its_issue_and_reason
-    Quarantine.load.entries.each do |test, entry|
+    problems = Quarantine.load.entries.flat_map do |test, entry|
       klass, method = test.split("#", 2)
-
-      assert Object.const_defined?(klass) && Object.const_get(klass).public_method_defined?(method), "test/quarantine.yml lists #{test}, which no test is"
-      assert_match %r{\Ahttps://github\.com/setdef/CrossLint/issues/\d+\z}, entry["issue"].to_s, "#{test} in test/quarantine.yml needs the issue that tracks it"
-      refute_empty entry["reason"].to_s.strip, "#{test} in test/quarantine.yml needs its reason"
+      found = Object.const_defined?(klass) && Object.const_get(klass).public_method_defined?(method)
+      [
+        ("test/quarantine.yml lists #{test}, which no test is" unless found),
+        ("#{test} in test/quarantine.yml needs the issue that tracks it" unless %r{\Ahttps://github\.com/setdef/CrossLint/issues/\d+\z}.match?(entry["issue"].to_s)),
+        ("#{test} in test/quarantine.yml needs its reason" if entry["reason"].to_s.strip.empty?),
+      ].compact
     end
+
+    assert_empty problems
   end
 end
