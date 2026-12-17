@@ -85,8 +85,8 @@ platforms.windows-x64 = { url = "https://github.com/outfit-rb/builds/releases/do
 # extensions (bigdecimal, racc, and others) for Windows' Ruby: the build
 # ruby/setup-msys2-gcc made on 2026-11-12, by the SHA-256 GitHub records
 # for it. Its compiler's folder is on PATH, and MSYS2_PATH, below, names
-# the folder for .github/scripts/windows-ruby-env.sh, which adds MSYS2's
-# usr/bin to PATH.
+# the folder for .github/scripts/windows-ruby-env.sh, which puts the
+# compiler's folder ahead of the rest of PATH.
 [tools."http:msys2"]
 version = "20261112.002116"
 os = ["windows"]
@@ -97,7 +97,10 @@ platforms.windows-x64 = { url = "https://github.com/ruby/setup-msys2-gcc/release
 # the first make on PATH. `mise x` drops usr/bin from the PATH it inherits,
 # so a make that isn't MSYS2's ran, and every gem with a C extension failed
 # with "ruby.h: No such file or directory". This table lists the archive of
-# the table above, by the same SHA-256, with usr/bin as its bin_path.
+# the table above, by the same SHA-256, with usr/bin as its bin_path. mise
+# unpacks it again, so a Windows job has two copies of MSYS2, and the bash
+# that runs a job's steps is this copy's: a program of the other copy can't
+# be started from it (exit 127, no message).
 [tools."http:msys2-usr"]
 version = "20261112.002116"
 os = ["windows"]
