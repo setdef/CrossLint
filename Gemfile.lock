@@ -2,7 +2,7 @@ PATH
   remote: .
   specs:
     cross_lint (0.4.5)
-      ferro-kdl (~> 0.3.0)
+      ferro-kdl (~> 0.4.0)
 
 GEM
   remote: https://rubygems.org/
@@ -55,9 +55,9 @@ GEM
       dry-logic (~> 1.4)
       zeitwerk (~> 2.6)
     erubi (1.13.1)
-    ferro-kdl (0.3.0-arm64-darwin)
-    ferro-kdl (0.3.0-x64-mingw-ucrt)
-    ferro-kdl (0.3.0-x86_64-linux-gnu)
+    ferro-kdl (0.4.0-arm64-darwin)
+    ferro-kdl (0.4.0-x64-mingw-ucrt)
+    ferro-kdl (0.4.0-x86_64-linux-gnu)
     ffi (1.17.4)
     fiddle (1.1.8)
     fileutils (1.8.1)
@@ -224,9 +224,9 @@ CHECKSUMS
   dry-schema (1.17.0) sha256=404b448f4266998795b88edcd9f5dc51af798d8b3831cc6f60da5a1af8d5faa1
   dry-types (1.9.2) sha256=c52d3d6bdb0269fc299c44a7d9d5fcd736a63b393e2459b38728d9736b7df164
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
-  ferro-kdl (0.3.0-arm64-darwin) sha256=b39f0d5daf8d510d3b929a27e0b71d8c905df4015212dc787195ec3319395431
-  ferro-kdl (0.3.0-x64-mingw-ucrt) sha256=0d4af0134cdc9356c1d99c6d7921d5b7b258e90b45ac3adaea1f1f6ba94f3aa0
-  ferro-kdl (0.3.0-x86_64-linux-gnu) sha256=8c3132421fcc036360486620bdb48ce22fe647ef4bd582648df2a377440c7028
+  ferro-kdl (0.4.0-arm64-darwin) sha256=bcf627d4e59b910dd1eab5d92580baf433a186c27955741364096a5cea43f6b0
+  ferro-kdl (0.4.0-x64-mingw-ucrt) sha256=35cb7592f1071a8878bb60475bb83b03fd5a3b36dd8e249f92cc594e397508b0
+  ferro-kdl (0.4.0-x86_64-linux-gnu) sha256=a1497c0eda68b48c8b677bf72443118293091dc9f64a31535c63c7e5d89f2f53
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
   fiddle (1.1.8) sha256=7fa8ee3627271497f3add5503acdbc3f40b32f610fc1cf49634f083ef3f32eee
   fileutils (1.8.1) sha256=2d541a1ee34a9ed5c4f054be8fb819a26b5d654488a31dc8806917cf448b9cc3
