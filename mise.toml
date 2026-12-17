@@ -25,7 +25,7 @@ ruby = { version = "4.1.0-preview1", os = ["linux", "macos"] }
 # npm installs the typescript its test fixture's package-lock.json locks
 # (rake fixtures). CrossLint needs Node only to move a project from
 # ng-nudge, and runs the one on the project's PATH.
-node = "26.13.1"
+node = "26.15.0"
 # usage lints crosslint.usage.kdl and generates docs/reference/cli.md
 # from it (rake usage:lint, rake usage:reference).
 usage = "7.6.0"
