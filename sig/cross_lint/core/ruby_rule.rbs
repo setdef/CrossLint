@@ -51,7 +51,7 @@ module CrossLint
 
       # The rule `name` of `plugin`, checked by `rule`, which may run
       # `time_limit` seconds on one artifact.
-      def initialize: (plugin: Plugin, name: String, rule: Rule, ?time_limit: Numeric) -> void
+      def initialize: (plugin: Plugin, name: String, rule: Rule, ?time_limit: real) -> void
 
       # The severity of the rule's violations unless its policy line or
       # the configuration gives one: `:error`.
@@ -65,7 +65,7 @@ module CrossLint
 
       private
 
-      @time_limit: Numeric
+      @time_limit: real
 
       @plugin: Plugin
 

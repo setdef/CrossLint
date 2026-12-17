@@ -42,7 +42,7 @@ module CrossLint
       SETTINGS: Array[String]
 
       # How long a fetch, or a listing of tags, may take, in seconds.
-      attr_reader time_limit: Numeric
+      attr_reader time_limit: real
 
       # What tells the time: Time, or an object with `now`.
       interface _Clock
@@ -60,7 +60,7 @@ module CrossLint
       # `git`, a program or a program and arguments, in `tree`, with the
       # environment `env`; `windows` and `home` say how the cache is found;
       # `clock` says what time it is.
-      def initialize: (err: CLI::_Output, ?cache: String?, ?schemes: Array[String], ?time_limit: Numeric, ?git: String | Array[String],
+      def initialize: (err: CLI::_Output, ?cache: String?, ?schemes: Array[String], ?time_limit: real, ?git: String | Array[String],
                        ?env: environment, ?windows: bool, ?home: ^() -> String, ?tree: ProcessHelpers::_Tree, ?clock: _Clock) -> void
 
       # The folder fetch returns for `ref` of the repository at `url`,
@@ -116,20 +116,20 @@ module CrossLint
 
       # What the block returns, given a deadline `time_limit` seconds from
       # now. Raises Core::FetchError when the block raises GitCommand::Late.
-      def limited: [T] () { (Numeric deadline) -> T } -> T
+      def limited: [T] () { (real deadline) -> T } -> T
 
       # Fetches the commit of `ref` in `url` into `work`, with the plugin's
       # files in `work/files/name`.
-      def clone: (String url, String ref, String work, String name, Numeric deadline) -> void
+      def clone: (String url, String ref, String work, String name, real deadline) -> void
 
       # The ref to fetch for the tag `ref`. Raises Core::FetchError when
       # `ref` names a branch, or no tag.
-      def tag: (String url, String ref, String work, Numeric deadline) -> String
+      def tag: (String url, String ref, String work, real deadline) -> String
 
       # What git writes to standard output when it runs with `arguments` in
       # `folder`. Raises Core::FetchError, saying `what` and what git wrote
       # to standard error, when it fails.
-      def git!: (Array[String] arguments, String folder, Numeric deadline, ?String? what) -> String
+      def git!: (Array[String] arguments, String folder, real deadline, ?String? what) -> String
     end
   end
 end

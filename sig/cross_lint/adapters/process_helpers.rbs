@@ -37,11 +37,11 @@ module CrossLint
       TREE: _Tree
 
       # How long the port waits for each answer, in seconds.
-      attr_reader time_limit: Numeric
+      attr_reader time_limit: real
 
       # How long the port waits for a helper to exit once its input is
       # closed, in seconds.
-      attr_reader stop_limit: Numeric
+      attr_reader stop_limit: real
 
       # A port that says what a helper writes to standard error on `debug`
       # when it is given, waits `time_limit` seconds for each answer
@@ -49,7 +49,7 @@ module CrossLint
       # is closed, and finds commands on the PATH in `env`, the
       # environment. A helper starts in `tree`, a class of the shape of
       # TREE's two; a helper that can't be put in a tree is ended, and fails.
-      def initialize: (?debug: _DebugOutput?, ?time_limit: Numeric, ?stop_limit: Numeric, ?env: _Environment,
+      def initialize: (?debug: _DebugOutput?, ?time_limit: real, ?stop_limit: real, ?env: _Environment,
                        ?tree: _Tree) -> void
 
       # What starts a helper and holds the processes it starts: a class,
@@ -123,7 +123,7 @@ module CrossLint
         # Helpers that run `commands`, each a program and a file by the
         # plugin's and the helper's names, in `root`.
         def initialize: (String root, Hash[[String, String], Array[String]] commands, debug: _DebugOutput?,
-                         time_limit: Numeric, stop_limit: Numeric, tree: _Tree, environment: Hash[String, String?]) -> void
+                         time_limit: real, stop_limit: real, tree: _Tree, environment: Hash[String, String?]) -> void
 
         private
 
@@ -137,9 +137,9 @@ module CrossLint
 
         @debug: _DebugOutput?
 
-        @time_limit: Numeric
+        @time_limit: real
 
-        @stop_limit: Numeric
+        @stop_limit: real
 
         @processes: Hash[[String, String], HelperProcess]
       end
@@ -153,7 +153,7 @@ module CrossLint
         # Raises Core::PluginError, after ending the helper, when `tree`
         # can't hold it.
         def initialize: (String name, Array[String] command, root: String, debug: _DebugOutput?, label: String,
-                         time_limit: Numeric, stop_limit: Numeric, tree: _Tree, environment: Hash[String, String?]) -> void
+                         time_limit: real, stop_limit: real, tree: _Tree, environment: Hash[String, String?]) -> void
 
         # Writes `input` as a line of JSON, and returns the line of JSON
         # the helper answers, parsed. Raises Core::PluginError when the
@@ -171,9 +171,9 @@ module CrossLint
 
         @name: String
 
-        @time_limit: Numeric
+        @time_limit: real
 
-        @stop_limit: Numeric
+        @stop_limit: real
 
         # Whether kill ended the tree.
         @killed: bool?
