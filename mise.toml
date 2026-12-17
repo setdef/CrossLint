@@ -30,12 +30,12 @@ node = "26.13.1"
 # from it (rake usage:lint, rake usage:reference).
 usage = "7.6.0"
 # The REUSE tool checks every file's copyright and license (rake reuse),
-# installed with uv, on Python 3.12, since reuse needs 3.10 or later and
+# installed with uv, on Python 3.15, since reuse needs 3.10 or later and
 # macOS has 3.9. charset-normalizer, pure Python, detects file encodings
 # without libmagic, which python-magic needs.
-python = "3.12"
-uv = "0.13.4"
-"pipx:reuse" = { version = "6.2.0", extras = "charset-normalizer" }
+python = "3.15"
+uv = "0.13.17"
+"pipx:reuse" = { version = "6.3.0", extras = "charset-normalizer" }
 
 # Alibi fails the build on a banned pattern, such as a RuboCop or Steep
 # switch-off comment, that has no alibi (rake alibi, .config/alibi/). Its
