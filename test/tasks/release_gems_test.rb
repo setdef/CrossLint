@@ -64,6 +64,18 @@ class ReleaseGemsTest < Minitest::Test
     assert_empty Dir.glob("vendor/cache/*.partial", base: @root)
   end
 
+  def test_fetches_ferro_usage_lib_from_its_own_release
+    file = "ferro-usage_lib-0.12.0-arm64-darwin.gem"
+    write("Gemfile.lock", "CHECKSUMS\n  ferro-usage_lib (0.12.0-arm64-darwin) sha256=#{sha('usage')}\n")
+    url = "https://github.com/setdef/Ferro/releases/download/ferro-usage_lib/v0.12.0/#{file}"
+    fetch = FakeFetch.new({ url => "usage" })
+
+    status, = release_gems(fetch)
+
+    assert_equal 0, status
+    assert_equal [url], fetch.asked
+  end
+
   def test_chooses_the_file_for_each_platform_the_way_bundler_does
     {
       "x86_64-linux" => LINUX,

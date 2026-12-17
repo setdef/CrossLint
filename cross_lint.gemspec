@@ -30,4 +30,10 @@ Gem::Specification.new do |spec|
   # precompiled gems from its GitHub release into vendor/cache. Before its
   # 1.0.0, a minor release can break its API.
   spec.add_dependency "ferro-kdl", "~> 0.6.0"
+
+  # setdef's binding of usage-lib, the library behind the usage CLI, which
+  # reads crosslint.usage.kdl and parses the command line by it. It isn't
+  # on rubygems.org either, and tasks/release_gems.rb fetches it as it does
+  # ferro-kdl. Before its 1.0.0, a minor release can break its API.
+  spec.add_dependency "ferro-usage_lib", "~> 0.12.0"
 end

@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
 # Puts the .gem files of the gems that only a GitHub release holds into
-# vendor/cache, where Bundler finds them. ferro-kdl is one: its releases
-# on GitHub carry a precompiled gem for each platform, and rubygems.org has
-# none. Gemfile.lock's CHECKSUMS lists each platform's file with the
-# SHA-256 the release's SHA256SUMS gives. Bundler installs one file of each
-# gem, the one that matches Gem::Platform.local best, so the script picks
-# that file the way Bundler does and fetches it when vendor/cache lacks it,
-# or holds it with another SHA-256. It refuses a file whose SHA-256 differs
-# from the lock's. Bundler checks the file against the lock again as it
-# installs it.
+# vendor/cache, where Bundler finds them. ferro-kdl and ferro-usage_lib
+# are two: their releases on GitHub carry a precompiled gem for each
+# platform, and rubygems.org has none. Gemfile.lock's CHECKSUMS lists each
+# platform's file with the SHA-256 the release's SHA256SUMS gives. Bundler
+# installs one file of each gem, the one that matches Gem::Platform.local
+# best, so the script picks that file the way Bundler does and fetches it
+# when vendor/cache lacks it, or holds it with another SHA-256. It refuses
+# a file whose SHA-256 differs from the lock's. Bundler checks the file
+# against the lock again as it installs it.
 #
 #   ruby tasks/release_gems.rb
 #
@@ -30,6 +30,7 @@ class ReleaseGems
   # version and a file name.
   RELEASES = {
     "ferro-kdl" => "https://github.com/setdef/Ferro/releases/download/ferro-kdl/v%<version>s/%<file>s",
+    "ferro-usage_lib" => "https://github.com/setdef/Ferro/releases/download/ferro-usage_lib/v%<version>s/%<file>s",
   }.freeze
 
   # A line of the lock's CHECKSUMS: the gem's name, its version with its

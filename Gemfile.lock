@@ -3,6 +3,7 @@ PATH
   specs:
     cross_lint (0.4.5)
       ferro-kdl (~> 0.6.0)
+      ferro-usage_lib (~> 0.12.0)
 
 GEM
   remote: https://rubygems.org/
@@ -57,6 +58,9 @@ GEM
     ferro-kdl (0.6.0-arm64-darwin)
     ferro-kdl (0.6.0-x64-mingw-ucrt)
     ferro-kdl (0.6.0-x86_64-linux-gnu)
+    ferro-usage_lib (0.12.0-arm64-darwin)
+    ferro-usage_lib (0.12.0-x64-mingw-ucrt)
+    ferro-usage_lib (0.12.0-x86_64-linux-gnu)
     ffi (1.17.4)
     fiddle (1.1.9)
     fileutils (1.8.2)
@@ -220,6 +224,9 @@ CHECKSUMS
   ferro-kdl (0.6.0-arm64-darwin) sha256=b2d2fdde381284e8ec8686704fb774e8ec79bd596581ade542df90dd9aa40df1
   ferro-kdl (0.6.0-x64-mingw-ucrt) sha256=315c543169114891e958f6306a3bf160b00973aa9a59646b0327119323018e03
   ferro-kdl (0.6.0-x86_64-linux-gnu) sha256=5cec382240f5a3ab6ea7caf201be7e3c6431296ffb941b0a9330bba790d7dc3d
+  ferro-usage_lib (0.12.0-arm64-darwin) sha256=0d4fde6168f71e14c1fce33b252a51eb07c8b9ad8f8aba4bfcb02075650188d1
+  ferro-usage_lib (0.12.0-x64-mingw-ucrt) sha256=41954b3e743ade9d2d8db5fc32f3f1b43aaa5e1261940226a4033b9a2f50c875
+  ferro-usage_lib (0.12.0-x86_64-linux-gnu) sha256=64f844a7d4925576860e25fbb31a02e4ee4ea5c45cddc8f378959831c4183494
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
   fiddle (1.1.9) sha256=1caf25cf1d98005b30de44dc6a5f9db7b3bc599e880a30596b9ecdc1376904e2
   fileutils (1.8.2) sha256=351a01fb4870db69bb9a8d8d5ab816680d859724b80eb026f31ddd48057e5a4a
