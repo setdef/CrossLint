@@ -1,5 +1,5 @@
 # The full run, for every push to trunk in batches, for every push of a
-# v0.*.* tag, for every pull request, and for a run started by hand
+# v tag, for every pull request, and for a run started by hand
 # (workflow_dispatch).
 #
 # On each system, tasks/setup.rb installs the tools, the bundle, and the
@@ -81,7 +81,7 @@ name: CI
 on:
   push:
     branches: [trunk]
-    tags: ["v0.*.*"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
