@@ -459,7 +459,7 @@ jobs:
           subject-path: archives/*
 
   # Checks that the tag is `v` plus the version set-version.sh writes into
-  # crosslint.usage.kdl, and that the version is 0.X.Y with plain integers.
+  # crosslint.usage.kdl, and that the version is three plain integers.
   tag:
     name: Check the tag
     if: github.ref_type == 'tag'
