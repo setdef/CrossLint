@@ -5,3 +5,15 @@
 # need the build jobs on trunk and a job that calls Cutter's version
 # workflow, which ci.yml has neither of. A tag's push releases.
 release-without-tag: false
+
+# After a release, Cutter's record step runs this command on trunk, so that
+# trunk's version lines follow each release. Cutter's version-files setting
+# would do the same before the tag, in a commit the tag then waits for.
+record-command: .github/scripts/set-version.sh "$CUTTER_VERSION"
+
+# Without this list, Cutter finds files that state the previous release's
+# version, and stops a tag whose tree states another version. A tag's tree
+# states the version of the commit it names, and its run stamps the tag's
+# version into the build with set-version.sh, so no file is kept in step
+# before a tag.
+version-files: []

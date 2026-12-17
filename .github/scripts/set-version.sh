@@ -10,7 +10,8 @@
 #   set-version.sh VERSION
 #
 # VERSION is three plain numbers, such as 0.5.0. CI runs it in a tag's
-# run, with the tag's version, before it builds.
+# run, with the tag's version, before it builds, and Cutter's record step
+# runs it on trunk, with the version it released.
 
 set -eu
 
