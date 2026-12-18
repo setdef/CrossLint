@@ -54,15 +54,7 @@ module CrossLint
             paid_off: steps.paid_off.size, excused: @excused, steps: steps.summary(@violations))
         end
 
-        private def sort(findings)
-          findings.sort_by do |finding|
-            case finding
-            when Violation then [finding.path, finding.line || 0, finding.artifact, finding.plugin, finding.policy, finding.message, finding.severity]
-            when PaidOffEntry then [finding.artifact, 0, finding.artifact, finding.plugin, finding.policy, finding.message]
-            else [finding.path, finding.line || 0, finding.name, finding.plugin, "", finding.role]
-            end
-          end
-        end
+        private def sort(findings) = findings.sort_by(&:sort_key)
       end
     end
   end

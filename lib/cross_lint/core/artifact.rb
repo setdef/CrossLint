@@ -35,12 +35,16 @@ module CrossLint
       def piece(name)
         pieces.find { |piece| piece.name == name } || raise(KeyError, "artifact #{role.dump} has no piece #{name.dump}")
       end
+
+      def sort_key = [path, line || 0, name, plugin, "", role]
     end
 
     class Violation < Data.define(:plugin, :policy, :artifact, :role, :message, :severity, :detail, :key, :path, :line, :built_in)
       def initialize(artifact:, key: nil, path: artifact, line: nil, built_in: false, **fields) = super
 
       def explanation = "#{severity}: #{message}#{detail&.then { |text| ", with detail #{text.dump}" }}"
+
+      def sort_key = [path, line || 0, artifact, plugin, policy, message, severity]
     end
 
     class RuleResult < Data.define(:path, :role, :message, :detail); end

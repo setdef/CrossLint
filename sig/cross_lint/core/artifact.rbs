@@ -123,6 +123,11 @@ module CrossLint
       # has none of that name, which LoadProject rules out for every
       # policy.
       def piece: (String name) -> Piece
+
+      # The key a check's findings are sorted by: path, line, name,
+      # plugin, then the rest, so the order never depends on the order
+      # the filesystem lists files in.
+      def sort_key: () -> Array[String | Integer | Symbol]
     end
 
     # What a rule reports when an artifact fails it: the plugin and policy
@@ -180,6 +185,11 @@ module CrossLint
       # message, and its detail when it has one:
       # `error: no test file at test/a_test.rb, with detail "test"`.
       def explanation: () -> String
+
+      # The key a check's findings are sorted by: path, line, name,
+      # plugin, then the rest, so the order never depends on the order
+      # the filesystem lists files in.
+      def sort_key: () -> Array[String | Integer | Symbol]
     end
   
     # What a Ruby rule reports, made with CrossLint::Rule#violation: the

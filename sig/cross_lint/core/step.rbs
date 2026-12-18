@@ -45,6 +45,11 @@ module CrossLint
 
       # A paid-off entry with these fields.
       def initialize: (plugin: String, policy: String, artifact: String, file: String, line: Integer, message: String) -> void
+
+      # The key a check's findings are sorted by: path, line, name,
+      # plugin, then the rest, so the order never depends on the order
+      # the filesystem lists files in.
+      def sort_key: () -> Array[String | Integer | Symbol]
     end
 
     # What a step sees: the project, its own plugin, every violation the

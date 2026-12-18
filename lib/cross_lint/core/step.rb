@@ -2,7 +2,9 @@
 
 module CrossLint
   module Core
-    class PaidOffEntry < Data.define(:plugin, :policy, :artifact, :file, :line, :message); end
+    class PaidOffEntry < Data.define(:plugin, :policy, :artifact, :file, :line, :message)
+      def sort_key = [artifact, 0, artifact, plugin, policy, message]
+    end
 
     class StepInput < Data.define(:project, :plugin, :violations, :faulted, :command, :flags)
       def checked?(plugin, policy)
