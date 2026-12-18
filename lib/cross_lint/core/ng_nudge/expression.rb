@@ -83,15 +83,16 @@ module CrossLint
 
         def initialize(source)
           @source = source
-        end
-
-        def translated
           @out = +""
           @at = 0
           @open = [] #: Array[Array[String]]
           @groups = 0
           @closed = [] #: Array[String]
-          @named = @source.match?(/\(\?<[^=!]/)
+          @named = source.match?(/\(\?<[^=!]/)
+          @quantified = false
+        end
+
+        def translated
           step while @at < @source.size
           begin
             Regexp.new(@out)

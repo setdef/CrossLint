@@ -170,7 +170,7 @@ module CrossLint
 
         @named: bool
 
-        @quantified: bool?
+        @quantified: bool
 
         # Raises Unsupported with `message`.
         def refuse: (String message) -> bot
