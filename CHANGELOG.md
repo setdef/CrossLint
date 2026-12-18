@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-18
+
 ### Added
 
 - The documentation is published at <https://setdef.github.io/CrossLint/> after each release: the README, the guides and references in `docs/`, the plugins' READMEs, and the reference of CrossLint's Ruby classes. Each minor version has its pages, from its highest release, beside trunk's, and a switcher on every page changes the version.
@@ -152,7 +154,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.4.5...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/setdef/CrossLint/releases/tag/v0.5.0
 [0.4.5]: https://github.com/setdef/CrossLint/releases/tag/v0.4.5
 [0.4.4]: https://github.com/setdef/CrossLint/releases/tag/v0.4.4
 [0.4.3]: https://github.com/setdef/CrossLint/releases/tag/v0.4.3
