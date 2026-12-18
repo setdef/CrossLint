@@ -10,24 +10,11 @@ module CrossLint
       name = words.fetch(0)
       return refuse_unreadable(name, listing, helping) if listing.is_a?(Core::Mistake)
 
-      listed = listing.plugins.map(&:name) + unfetched(listing)
-      unlisted(name, words.fetch(1, nil), listing, built_in) unless listed.include?(name)
-    end
+      plugin = listing.plugins.find { |listed| listed.name == name }
+      raise error("#{name} is a plugin the configuration lists, and it adds no commands") if plugin&.manifest&.commands&.empty?
+      return if plugin || unfetched(listing).include?(name)
 
-    def find(words, plugins)
-      name = words.fetch(0)
-      word = words.fetch(1, nil)
-      plugin = plugins.find { |listed| listed.name == name } #: Core::Plugin
-
-      commands = plugin.manifest.commands
-      raise error("#{name} is a plugin the configuration lists, and it adds no commands") if commands.empty?
-      return [plugin, nil] unless word
-
-      command = commands.find { |declared| declared.name == word }
-      raise error(missing(name, word, commands.map(&:name))) unless command
-      raise error("#{scope(name, word)} takes no arguments; remove #{shown(words.fetch(2))}") if words.size > 2
-
-      [plugin, command]
+      unlisted(name, words.fetch(1, nil), listing, built_in)
     end
 
     private def unfetched(listing)
@@ -55,11 +42,6 @@ module CrossLint
         (names.empty? ? "#{@spec.bin} --help lists the commands" : "did you mean #{Core::Spelling.list(names)}?"))
     end
 
-    private def missing(name, word, commands)
-      guess = nearest(word, commands)
-      "#{scope(name)} has no command #{shown(word)}; " + (guess ? "did you mean #{guess}?" : "its commands are #{Core::Spelling.list(commands, 'and')}")
-    end
-
     private def guesses(word, others)
       flag = "--#{word}" if flag_names.include?(word)
       [nearest(word, commands), nearest(word, others), flag].compact.uniq
@@ -70,8 +52,6 @@ module CrossLint
     private def commands = @spec.cmd.subcommands.keys
 
     private def nearest(word, known) = Core::Spelling.nearest(word, known)
-
-    private def scope(*words) = [@spec.bin, words].join(" ")
 
     private def shown(word) = CommandLine.shown(word)
 

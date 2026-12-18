@@ -1,28 +1,17 @@
 module CrossLint
   class CommandLine
-    # What the command line and the help read of a flag, which one of the
-    # usage spec and one a plugin's command declares both are as a
-    # UsageSpec::_Flag.
+    # The flags of a plugin's command, as the usage spec has them.
     module Flags
-      # The flag's first long name, such as "project".
-      def self?.long: (UsageSpec::_Flag flag) -> String
-
-      # The name of the value the flag takes, such as "dir", or nil for
-      # none.
-      def self?.value: (UsageSpec::_Flag flag) -> String?
-
-      # The value the flag has when it isn't given, or nil for none.
-      def self?.default: (UsageSpec::_Flag flag) -> String?
-
-      # The values the flag takes, or nil for any.
-      def self?.choices: (UsageSpec::_Flag flag) -> Array[String]?
-
-      # How the flag is written with its value, such as "--project <dir>".
-      def self?.usage: (UsageSpec::_Flag flag) -> String
-
-      # The flag that a plugin's command declares, as the usage spec
-      # would.
+      # The flag that a plugin's command declares, as the usage spec would
+      # have it: its names, help, default, and the value it takes, with its
+      # choices.
       def self?.of: (Core::CommandFlag declared) -> UsageSpec::_Flag
+
+      private
+
+      # The value `<value>` a flag takes, limited to `choices` unless they
+      # are nil: a SpecArg of ferro-usage_lib, which a flag's builder takes.
+      def self?.argument: (String value, Array[String]? choices) -> untyped
     end
   end
 end

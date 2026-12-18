@@ -13,14 +13,13 @@ module CrossLint
 
       def call = check(@app.load_project(@line.start))
 
-      def plugin(plugins)
-        commands = plugins.commands
+      def plugin
         line = @line
         project = @app.load_project(line.start)
-        plugin, command = commands.find(line.words, project.plugins)
-        # Two words or more name a command, which find has found.
-        named = command #: Core::CommandDeclaration
-        check(project, [plugin.name, named.name], line.flags.slice(*named.flags.map(&:long)))
+        name, word = line.path #: [String, String]
+        plugin = project.plugins.find { |listed| listed.name == name } #: Core::Plugin
+        command = plugin.manifest.commands.find { |declared| declared.name == word } #: Core::CommandDeclaration
+        check(project, [name, word], line.flags.slice(*command.flags.map(&:long)))
       end
 
       private def check(project, command = nil, flags = {})

@@ -22,8 +22,28 @@ module CrossLint
       # The program's longer help, or nil for none.
       def about_long: () -> String?
 
+      # The text at the end of the program's short help, or nil for none.
+      def after_help: () -> String?
+
+      # Sets the text at the end of the program's short help.
+      def after_help=: (String? text) -> String?
+
       # The text at the end of the program's help, or nil for none.
       def after_help_long: () -> String?
+
+      # Sets the text at the end of the program's help.
+      def after_help_long=: (String? text) -> String?
+
+      # Sets the program itself, as a command: a SpecCommand of
+      # ferro-usage_lib.
+      def cmd=: (untyped command) -> untyped
+
+      # A copy, which can change while this spec stays as it is.
+      def dup: () -> _Spec
+
+      # Works out again what follows from each command's place in the
+      # tree, after a command is added, as reading the spec does.
+      def restamp: () -> nil
 
       # The program itself, as a command: its flags before a command, and
       # the commands it has.
@@ -50,6 +70,20 @@ module CrossLint
       # The commands under this one, by name.
       def subcommands: () -> Hash[String, _Command]
 
+      # Sets the commands under this one: SpecCommands of ferro-usage_lib,
+      # by name.
+      def subcommands=: (untyped commands) -> untyped
+
+      # Sets the arguments the command takes: SpecArgs of ferro-usage_lib.
+      def args=: (untyped args) -> untyped
+
+      # Sets what usage-lib does with a flag the command doesn't have: an
+      # UnknownFlags of ferro-usage_lib.
+      def unknown_flags=: (untyped choice) -> untyped
+
+      # A copy, which can change while this command stays as it is.
+      def dup: () -> _Command
+
       # The flags the command takes, besides the global ones of the
       # program.
       def flags: () -> Array[_Flag]
@@ -61,9 +95,40 @@ module CrossLint
       def examples: () -> Array[_Example]
     end
 
+    # What usage-lib's parser read on a command line.
+    interface _Output
+      # Each flag given or defaulted, and its value, a ParseValue of
+      # ferro-usage_lib.
+      def flags: () -> Hash[_Flag, untyped]
+
+      # The flags whose value the line didn't give, and where each came from.
+      def flag_origins: () -> Hash[_Flag, untyped]
+
+      # The commands from the program to the one the line names.
+      def cmds: () -> Array[_Command]
+
+      # Every mistake, and the help page asked for, as exceptions.
+      def errors: () -> Array[Exception]
+
+      # What each word became.
+      def tokens: () -> Array[_Token]
+    end
+
+    # One word of a command line, and what it became.
+    interface _Token
+      # The word as it was written.
+      def word: () -> String
+
+      # What the word did: TokenRoles of ferro-usage_lib.
+      def roles: () -> Array[untyped]
+    end
+
     # A flag: its one-letter and long names, the value it takes, and its
     # help.
     interface _Flag
+      # The flag's name, its first long name, such as "quiet".
+      def name: () -> String
+
       # The flag's one-letter names, such as ["q"]; empty for none.
       def short: () -> Array[String]
 

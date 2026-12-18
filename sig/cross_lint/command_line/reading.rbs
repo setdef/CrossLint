@@ -1,36 +1,15 @@
 module CrossLint
   class CommandLine
-    # One reading of a command line by the usage spec: where the reading
-    # is, as it goes, and the CommandLine it ends with. A reading lives
-    # for one command line, and only CommandLine.read and the reading
-    # itself start one.
+    # One reading of a command line by usage-lib's parser. A reading lives
+    # for one command line, and only CommandLine.read starts one.
     class Reading
-      # How each of a flag's long names is written on the line, as
-      # "--help".
-      LONG: ^(UsageSpec::_Flag flag) -> Array[String]
+      # A reading of `argv` by `spec`, or by the spec `joining` answers
+      # for what a Probe of `argv` found.
+      def initialize: (UsageSpec::_Spec spec, Array[String] argv, ?joining: _Joining?) -> void
 
-      # How each of a flag's one-letter names is written on the line, as
-      # "-h"; empty for a flag with none.
-      SHORT: ^(UsageSpec::_Flag flag) -> Array[String]
-
-      # A reading of `argv` by `spec`. A flag the spec doesn't give after a
-      # command's words, the plugin's name and its command's, is looked up
-      # by calling `plugin_flags` with those words and the project given
-      # with --project, nil for none; it returns the flags that command
-      # declares. `probing` reads the line only for --project, skipping
-      # each such flag.
-      def initialize: (UsageSpec::_Spec spec, Array[String] argv, ?plugin_flags: (^(Array[String] words, String? project) -> Array[UsageSpec::_Flag])?,
-                       ?probing: bool) -> void
-
-      # The command line `argv` is, read the first time it is asked for
-      # and the same one after that. Raises Error at a mistake.
+      # The command line `argv` is. Raises Error with usage-lib's message
+      # at a mistake.
       def line: () -> CommandLine
-
-      # The flags known where the reading is: the top-level flags before a
-      # command, and the command's and the global ones after it, with
-      # --help and --version, and after a plugin's command, the flags it
-      # declares.
-      def known_flags: () -> Array[UsageSpec::_Flag]
 
       private
 
@@ -38,104 +17,18 @@ module CrossLint
 
       @argv: Array[String]
 
-      @plugin_flags: (^(Array[String] words, String? project) -> Array[UsageSpec::_Flag])?
+      @joining: _Joining?
 
-      # Whether the line is read only for --project, skipping each flag the
-      # spec doesn't give.
-      @probing: bool
+      # The spec to read the line by.
+      def joined: () -> UsageSpec::_Spec
 
-      @helping: bool
+      # Each flag's value in `output` by its name: the text of one that
+      # takes a value, and true for one given that takes none.
+      def values: (UsageSpec::_Output output) -> Hash[String, String | true]
 
-      @declared: Hash[Array[String], Array[UsageSpec::_Flag]]
-
-      @flags: Hash[String, String | true]
-
-      @words: Array[String]
-
-      @action: (:help | :version)?
-
-      @command: UsageSpec::_Command?
-
-      @topic: UsageSpec::_Command?
-
-      @line: CommandLine?
-
-      # Whether --help or -h is a flag of `argv`, not an argument after --.
-      def helping?: (Array[String] argv) -> bool
-
-      # The flags the spec gives where the reading is, without --help and
-      # --version, and those of a plugin's command, which the project says.
-      def base_flags: () -> Array[UsageSpec::_Flag]
-
-      # The flag a block finds among the spec's flags, and only when none is
-      # there, among those a plugin's command declares.
-      def find_flag: () { (UsageSpec::_Flag) -> boolish } -> UsageSpec::_Flag?
-
-      # --help and --version, for each that the spec doesn't declare.
-      def built_in_flags: () -> Array[UsageSpec::_Flag]
-
-      # The flags that the plugin's command, named by the first two words,
-      # declares, once both are read; none before.
-      def declared_flags: () -> Array[UsageSpec::_Flag]
-
-      # The project given with --project anywhere on the line, or nil, found
-      # by reading the line once more without plugin flags.
-      def project: () -> String?
-
-      # Reads `words` until they run out or --help or --version ends the
-      # reading.
-      def read: (Array[String] words) -> void
-
-      # Reads a flag with a long name, taking its value from `words` when
-      # `word` has none.
-      def read_long: (String word, Array[String] words) -> void
-
-      # Reads one-letter flags from `letters`, taking a value from `words`
-      # when the letters run out.
-      def read_short: (String letters, Array[String] words) -> void
-
-      # The flag that `spelling`, LONG or SHORT, writes as `typed`, or nil
-      # for none while probing or helping, which skip a flag they don't
-      # know. Raises Error, suggesting a flag `spelling` writes, for none
-      # otherwise.
-      def flag_for: (String typed, ^(UsageSpec::_Flag) -> Array[String] spelling) -> UsageSpec::_Flag?
-
-      # Sets `flag` to `value`, or ends the reading at --help or --version.
-      def set: (UsageSpec::_Flag flag, String? value) -> void
-
-      # `value`, checked against what `flag` takes.
-      def flag_value: (UsageSpec::_Flag flag, String? value) -> String
-
-      # Reads `word` as the command, as one of `words`, as what the help
-      # command explains, or refuses it after any other command.
-      def read_argument: (String word) -> void
-
-      # Whether `word` is a command of CrossLint's, as the first of the
-      # words that aren't an argument of a command.
-      def own_command?: (String word) -> bool
-
-      # Reads `word` as the command that the help command explains, or as
-      # one of `words`, or refuses it as a second command.
-      def read_topic: (String word) -> void
-
-      # The command of CrossLint's named `word`, or nil.
-      def spec_command: (String word) -> UsageSpec::_Command?
-
-      # The message for a flag named `name` that isn't among `names`.
-      def unknown_flag: (String name, Array[String] names) -> String
-
-      # `message`, with the name among `names` that the person most likely
-      # meant by `typed`, or where to see them all: `where` --help, with
-      # `where` the program or command, as "crosslint check".
-      def suggest: (String message, String typed, Array[String] names, String where) -> String
-
-      # The program's name, and the command's when there is one, or else the
-      # words given in its place, as "crosslint check" or "crosslint debt
-      # update".
-      def scope: () -> String
-
-      # `word`, as `CommandLine.shown` quotes it.
-      def shown: (String word) -> String
+      # The names of the flags the line gives, without those that have
+      # only their default.
+      def given: (UsageSpec::_Output output) -> Array[String]
     end
   end
 end

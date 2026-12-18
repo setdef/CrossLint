@@ -2,7 +2,6 @@
 
 require_relative "cli/console"
 require_relative "cli/project_plugins"
-require_relative "cli/help_command"
 require_relative "cli/check_command"
 require_relative "cli/init_command"
 require_relative "cli/update_command"
@@ -63,10 +62,8 @@ module CrossLint
 
     private def run_command_line
       spec = @spec || UsageSpec.shipped
-      line = CommandLine.read(spec, @argv, plugin_flags: -> (words, project) { declared_flags(spec, words, project) })
-      return version(spec) if line.action == :version
-
-      run_line(line)
+      plugins = ProjectPlugins.new(spec, -> { application(spec) })
+      run_line(CommandLine.read(spec, @argv, joining: plugins), spec)
     rescue CommandLine::Error => error
       say(error.message)
     rescue Core::Mistake => mistake
@@ -75,32 +72,33 @@ module CrossLint
       bug(error)
     end
 
-    private def run_line(line)
-      spec = line.spec
-      console = @console
-      plugins = ProjectPlugins.new(line, -> { application(spec) })
-      help = HelpCommand.new(line, plugins, console)
+    private def run_line(line, spec)
+      help = line.help
+      return show(help) if help
+      return version(spec) if line.flags.key?("version")
+
       command = line.command
-      running = line.action == :run
-      words = line.words
-      # Words come with no command of CrossLint's but help. A plugin's name
-      # alone, as in crosslint debt, asks what the plugin has.
-      unless words.empty?
-        return help.plugin if !running || command || words.size == 1
+      # A line that stops at a command with commands under it, the program
+      # alone or a plugin's name alone, asks what is there.
+      return show(Ferro::UsageLib::Docs::Cli.render_help(_ = line.spec, _ = command, false)) unless command.subcommands.empty?
 
-        return CheckCommand.new(line, application(spec), console).plugin(plugins)
-      end
-      return help.program(command) unless running
-      return help.short unless command
+      app = application(spec)
+      name = line.path.first
+      # A plugin's command can have the name of one of CrossLint's, as
+      # debt update does, so the first word tells them apart.
+      return CheckCommand.new(line, app, @console).plugin unless spec.cmd.subcommands.key?(name)
 
-      name = command.name
       case name
-      when "check" then CheckCommand.new(line, application(spec), console).call
-      when "update" then UpdateCommand.new(line, application(spec), console).call
-      when "init" then InitCommand.new(line, application(spec), console).call
-      when "help" then help.program(line.topic)
+      when "check" then CheckCommand.new(line, app, @console).call
+      when "update" then UpdateCommand.new(line, app, @console).call
+      when "init" then InitCommand.new(line, app, @console).call
       else say("#{spec.bin} #{name} doesn't work yet")
       end
+    end
+
+    private def show(text)
+      @console.write(text)
+      0
     end
 
     private def version(spec)
@@ -111,17 +109,11 @@ module CrossLint
       0
     end
 
-    private def declared_flags(spec, words, project)
-      found = application(spec).listing(project || Dir.pwd)
-      plugin = found.plugins.find { |listed| listed.name == words.fetch(0) }
-      command = plugin&.manifest&.commands&.find { |declared| declared.name == words.fetch(1) }
-      command ? command.flags.map { |flag| CommandLine::Flags.of(flag) } : []
-    end
-
     private def application(spec) = @app ||= App.new(err: @console.err, debug: @console.debug?, spec:)
 
     private def say(message)
-      @console.say(message)
+      # Each line CrossLint prints about itself begins with its prefix.
+      message.each_line(chomp: true) { |line| @console.say(line) }
       2
     end
 

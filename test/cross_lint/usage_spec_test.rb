@@ -20,11 +20,10 @@ class UsageSpecTest < Minitest::Test
     assert_equal Gem::Specification.load(File.join(ROOT, "cross_lint.gemspec")).version.to_s, shipped_spec.version
   end
 
-  def test_the_shipped_spec_has_four_commands_and_global_flags
+  def test_the_shipped_spec_has_three_commands_and_global_flags
     spec = shipped_spec
 
-    assert_equal %w[check init update help], spec.cmd.subcommands.keys
-    assert_equal ["command"], spec.cmd.subcommands.fetch("help").args.map(&:name)
+    assert_equal %w[check init update], spec.cmd.subcommands.keys
     assert_equal %w[quiet silent no-color debug project version], spec.cmd.flags.select(&:global).map(&:name)
     assert_equal [0, 1, 2, 130, 143], spec.exit_codes.map(&:code)
   end

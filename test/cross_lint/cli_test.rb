@@ -24,38 +24,24 @@ class CLITest < Minitest::Test
       run_cli("--version", stamp: CrossLint::Stamp::NONE)
   end
 
-  def test_prints_the_help
-    help = CrossLint::Help.new(fixture_spec)
+  def test_prints_the_help_page_usage_lib_writes_from_the_spec
+    out, err, status = run_cli("--help")
 
-    assert_equal [help.render, "", 0], run_cli("--help")
-    assert_equal [help.render(fixture_spec.cmd.subcommands.values.first), "", 0], run_cli("run", "--help")
+    assert_equal ["", 0, true], [err, status, out.start_with?("Tool 1.2.3\nDoes things\n\nUsage: tool [FLAGS] [SUBCOMMAND]\n")]
+    assert_equal [Ferro::UsageLib::Docs::Cli.render_help(fixture_spec, fixture_spec.cmd.subcommands.fetch("run"), true), "", 0], run_cli("run", "--help")
   end
 
-  def test_prints_a_short_help_with_no_command
-    short = <<~HELP
-      Does things
-
-      Examples:
-        Run it:
-          Runs the thing once.
-          $ tool run
-
-          $ tool stop
-
-      Run tool --help to list every command.
-    HELP
+  def test_prints_the_short_help_page_with_no_command
+    short = Ferro::UsageLib::Docs::Cli.render_help(fixture_spec, fixture_spec.cmd, false)
 
     assert_equal [short, "", 0], run_cli
     assert_equal [short, "", 0], run_cli("--color", "never")
+    assert_equal [short, "", 0], run_cli("-h")
   end
 
   def test_help_prints_what_help_flags_print
-    help = CrossLint::Help.new(fixture_spec)
-
     assert_equal run_cli("--help"), run_cli("help")
-    assert_equal [help.render(fixture_spec.cmd.subcommands.values.first), "", 0], run_cli("help", "run")
     assert_equal run_cli("run", "--help"), run_cli("help", "run")
-    assert_equal [help.render(fixture_spec.cmd.subcommands.values.last), "", 0], run_cli("help", "--help")
   end
 
   def test_help_says_when_it_has_no_such_command
@@ -67,8 +53,9 @@ class CLITest < Minitest::Test
     assert_equal ["", "crosslint: tool run doesn't work yet\n", 2], run_cli("run")
   end
 
-  def test_says_what_is_wrong_with_the_command_line
-    assert_equal ["", "crosslint: tool has no flag --bogus; tool --help lists them\n", 2], run_cli("--bogus")
+  def test_says_what_is_wrong_with_the_command_line_as_usage_lib_does
+    assert_equal ["", "crosslint: Invalid flag `--bogus`: no such flag\n", 2], run_cli("--bogus")
+    assert_equal ["", "crosslint: unexpected word: extra\n", 2], run_cli("run", "extra")
   end
 
   def test_reads_the_shipped_spec_when_given_none
@@ -285,9 +272,7 @@ class CLITest < Minitest::Test
   end
 
   def test_check_takes_only_the_flags_the_usage_spec_gives_it
-    assert_equal ["", "crosslint: crosslint check has no flag --update-debt; crosslint check --help lists them\n", 2],
-      check("check", "--update-debt", app:)
-    assert_equal ["", "crosslint: crosslint check has no flag --upate; crosslint check --help lists them\n", 2], check("check", "--upate", app:)
+    assert_equal ["", "crosslint: Invalid flag `--update-debt`: no such flag\n", 2], check("check", "--update-debt", app:)
     assert_equal 1, check("check", "--warnings=error", "--all", "--json", "--quiet", app:)[2]
   end
 
@@ -313,11 +298,9 @@ class CLITest < Minitest::Test
   end
 
   def test_a_plugins_command_takes_no_other_flags
-    assert_equal ["", "crosslint: crosslint debt update has no flag --json; did you mean --version?\n", 2],
-      check("debt", "update", "--json", app: app(debt: true))
-    assert_equal ["", "crosslint: crosslint debt update has no flag --warnings; crosslint debt update --help lists them\n", 2],
-      check("debt", "update", "--warnings=none", app: app(debt: true))
-    assert_equal ["", "crosslint: crosslint debt update takes no arguments; remove extra\n", 2], check("debt", "update", "extra", app: app(debt: true))
+    assert_equal ["", "crosslint: Invalid flag `--json`: no such flag\n", 2], check("debt", "update", "--json", app: app(debt: true))
+    assert_equal ["", "crosslint: Invalid flag `--warnings=none`: no such flag\n", 2], check("debt", "update", "--warnings=none", app: app(debt: true))
+    assert_equal ["", "crosslint: unexpected word: extra\n", 2], check("debt", "update", "extra", app: app(debt: true))
   end
 
   def test_a_plugins_command_takes_the_flags_it_declares_and_tells_its_step
@@ -352,19 +335,14 @@ class CLITest < Minitest::Test
     assert_equal 0, check("debt", "update", "--warnings=banana", app: project)[2]
   end
 
-  def test_a_flag_a_plugins_command_doesnt_declare_stops_with_2_naming_the_nearest_spelling
-    assert_equal ["", "crosslint: crosslint debt update has no flag --dry-ran; did you mean --dry-run?\n", 2],
-      check("debt", "update", "--dry-ran", app: app(debt: true))
-    assert_equal ["", "crosslint: crosslint debt update has no flag -x; crosslint debt update --help lists them\n", 2],
-      check("debt", "update", "-x", app: app(debt: true))
-    assert_equal ["", "crosslint: crosslint debt has no flag --dry-run; crosslint debt --help lists them\n", 2],
-      check("debt", "--dry-run", "update", app: app(debt: true))
-    assert_equal ["", "crosslint: crosslint check has no flag --dry-run; crosslint check --help lists them\n", 2],
-      check("check", "--dry-run", app: app(debt: true))
+  def test_a_flag_a_plugins_command_doesnt_declare_stops_with_2_naming_it
+    assert_equal ["", "crosslint: Invalid flag `--dry-ran`: no such flag\n", 2], check("debt", "update", "--dry-ran", app: app(debt: true))
+    assert_equal ["", "crosslint: Invalid flag `--dry-run`: no such flag\n", 2], check("debt", "--dry-run", "update", app: app(debt: true))
+    assert_equal ["", "crosslint: Invalid flag `--dry-run`: no such flag\n", 2], check("check", "--dry-run", app: app(debt: true))
   end
 
-  def test_a_flag_of_a_plugin_that_isnt_listed_stops_as_one_of_no_command_does_and_one_of_a_project_that_cant_be_read_with_its_mistake
-    assert_equal ["", "crosslint: crosslint debt update has no flag --dry-run; crosslint debt update --help lists them\n", 2],
+  def test_a_flag_of_a_plugin_that_isnt_listed_stops_as_its_command_does_and_one_of_a_project_that_cant_be_read_with_its_mistake
+    assert_equal ["", "crosslint: debt update is a command of the debt plugin, which .config/crosslint/config.kdl doesn't list\n", 2],
       check("debt", "update", "--dry-run", app:)
     broken = app(broken: CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl")))
 
@@ -383,14 +361,15 @@ class CLITest < Minitest::Test
     out, err, status = helping("debt", "update", "--help", app: app(debt: true))
 
     assert_equal ["", 0], [err, status]
-    assert_includes out, "Usage: crosslint debt update [FLAGS]\n\nFlags:\n  -n, --dry-run  List the entries update would add and remove, and write nothing\n\nGlobal flags:\n"
+    assert_includes out, "Usage: crosslint debt update [-n --dry-run]\n\nFlags:\n  -n, --dry-run        List the entries update would add and remove, and write\n"
+    assert_includes out, "\nGlobal flags:\n"
     assert_equal [out, "", 0], helping("help", "debt", "update", app: app(debt: true))
   end
 
   def test_a_plugins_command_stops_with_2_naming_what_is_missing
     assert_equal ["", "crosslint: debt update is a command of the debt plugin, which .config/crosslint/config.kdl doesn't list\n", 2],
       check("debt", "update", app:)
-    assert_equal ["", "crosslint: crosslint debt has no command updat; did you mean update?\n", 2], check("debt", "updat", app: app(debt: true))
+    assert_equal ["", "crosslint: unexpected word: updat\n", 2], check("debt", "updat", app: app(debt: true))
     assert_equal ["", "crosslint: crosslint has no command chekc, and the configuration lists no plugin of that name; did you mean check?\n", 2],
       check("chekc", "now", app: app(debt: true))
   end
@@ -442,94 +421,79 @@ class CLITest < Minitest::Test
     assert_equal ["", "crosslint: crosslint has no command chekc; did you mean check?\n", 2], check("chekc", "now", app: app(broken: mistake))
   end
 
-  def test_the_program_help_lists_the_commands_of_the_projects_plugins_after_its_own
+  def test_the_program_help_lists_the_commands_of_the_projects_plugins_with_its_own
     out, err, status = helping("--help", app: app(debt: true))
 
-    assert_equal [["", 0], true], [[err, status], out.include?("\nPlugin commands:\n  debt update  Rewrite the debt file to list the current violations\n\nFlags:\n")]
+    assert_equal [["", 0], true], [[err, status], out.include?("\n  debt    The commands of the debt plugin\n")]
     assert_equal [out, "", 0], helping("help", app: app(debt: true))
-    assert_equal [out, "", 0], helping("-h", app: app(debt: true))
-    refute_includes helping("--help", app:)[0], "Plugin commands"
+    assert_includes helping("-h", app: app(debt: true))[0].split.join(" "), " debt The commands of the debt plugin "
+    refute_includes helping("--help", app:)[0], "The commands of the debt plugin"
   end
 
   def test_help_of_a_command_of_crosslint_reads_no_project
     broken = app(broken: CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: "x")))
+    check_help = Ferro::UsageLib::Docs::Cli.render_help(shipped_spec, shipped_spec.cmd.subcommands.fetch("check"), true)
 
-    assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.cmd.subcommands.values.first), "", 0], helping("check", "--help", app: broken)
+    assert_equal [check_help, "", 0], helping("check", "--help", app: broken)
   end
 
   def test_the_program_help_says_why_it_shows_no_plugin_commands_and_exits_with_0
     mistake = CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl", line: 2))
     out, err, status = helping("--help", app: app(broken: mistake))
-    heading = "Plugin commands:\n  Not shown, because CrossLint couldn't read the project's plugins: .config/crosslint/config.kdl:2:\n  lists nothing\n\nFlags:\n"
+    note = "Plugin commands aren't shown, because CrossLint couldn't read the project's plugins: .config/crosslint/config.kdl:2: lists nothing"
 
-    assert_equal ["", 0, true], [err, status, out.include?(heading)]
+    assert_equal ["", 0, true], [err, status, out.split.join(" ").include?(note)]
     assert_equal [out, "", 0], helping("help", app: app(broken: mistake))
     outside = run_cli("--help", spec: shipped_spec, app: app(debt: true))
 
-    unwrapped = outside[0].split.join(" ")
-
     assert_equal 0, outside[2]
-    assert_includes unwrapped, "Plugin commands: Not shown, because CrossLint couldn't read the project's plugins: no .config/crosslint/config.kdl in #{Dir.pwd.split.join(' ')} or any folder above it;"
+    assert_includes outside[0].split.join(" "),
+      "Plugin commands aren't shown, because CrossLint couldn't read the project's plugins: no .config/crosslint/config.kdl in #{Dir.pwd.split.join(' ')} or any folder above it;"
   end
 
   def test_the_program_help_names_a_shared_plugin_not_fetched_yet
     out, err, status = helping("--help", app: app(debt: true, shared: true))
-    heading = "Plugin commands:\n  debt update  Rewrite the debt file to list the current violations\n  signatures isn't fetched yet, so its commands aren't shown; crosslint check fetches it\n\n"
 
-    assert_equal ["", 0, true], [err, status, out.include?(heading)]
+    assert_equal ["", 0], [err, status]
+    assert_includes out.split.join(" "), "signatures signatures isn't fetched yet, so its commands aren't shown; crosslint check fetches it"
   end
 
   def test_help_for_a_plugin_lists_its_commands
-    help = CrossLint::Help.new(shipped_spec)
-    manifest = app(debt: true).load_project("#{WORK}/app").plugins.first.manifest
-    page = help.plugin("debt", manifest.commands)
+    out, err, status = helping("debt", "--help", app: app(debt: true))
 
-    assert_equal [page, "", 0], helping("debt", "--help", app: app(debt: true))
-    assert_equal [page, "", 0], helping("help", "debt", app: app(debt: true))
-    assert_equal [page, "", 0], helping("debt", app: app(debt: true))
-    assert_includes page, "Usage: crosslint debt COMMAND [FLAGS]\n"
+    assert_equal ["", 0, true], [err, status, out.start_with?("The commands of the debt plugin\n\nUsage: crosslint debt [SUBCOMMAND]\n")]
+    assert_includes out, "\n  update  Rewrite the debt file to list the current violations\n"
+    assert_equal [out, "", 0], helping("help", "debt", app: app(debt: true))
+    assert_includes helping("debt", app: app(debt: true))[0], "\n  update  Rewrite the debt file to list the current violations\n"
   end
 
   def test_help_for_a_plugins_command_says_what_it_does
-    help = CrossLint::Help.new(shipped_spec)
-    manifest = app(debt: true).load_project("#{WORK}/app").plugins.first.manifest
-    page = help.plugin_command("debt", manifest.commands.first)
+    out, = helping("debt", "update", "--help", app: app(debt: true))
 
-    assert_equal [page, "", 0], helping("debt", "update", "--help", app: app(debt: true))
-    assert_equal [page, "", 0], helping("help", "debt", "update", app: app(debt: true))
-    assert_equal [page, "", 0], helping("--help", "debt", "update", app: app(debt: true)).then { |_, _, status| [page, "", status] }
-    assert_includes page, "Usage: crosslint debt update [FLAGS]\n"
+    assert out.start_with?("Rewrite the debt file to list the current violations\n\nUsage: crosslint debt update [-n --dry-run]\n")
+    assert_equal [out, "", 0], helping("help", "debt", "update", app: app(debt: true))
+    assert_equal [out, "", 0], helping("debt", "update", "-n", "--help", app: app(debt: true))
   end
 
-  def test_help_shows_whatever_other_flags_the_line_has_in_either_order
-    manifest = app(debt: true).load_project("#{WORK}/app").plugins.first.manifest
-    page = CrossLint::Help.new(shipped_spec).plugin_command("debt", manifest.commands.first)
-
-    ["-n", "--dry-run", "--bogus", "-x", "--silent"].each do |flag|
-      assert_equal [page, "", 0], helping("debt", "update", flag, "--help", app: app(debt: true)), flag
-      assert_equal [page, "", 0], helping("debt", "update", "-h", flag, app: app(debt: true)), flag
-    end
-    assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.cmd.subcommands.values.first), "", 0],
-      helping("check", "--warnings", "banana", "--help", app: app(debt: true))
+  def test_help_after_a_flag_usage_lib_refuses_is_refused
+    assert_equal ["", "crosslint: Invalid flag `--bogus`: no such flag\n", 2], helping("debt", "update", "--bogus", "--help", app: app(debt: true))
+    assert_equal 0, helping("debt", "update", "-h", "--bogus", app: app(debt: true))[2]
   end
 
-  def test_help_with_a_flag_before_it_in_a_project_that_cant_be_read_prints_the_programs_help_as_help_alone_does
+  def test_help_for_a_plugin_in_a_project_that_cant_be_read_says_why_its_commands_arent_shown
     mistake = CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl"))
-    broken = app(broken: mistake)
-    alone = helping("debt", "update", "--help", app: broken)
+    out, err, status = helping("debt", "update", "--help", app: app(broken: mistake))
 
-    assert_equal [["", 0], true], [alone.values_at(1, 2), alone[0].include?("Plugin commands:\n  Not shown, because")]
-    assert_equal alone, helping("debt", "update", "-n", "--help", app: broken)
-    assert_equal alone, helping("debt", "update", "-n", "-h", app: broken)
-    assert_equal alone, helping("debt", "update", "--help", "-n", app: broken)
+    assert_equal ["", 0], [err, status]
+    assert out.split.join(" ").start_with?("Plugin commands aren't shown, because CrossLint couldn't read the project's plugins:")
+    assert_equal [out, "", 0], helping("debt", "update", "-n", "--help", app: app(broken: mistake))
   end
 
-  def test_a_flag_after_two_dashes_isnt_help
-    assert_equal ["", "crosslint: crosslint check takes no arguments; remove --help\n", 2], helping("check", "--", "--help", app: app(debt: true))
+  def test_a_flag_after_two_dashes_is_still_help_to_usage_lib
+    assert_equal 0, helping("check", "--", "--help", app: app(debt: true))[2]
   end
 
   def test_help_for_a_word_that_names_no_plugin_or_command_stops_with_2
-    assert_equal ["", "crosslint: crosslint debt has no command updat; did you mean update?\n", 2], helping("debt", "updat", "--help", app: app(debt: true))
     assert_equal ["", "crosslint: debt update is a command of the debt plugin, which .config/crosslint/config.kdl doesn't list\n", 2],
       helping("help", "debt", "update", app:)
     assert_equal ["", "crosslint: crosslint has no command zzzzzz, and the configuration lists no plugin of that name; crosslint --help lists the commands\n", 2],
@@ -537,11 +501,11 @@ class CLITest < Minitest::Test
     assert_equal ["", "crosslint: tests is a plugin the configuration lists, and it adds no commands\n", 2], helping("help", "tests", app:)
   end
 
-  def test_help_for_a_plugin_that_cant_be_read_prints_the_programs_help_unless_the_word_is_a_typo_of_a_command
+  def test_help_for_a_plugin_that_cant_be_read_says_why_unless_the_word_is_a_typo_of_a_command
     mistake = CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl"))
     out, err, status = helping("debt", "--help", app: app(broken: mistake))
 
-    assert_equal [["", 0], true], [[err, status], out.start_with?("CrossLint ") && out.include?("Plugin commands:\n  Not shown, because")]
+    assert_equal [["", 0], true], [[err, status], out.start_with?("Plugin commands aren't shown, because")]
     assert_equal ["", "crosslint: crosslint has no command chekc; did you mean check?\n", 2], helping("chekc", "--help", app: app(broken: mistake))
   end
 
@@ -563,31 +527,29 @@ class CLITest < Minitest::Test
 
   def test_help_for_a_command_of_crosslint_lists_no_plugin_commands_and_reads_no_project
     spy = Class.new(CrossLint::App) { def listing(_) = raise("read the project") }.new
-    check_help = CrossLint::Help.new(shipped_spec).render(shipped_spec.cmd.subcommands.values.first)
+    check_help = Ferro::UsageLib::Docs::Cli.render_help(shipped_spec, shipped_spec.cmd.subcommands.fetch("check"), true)
 
     assert_equal [check_help, "", 0], check("check", "--help", app: spy)
     assert_equal [check_help, "", 0], check("help", "check", app: spy)
-    assert_equal [check_help, "", 0], helping("check", "--help", app: app(debt: true))
   end
 
   def test_help_names_a_listed_plugin_though_another_is_not_fetched_yet
-    debt = CrossLint::Help.new(shipped_spec).plugin("debt", built_in_manifests.fetch(File.join(CrossLint::App::PLUGINS, "debt")).commands)
-
-    assert_equal [debt, "", 0], helping("debt", "--help", app: app(debt: true, shared: true))
+    assert_equal helping("debt", "--help", app: app(debt: true)), helping("debt", "--help", app: app(debt: true, shared: true))
   end
 
   def test_help_treats_a_kind_of_mistake_as_one_when_the_plugins_cant_be_read
     broken = app(broken: RareMistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl")))
 
-    assert_includes helping("--help", app: broken)[0], "Plugin commands:\n  Not shown, because"
-    assert_includes helping("debt", "--help", app: broken)[0], "Plugin commands:\n  Not shown, because"
+    assert_includes helping("--help", app: broken)[0].split.join(" "), "Plugin commands aren't shown, because"
+    assert helping("debt", "--help", app: broken)[0].start_with?("Plugin commands aren't shown, because")
   end
 
-  def test_help_for_a_plugin_not_fetched_yet_prints_the_programs_help_with_the_reason
-    out, err, status = helping("signatures", "update", "--help", app: app(shared: true))
+  def test_help_for_a_plugin_not_fetched_yet_says_so_and_fetches_nothing
+    fetched = StringIO.new
+    out, err, status = helping("signatures", "update", "--help", app: app(shared: true, fetch_log: fetched))
 
-    assert_equal ["", 0], [err, status]
-    assert_includes out, "  signatures isn't fetched yet, so its commands aren't shown; crosslint check fetches it\n"
+    assert_equal ["", 0, ""], [err, status, fetched.string]
+    assert out.start_with?("signatures isn't fetched yet, so its commands aren't shown; crosslint check\nfetches it\n")
   end
 
   def test_check_colors_the_messages_only_on_a_terminal_or_when_forced
@@ -1225,9 +1187,13 @@ File.join(CrossLint::App::PLUGINS, "angular") => core::Manifest.new(file: "angul
   # With debt, the project also lists the built-in debt plugin, and with
   # shared, a shared plugin that isn't fetched.
 
-  # A spec that raises +error+ when CrossLint reads its commands.
+  # A spec that raises +error+ when CrossLint reads its commands, or
+  # copies it to read a line by.
   private def broken_spec(error)
-    Ferro::UsageLib::Spec.from_str(%(bin "tool"\n)).tap { |spec| spec.define_singleton_method(:cmd) { raise error } }
+    Ferro::UsageLib::Spec.from_str(%(bin "tool"\n)).tap do |spec|
+      spec.define_singleton_method(:cmd) { raise error }
+      spec.define_singleton_method(:dup) { raise error }
+    end
   end
 
   # A spec that, while the command line is read, does what Ruby does when

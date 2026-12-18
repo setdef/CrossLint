@@ -19,14 +19,16 @@ class ExeTest < Minitest::Test
   end
 
   def test_prints_the_help_the_spec_gives
-    assert_equal [CrossLint::Help.new(shipped_spec).render, "", 0], crosslint("--help")
+    out, err, status = crosslint("--help")
+
+    assert_equal ["", 0, true], [err, status, out.start_with?("CrossLint #{shipped_spec.version}\n")]
   end
 
   def test_help_prints_the_help_of_a_command_as_help_does
-    assert_equal [CrossLint::Help.new(shipped_spec).render(shipped_spec.cmd.subcommands.values.first), "", 0], command_line("help", "check")
+    assert_equal [Ferro::UsageLib::Docs::Cli.render_help(shipped_spec, shipped_spec.cmd.subcommands.fetch("check"), true), "", 0], command_line("help", "check")
     assert_equal command_line("check", "--help"), command_line("help", "check")
     assert_equal command_line("--help"), command_line("help")
-    assert_equal [CrossLint::Help.new(shipped_spec).short, "", 0], command_line
+    assert_equal [Ferro::UsageLib::Docs::Cli.render_help(shipped_spec, shipped_spec.cmd, false), "", 0], command_line
   end
 
   def test_help_exits_with_2_at_a_command_it_does_not_have
@@ -34,7 +36,7 @@ class ExeTest < Minitest::Test
   end
 
   def test_exits_with_2_at_a_mistake
-    assert_equal ["", "crosslint: crosslint has no flag --quite; did you mean --quiet?\n", 2], crosslint("--quite")
+    assert_equal ["", "crosslint: Invalid flag `--quite`: no such flag\n", 2], crosslint("--quite")
   end
 
   def test_checks_that_every_file_has_its_signature_every_link_resolves_and_the_decision_index_is_exact

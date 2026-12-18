@@ -1,0 +1,25 @@
+module CrossLint
+  class CommandLine
+    # A usage spec with a project's plugins joined to it as commands, so
+    # that usage-lib reads a plugin's command and prints its help as it does
+    # CrossLint's.
+    module Joined
+      # A copy of `spec`, which stays as it is, with a command for each
+      # plugin of `plugins`, a name and the commands it declares, that has
+      # those commands under it; a command for each name of `placeholders`
+      # whose help is the text given, and that takes any words and flags;
+      # and `note`, unless nil, at the end of the program's help.
+      def self?.spec: (UsageSpec::_Spec spec, ?plugins: Array[[String, Array[Core::CommandDeclaration]]], ?placeholders: Hash[String, String],
+                       ?note: String?) -> UsageSpec::_Spec
+
+      private
+
+      # The command `name`, with `commands`, a plugin's, under it.
+      def self?.plugin: (String name, Array[Core::CommandDeclaration] commands) -> UsageSpec::_Command
+
+      # The command `name`, whose help is `help`, that takes any words and
+      # flags.
+      def self?.placeholder: (String name, String help) -> UsageSpec::_Command
+    end
+  end
+end

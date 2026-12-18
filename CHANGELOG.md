@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** usage-lib reads the command line and writes the help, so CrossLint takes what usage-lib takes and says what it says. `--help` prints usage-lib's long page and `-h` its short one, and `crosslint` alone prints the short page. `crosslint --help` lists a plugin's name among CrossLint's commands, as "The commands of the debt plugin", in place of a "Plugin commands" section, and a shared plugin not fetched yet is listed with a line saying `crosslint check` fetches it. A mistake in the command line stops CrossLint with usage-lib's message, such as ``crosslint: Invalid flag `--quite`: no such flag`` and `crosslint: unexpected word: extra`, in place of one that named the nearest spelling. A flag that doesn't take a value accepts `=` and any value after it, as `--json=1`, which CrossLint refused. CrossLint refuses `-Cdir`, `-C=dir`, `-qC dir`, a word after `--`, and a flag it doesn't know before `--help`, all of which it took. `--help` after `--` prints help.
+- `crosslint help` is usage-lib's own command, so the command reference doesn't list it, and `crosslint help debt update` explains a plugin's command. `crosslint help` followed by a word that is neither a command nor a plugin prints the program's help, unless the configuration can't be read and the word is near a command of CrossLint's. A plugin can't have commands and the name `help`.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added

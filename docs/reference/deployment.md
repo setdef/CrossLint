@@ -13,7 +13,7 @@ A plugin's helper is code that runs with your rights, and it can do anything you
 | [`crosslint init`](cli.md#crosslint-init) | Whether the configuration exists | The configuration, unless `--dry-run` | None | Nothing |
 | `crosslint init --from-ng-nudge` | Whether the configuration exists, ng-nudge's files, the `glob` package in `node_modules`, and the project's files | The configuration, and the move of the debt file, unless `--dry-run` | None | [Node](#node-for-the-move-from-ng-nudge), and Git when the project has the `glob` package |
 | [`crosslint update`](cli.md#crosslint-update) | The configuration, and the manifest of each tag it tries | The cache. Each moved `ref=` in the configuration, unless `--dry-run` | To list the tags of each shared plugin, and to fetch each tag it tries | Git |
-| [`crosslint --help`](cli.md#crosslint-help), `crosslint help`, and `crosslint PLUGIN`, with or without `--help` | The usage spec in CrossLint's folder, and the configuration and manifests already on disk | Nothing | None. Help never fetches | Nothing |
+| [`crosslint --help`](cli.md#crosslint), `crosslint help`, and `crosslint PLUGIN`, with or without `--help` | The usage spec in CrossLint's folder, and the configuration and manifests already on disk | Nothing | None. Help never fetches | Nothing |
 | `crosslint` with no arguments, `crosslint COMMAND --help`, and `crosslint help COMMAND` | The usage spec | Nothing | None | Nothing |
 | `crosslint --version` | The build stamp in CrossLint's folder | Nothing | None | Nothing |
 

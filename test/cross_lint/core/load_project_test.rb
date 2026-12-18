@@ -437,7 +437,7 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
   end
 
   def test_reserves_each_name_crosslint_keeps_for_a_command_it_may_add
-    assert_equal %w[version completion config plugin plugins list cache doctor explain fix self], LoadProject::RESERVED
+    assert_equal %w[help version completion config plugin plugins list cache doctor explain fix self], LoadProject::RESERVED
     LoadProject::RESERVED.each do |name|
       folder = "#{APP}/rules/#{name}"
       message = "plugin #{name} in #{folder} adds commands, and #{name} is reserved, as a command of CrossLint or a name CrossLint keeps for one; " \

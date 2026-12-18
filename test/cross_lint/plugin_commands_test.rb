@@ -13,31 +13,13 @@ class PluginCommandsTest < Minitest::Test
     @commands = CrossLint::PluginCommands.new(shipped_spec)
   end
 
-  def test_finds_the_plugin_and_its_command
-    found = @commands.find(%w[debt update], [@plain, @debt])
-
-    assert_equal [@debt, "update"], [found.first, found.last.name]
-    assert_equal @debt.manifest.commands.last, @commands.find(%w[debt prune], [@plain, @debt]).last
-  end
-
-  def test_finds_the_plugin_alone_when_no_command_is_given
-    assert_equal [@debt, nil], @commands.find(%w[debt], [@plain, @debt])
+  def test_lets_a_plugin_that_the_configuration_lists_and_that_adds_commands_through
+    assert_nil @commands.resolve(%w[debt updat], Core::PluginListing.new(file: FILE, plugins: [@debt], unfetched: []), -> { {} })
   end
 
   def test_says_a_plugin_that_adds_no_commands_adds_none
     assert_refused "signatures is a plugin the configuration lists, and it adds no commands", %w[signatures update]
     assert_refused "signatures is a plugin the configuration lists, and it adds no commands", %w[signatures]
-  end
-
-  def test_names_the_nearest_command_of_a_plugin_or_lists_them
-    assert_refused "crosslint debt has no command updat; did you mean update?", %w[debt updat]
-    assert_refused "crosslint debt has no command zzzzzz; its commands are update and prune", %w[debt zzzzzz]
-    assert_refused %(crosslint debt has no command "x y"; its commands are update and prune), ["debt", "x y"]
-  end
-
-  def test_refuses_a_word_after_the_command
-    assert_refused "crosslint debt update takes no arguments; remove extra", %w[debt update extra]
-    assert_refused %(crosslint debt update takes no arguments; remove "x y"), ["debt", "update", "x y", "more"]
   end
 
   def test_says_which_configuration_lacks_the_built_in_plugin_a_command_belongs_to
@@ -114,7 +96,6 @@ class PluginCommandsTest < Minitest::Test
     listing = Core::PluginListing.new(file: FILE, plugins:, unfetched: [])
     error = assert_raises(CrossLint::CommandLine::Error) do
       @commands.resolve(words, listing, built_in)
-      @commands.find(words, plugins)
     end
 
     assert_equal message, error.message

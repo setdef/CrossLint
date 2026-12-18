@@ -16,15 +16,12 @@ module CrossLint
       # fault.
       def call: () -> Integer
 
-      # Runs crosslint PLUGIN COMMAND, as the words of the line say: finds
-      # the plugin and its command among those the project lists, which
-      # `plugins` resolves, and which is a mistake, naming the nearest
-      # spelling, when there is none, before any check runs, and runs the
-      # check as the command, which exits with 0 unless a fault stops a
-      # plugin. Only a word that names a shared plugin not fetched yet
-      # fetches it, and a project that can't be read raises its mistake as
-      # it loads.
-      def plugin: (ProjectPlugins plugins) -> Integer
+      # Runs crosslint PLUGIN COMMAND, the plugin and command the line's
+      # path names, which usage-lib read by a spec the project's plugins
+      # joined: loads the project, which fetches what isn't fetched yet,
+      # and runs the check as the command, which exits with 0 unless a
+      # fault stops a plugin.
+      def plugin: () -> Integer
 
       private
 

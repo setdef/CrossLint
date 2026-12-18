@@ -1,10 +1,9 @@
 module CrossLint
-  # Reads the words of a command line that no command of CrossLint's
-  # takes, such as `debt update`, as a plugin's name and the name of its
-  # command, among the plugins a project lists. Raises
-  # CommandLine::Error, with a message that says what to type, for a
-  # plugin the project doesn't list, a command the plugin doesn't have, and
-  # a word that is neither.
+  # Settles the first word of a command line that no command of
+  # CrossLint's takes, such as debt in `debt update`, as the name of a
+  # plugin a project lists that adds commands. Raises CommandLine::Error,
+  # with a message that says what to type, for a plugin the project
+  # doesn't list, one that adds no commands, and a word that is neither.
   class PluginCommands
     # A reader of words for the usage spec `spec`, whose commands are the
     # ones no plugin's can be.
@@ -12,7 +11,8 @@ module CrossLint
 
     # Settles the first of `words` before any plugin is fetched or loaded,
     # from what the project's configuration lists: it is the name of a
-    # plugin listed, fetched or not, or else this raises Error. When
+    # plugin listed, fetched or not, that adds commands, or else this
+    # raises Error. When
     # `listing` is the mistake that stopped the reading, only a word near a
     # command of CrossLint's, or a flag's name, is an error, since it may
     # be a plugin's name; any other word raises the mistake, unless
@@ -20,11 +20,6 @@ module CrossLint
     # `built_in` gives the names of the commands of each built-in plugin,
     # which a message may need to name a plugin that isn't listed.
     def resolve: (Array[String] words, Core::PluginListing | Core::Mistake listing, ^() -> Hash[String, Array[String]] built_in, ?helping: bool) -> void
-
-    # The plugin that the first of `words` names, which `resolve` found
-    # among `plugins`, and its command, or nil for the command when
-    # `words` name the plugin alone.
-    def find: (Array[String] words, Array[Core::Plugin] plugins) -> [Core::Plugin, Core::CommandDeclaration?]
 
     private
 
@@ -43,9 +38,6 @@ module CrossLint
     # `word` is one of its commands, or else with the nearest names.
     def unlisted: (String name, String? word, Core::PluginListing listing, ^() -> Hash[String, Array[String]] built_in) -> void
 
-    # The message for `word`, which none of the plugin's `commands` is.
-    def missing: (String name, String word, Array[String] commands) -> String
-
     # The names `word` may be a mistake for: the nearest command of
     # CrossLint's, the nearest of `others`, and the flag it is the name of,
     # such as --version for version.
@@ -60,9 +52,6 @@ module CrossLint
 
     # The name among `known` that is nearest to `word`, or nil.
     def nearest: (String word, Array[String] known) -> String?
-
-    # The program's name and `words`, as "crosslint debt update".
-    def scope: (*String words) -> String
 
     # `word` as a message quotes it.
     def shown: (String word) -> String

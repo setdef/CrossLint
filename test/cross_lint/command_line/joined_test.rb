@@ -1,0 +1,46 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+class CommandLineJoinedTest < Minitest::Test
+  PLACE = CrossLint::Core::Place.new(file: "plugin.kdl", line: 1)
+
+  UPDATE = CrossLint::Core::CommandDeclaration.new(name: "update", help: "Rewrite the debt file", place: PLACE, flags: [
+    CrossLint::Core::CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "Write nothing", place: PLACE),
+  ])
+
+  def test_adds_each_plugin_as_a_command_with_its_commands_under_it
+    spec = joined(plugins: [["debt", [UPDATE]]])
+    debt = spec.cmd.subcommands.fetch("debt")
+
+    assert_equal [["check", "init", "update", "debt"], "The commands of the debt plugin"], [spec.cmd.subcommands.keys, debt.help]
+    assert_equal [%w[debt update], ["dry-run"]], [debt.subcommands.fetch("update").full_cmd, debt.subcommands.fetch("update").flags.map(&:name)]
+    assert_includes help(spec, "debt", "update", "-h"), "Usage: crosslint debt update [-n --dry-run]\n\nFlags:\n  -n, --dry-run        Write nothing\n"
+  end
+
+  def test_leaves_the_spec_it_is_given_as_it_was
+    joined(plugins: [["debt", [UPDATE]]])
+
+    assert_equal %w[check init update], shipped_spec.cmd.subcommands.keys
+  end
+
+  def test_adds_a_command_that_takes_any_words_and_only_says_why_for_a_placeholder
+    spec = joined(placeholders: { "signatures" => "signatures isn't fetched yet" })
+
+    assert_equal ["signatures"], parse(spec, "signatures", "update", "--any").cmds.drop(1).map(&:name)
+    assert help(spec, "signatures", "update", "--help").start_with?("signatures isn't fetched yet\n")
+  end
+
+  def test_puts_a_note_at_the_end_of_the_programs_help
+    spec = joined(note: "Plugin commands aren't shown")
+
+    assert help(spec, "-h").end_with?("\nPlugin commands aren't shown\n")
+    assert_includes help(spec, "--help"), "Plugin commands aren't shown"
+  end
+
+  private def joined(**) = CrossLint::CommandLine::Joined.spec(shipped_spec, **)
+
+  private def parse(spec, *argv) = Ferro::UsageLib::Parser.new(spec).explain(["crosslint", *argv])
+
+  private def help(spec, *argv) = parse(spec, *argv).errors.first.message
+end

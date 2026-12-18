@@ -12,7 +12,7 @@ module CrossLint
       include Checking
 
       # Keeping a name before CrossLint adds its command breaks no plugin.
-      RESERVED = %w[version completion config plugin plugins list cache doctor explain fix self].freeze
+      RESERVED = %w[help version completion config plugin plugins list cache doctor explain fix self].freeze
 
       def initialize(configuration:, manifests:, crosslint_ruby:, shared_plugins:, helpers:, crosslint:, built_in: {}, steps: {}, reserved: [],
         reserved_flags: [], debug: nil

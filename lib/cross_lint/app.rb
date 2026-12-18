@@ -33,7 +33,7 @@ module CrossLint
     end
 
     def self.global_flag_names(spec)
-      CommandLine.global_flags(spec).flat_map { |flag| [*CommandLine::Reading::LONG.call(flag), *CommandLine::Reading::SHORT.call(flag)] }.uniq
+      CommandLine.global_flags(spec).flat_map { |flag| [*flag.long.map { |name| "--#{name}" }, *flag.short.map { |letter| "-#{letter}" }] }.uniq
     end
 
     def load_project(start) = loader.call(start)

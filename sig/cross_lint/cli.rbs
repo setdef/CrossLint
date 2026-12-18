@@ -102,26 +102,25 @@ module CrossLint
 
     @ending: ending
 
-    # Does what `line` asks for, and returns the exit status.
-    def run_line: (CommandLine line) -> Integer
+    # Does what `line` asks for, and returns the exit status. `spec` is
+    # the spec CrossLint read the line by before any plugin joined it,
+    # whose commands are CrossLint's.
+    def run_line: (CommandLine line, UsageSpec::_Spec spec) -> Integer
+
+    # Writes `text`, a help page, and returns 0.
+    def show: (String text) -> Integer
 
     # Writes the program's name and version, with the commit and platform
     # of the build, and the Ruby that runs it, and returns 0.
     def version: (UsageSpec::_Spec spec) -> Integer
-
-    # The flags that the command of a plugin the project lists declares,
-    # named by `words`, with `project` as --project gave it, or none when
-    # no plugin or command of the words is listed, so that the line then
-    # stops at the flag as one CrossLint doesn't have. A project, or a
-    # plugin's manifest, that can't be read raises its mistake.
-    def declared_flags: (UsageSpec::_Spec spec, Array[String] words, String? project) -> Array[UsageSpec::_Flag]
 
     # The app to use: the one given, or else one built once, that has the
     # commands of `spec` as the names no plugin that adds commands can
     # have.
     def application: (UsageSpec::_Spec spec) -> App
 
-    # Writes `message` to standard error, and returns exit status 2.
+    # Writes each line of `message` to standard error, and returns exit
+    # status 2.
     def say: (String message) -> Integer
 
     # Says that `error` is a bug in CrossLint and where to report it, with

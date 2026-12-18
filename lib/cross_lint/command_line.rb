@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module CrossLint
-  class CommandLine < Data.define(:spec, :action, :command, :topic, :words, :flags, :given)
+  class CommandLine < Data.define(:spec, :path, :flags, :given, :help)
     class Error < StandardError; end
 
     HELP = Ferro::UsageLib.spec_flag("-h", "--help", help: "Print help", global: true)
@@ -13,7 +13,7 @@ module CrossLint
 
     def self.shown(word) = word.match?(/\A[!-~]+\z/) ? word : word.dump
 
-    def self.read(spec, argv, plugin_flags: nil) = Reading.new(spec, argv, plugin_flags:).line
+    def self.read(spec, argv, joining: nil) = Reading.new(spec, argv, joining:).line
 
     def value(long)
       value = flags[long]
@@ -26,10 +26,14 @@ module CrossLint
 
     def start = value("project") || Dir.pwd
 
-    def asks_for_help? = action == :help || command&.name == "help"
+    def command
+      path.reduce(spec.cmd) { |command, name| command.subcommands.fetch(name) }
+    end
   end
 end
 
 # These reopen the class, so they load once the class is defined.
 require_relative "command_line/flags"
+require_relative "command_line/probe"
+require_relative "command_line/joined"
 require_relative "command_line/reading"

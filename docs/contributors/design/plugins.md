@@ -14,7 +14,8 @@ How CrossLint loads and runs plugins, and why each is done the way it is. The de
 - **A command runs the check and then tells the plugin's step its name and its command flags,** and the step does the work. A command is therefore a way to ask a step for something, not code the plugin brings; a shared plugin can't bring a step CrossLint doesn't have (ADR 0006).
 - **CrossLint keeps names for commands it may add,** and refuses a plugin that has commands and one of those names, so a command CrossLint adds later never takes over a plugin's. A built-in plugin's name is refused for any other plugin, so `debt` always means CrossLint's debt plugin.
 - **The first word on the line is settled before any plugin is loaded or fetched,** from CrossLint's commands and the names the configuration lists; a shared plugin's name comes from its URL. Only a word that names a shared plugin not fetched yet fetches it, so a typo never reaches the network.
-- **Help never fails.** Asking for help reads only what is on disk, never fetches, and shows what it can when the configuration can't be read, because help is what someone reaches for when something is wrong.
+- **Help never fails for a mistake in the project.** Asking for help reads only what is on disk, never fetches, and shows what it can when the configuration can't be read, because help is what someone reaches for when something is wrong. A mistake in the command line itself, such as a flag usage-lib doesn't know before `--help`, still stops it: usage-lib reads the line, and CrossLint takes its answer.
+- **A plugin's commands join the usage spec before usage-lib reads the line,** as a command named for the plugin with its commands under it, so `crosslint --help` lists them among CrossLint's, and usage-lib reads, refuses, and explains a plugin's command flags as it does CrossLint's. [The architecture page](architecture.md#rules) says how the line is read twice for it.
 
 ## Helpers a program runs
 

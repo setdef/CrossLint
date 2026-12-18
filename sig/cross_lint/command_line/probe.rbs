@@ -1,0 +1,42 @@
+module CrossLint
+  class CommandLine
+    # A first reading of a command line, before the project's plugins join
+    # the spec: usage-lib reads it by a copy of the spec that has the
+    # program's flags and no commands, and takes every word and flag it
+    # doesn't know as a word. It finds the folder --project gives wherever
+    # it is on the line, the words a plugin's command may be, and whether
+    # the line asks for help.
+    class Probe
+      # What a probe found on a line.
+      class Found < Data
+        # What a probe finds on a line it can't read, such as one whose
+        # last word is -C.
+        NONE: Found
+
+        # The folder --project gives, or nil for none.
+        attr_reader project: String?
+
+        # The words that are no flag, and no value of a flag the program
+        # has, in order. Stops at a help flag.
+        attr_reader words: Array[String]
+
+        # Whether the line has a help flag before any --.
+        attr_reader helping: bool
+
+        # What a probe found, with these fields.
+        def self.new: (project: String?, words: Array[String], helping: bool) -> instance
+
+        # What a probe found, with these fields.
+        def initialize: (project: String?, words: Array[String], helping: bool) -> void
+      end
+
+      # A probe for lines that `spec` reads.
+      def initialize: (UsageSpec::_Spec spec) -> void
+
+      # What the line `argv` gives.
+      def read: (Array[String] argv) -> Found
+
+      @spec: UsageSpec::_Spec
+    end
+  end
+end

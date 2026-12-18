@@ -5,30 +5,24 @@ module CrossLint
     module Flags
       extend self
 
-      def long(flag) = flag.long.fetch(0)
-
-      def value(flag) = flag.arg&.name
-
-      def default(flag) = flag.default.first
-
-      def choices(flag) = flag.arg&.choices&.choices
-
-      def usage(flag) = value(flag) ? "--#{long(flag)} <#{value(flag)}>" : "--#{long(flag)}"
-
       def of(declared)
-        spellings = [("-#{declared.short}" if declared.short), "--#{declared.long}"].compact
+        long = declared.long
+        builder = Ferro::UsageLib::SpecFlag.builder.name(long).long(long).help(declared.help)
+        short = declared.short
+        builder = builder.short(short) if short
+        long_help = declared.long_help
+        builder = builder.help_long(long_help) if long_help
+        default = declared.default
+        builder = builder.default_value(default) if default
         value = declared.value
-        texts = { help: declared.help, help_long: declared.long_help }.compact
-        flag = Ferro::UsageLib.spec_flag(*spellings, arg: (value && "<#{value}>"), **texts)
-        flag.default = [declared.default] if declared.default
-        arg = flag.arg
-        choices = declared.choices
-        if arg && choices
-          arg = arg.dup
-          arg.choices = Ferro::UsageLib::SpecChoices.new(choices)
-          flag.arg = arg
-        end
-        flag
+        builder = builder.arg(argument(value, declared.choices)) if value
+        builder.build
+      end
+
+      private def argument(value, choices)
+        argument = Ferro::UsageLib::SpecArg.from("<#{value}>")
+        argument.choices = Ferro::UsageLib::SpecChoices.new(choices) if choices
+        argument
       end
     end
   end

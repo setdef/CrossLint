@@ -3,46 +3,52 @@
 module CrossLint
   class CLI
     class ProjectPlugins
-      def initialize(line, app)
-        @line = line
+      # usage-lib's command that prints the help of the commands after it.
+      HELP = "help"
+
+      def initialize(spec, app)
+        @spec = spec
         @app = app
       end
 
-      def commands
-        commands = PluginCommands.new(@line.spec)
-        commands.resolve(@line.words, listing, -> { @app.call.built_in_commands }, helping: @line.asks_for_help?)
-        commands
+      def call(found)
+        words = found.words
+        helping = found.helping || words.first == HELP
+        words = words.drop(1) if words.first == HELP
+        word = words.first
+        # The project is read only for a word that is none of CrossLint's
+        # commands, or for the help that lists every command.
+        return @spec if word ? @spec.cmd.subcommands.key?(word) : !helping
+
+        start = found.project || Dir.pwd
+        listing = listing(start)
+        PluginCommands.new(@spec).resolve(words, listing, -> { @app.call.built_in_commands }, helping:) if word
+        return unreadable(listing, word) if listing.is_a?(Core::Mistake)
+
+        plugins = listing.plugins
+        unfetched = listing.unfetched.map { |listed| Core::SharedPlugin.plugin_name(listed.name).to_s }
+        # Only a word that names a shared plugin not fetched yet fetches it,
+        # and help never fetches.
+        plugins, unfetched = [@app.call.load_project(start).plugins, []] if !helping && unfetched.include?(word)
+        joined(plugins, unfetched)
       end
 
-      def named
-        commands = self.commands
-        found = listing
-        words = @line.words
-        return if found.is_a?(Core::Mistake) || found.unfetched.any? { |listed| listed.plugin_name == words.fetch(0) }
-
-        commands.find(words, found.plugins)
+      private def joined(plugins, unfetched)
+        commands = plugins.reject { |plugin| plugin.manifest.commands.empty? }.map { |plugin| [plugin.name, plugin.manifest.commands] } #: Array[[String, Array[Core::CommandDeclaration]]]
+        placeholders = unfetched.to_h { |name| [name, "#{name} isn't fetched yet, so its commands aren't shown; #{@spec.bin} check fetches it"] }
+        CommandLine::Joined.spec(@spec, plugins: commands, placeholders:)
       end
 
-      def help
-        found = listing
-        if found.is_a?(Core::Mistake)
-          return Help::Plugins.new(commands: [], notes: ["Not shown, because CrossLint couldn't read the project's plugins: #{found.text}"])
-        end
-
-        commands = found.plugins.flat_map { |plugin| plugin.manifest.commands.map { |command| [plugin.name, command] } } #: Array[[String, Core::CommandDeclaration]]
-        notes = found.unfetched.map { |listed| "#{listed.plugin_name} isn't fetched yet, so its commands aren't shown; crosslint check fetches it" }
-        Help::Plugins.new(commands:, notes:)
+      private def unreadable(mistake, word)
+        note = "Plugin commands aren't shown, because CrossLint couldn't read the project's plugins: #{mistake.text}"
+        # Help never fails, so a word that may name a plugin explains why its commands aren't there.
+        CommandLine::Joined.spec(@spec, placeholders: word ? { word => note } : {}, note:)
       end
 
-      private def listing
-        # Read once, since reading it writes debug output.
-        @listing ||= begin
-          @app.call.listing(@line.start)
-        rescue Core::Mistake => mistake
-          # Help never fails for a project that can't be read, so the
-          # mistake is kept in place of the listing.
-          mistake
-        end
+      private def listing(start)
+        @app.call.listing(start)
+      rescue Core::Mistake => mistake
+        mistake
       end
     end
   end
