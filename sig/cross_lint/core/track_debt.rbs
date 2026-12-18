@@ -48,18 +48,8 @@ module CrossLint
       # nil.
       def said: (DebtFile debt, DebtEntry entry, Match? match) -> void
 
-      # `entry`, with each `\` in its artifact read as `/`, and no source
-      # when it had one.
-      def slashed: (DebtEntry entry) -> DebtEntry
-
       # The result for the entries `matching` has, with what was written.
       def state: (StepInput input, Settings settings, Matching matching, Array[String] wrote) -> StepResult
-
-      # The paid-off entry `match` is, in `debt`.
-      def paid_off: (DebtFile debt, Match match) -> PaidOffEntry
-
-      # A notice of `debt` for each match that is coarse.
-      def notices: (DebtFile debt, Array[Match] checked) -> Array[Notice]
 
       # Writes the file `matching`'s debt is read from with the entries
       # that still match, those it rewrites, and one for each new identity,

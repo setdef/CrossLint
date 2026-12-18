@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
+require_relative "../check_result"
 require_relative "../mistake"
+require_relative "../place"
 require_relative "../spelling"
+require_relative "../step"
 
 module CrossLint
   module Core
@@ -19,6 +22,20 @@ module CrossLint
         def rule = "#{plugin}/#{policy}"
 
         def paid_off? = identities.empty?
+
+        def explanation = paid_off? ? "matches no violation, so it is paid off" : "matches #{Spelling.count(identities.size, 'violation')}, accepted as debt"
+
+        def paid_off_entry(file)
+          line = entry.line #: Integer
+          PaidOffEntry.new(plugin:, policy:, artifact: entry.artifact, file:, line:,
+            message: "the debt entry at #{file}:#{line} is paid off, since no violation matches it; crosslint debt update removes it")
+        end
+
+        def notice(file)
+          warning = coarse
+          line = entry.line #: Integer
+          Notice.new(place: Place.new(file:, line:), message: warning) if warning
+        end
 
         def coarse
           artifacts = identities.map { |identity| [identity.artifact, identity.role] }.uniq

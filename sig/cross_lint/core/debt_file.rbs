@@ -45,6 +45,10 @@ module CrossLint
       # The entry as a person reads it: its policy, its artifact, and its
       # detail when it has one.
       def description: () -> String
+
+      # The entry with each `\` in its artifact read as `/`, and no
+      # source when it had one; the entry itself when it has no `\`.
+      def slashed: () -> DebtEntry
     end
 
     # A debt file's entries, in the file's order, and how it begins.

@@ -70,6 +70,17 @@ module CrossLint
         # Whether the entry matches no violation.
         def paid_off?: () -> bool
 
+        # What the entry matched, for the debug output: no violation, so it
+        # is paid off, or how many violations it accepts as debt.
+        def explanation: () -> String
+
+        # The paid-off entry this match is, of the debt file `file`.
+        def paid_off_entry: (String file) -> PaidOffEntry
+
+        # A notice at the entry's line of the debt file `file` when the
+        # match is coarse, or nil.
+        def notice: (String file) -> Notice?
+
         # The warning for an entry that matches the violations of more
         # than one artifact, or more than its detail, or nil.
         def coarse: () -> String?
