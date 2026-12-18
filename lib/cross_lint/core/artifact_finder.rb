@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "artifact"
-require_relative "fault"
 require_relative "regex"
 require_relative "spelling"
 
@@ -28,10 +27,7 @@ module CrossLint
       def artifacts(plugin) = plugin.manifest.artifacts.to_h { |declaration| [declaration.name, said(plugin, declaration, named_once(plugin, declaration))] }
 
       private def said(plugin, declaration, found)
-        say(plugin, declaration) do
-          regex = " with regex #{declaration.regex.source.dump}" if declaration.regex
-          "#{Spelling.count(found.size, 'artifact')}, from primary #{declaration.primary.source.dump}#{regex}"
-        end
+        say(plugin, declaration) { "#{Spelling.count(found.size, 'artifact')}, #{declaration.explanation}" }
         @debug&.write("artifact") { found.map(&:explanation).join("\n") }
         found
       end
@@ -48,7 +44,7 @@ module CrossLint
           next if same.one?
 
           hint = "; a name PATTERN tells them apart" unless declaration.name_pattern
-          raise Stopped, fault(plugin, declaration, "has two artifacts named #{name}, #{same.first.location} and #{same.fetch(1).location}#{hint}")
+          raise Stopped, declaration.fault(plugin.name, "has two artifacts named #{name}, #{same.first.location} and #{same.fetch(1).location}#{hint}")
         end
         found
       end
@@ -57,15 +53,14 @@ module CrossLint
         @files.flat_map do |path|
           match = declaration.primary.match(path)
           next [] unless match
-          if !declaration.dotfiles && match.values.any? { |value| value.split("/").any? { |segment| segment.start_with?(".") } }
+          if declaration.leaves_out?(match)
             say(plugin, declaration) { %(leaves out #{path}, since a placeholder matched a name that starts with "." and the role has dotfiles=#false) }
             next []
           end
 
           primary_matches(plugin, declaration, path, match).map do |values, line|
             pieces = declaration.pieces.map { |piece| piece(plugin, declaration, piece, values) }
-            Artifact.new(plugin: plugin.name, role: declaration.name, path:, match: values, pieces:, key: declaration.key&.expand(values),
-              name: declaration.name_pattern&.expand(values) || path, line:)
+            declaration.artifact(plugin.name, path:, match: values, pieces:, line:)
           end
         end
       end
@@ -85,8 +80,8 @@ module CrossLint
         found.map do |captures, line|
           # An empty value would make a piece's path or regex match what
           # the author never meant, such as `def \b`.
-          empty = declaration.used_captures.find { |name| captures[name].to_s.empty? }
-          raise Stopped, fault(plugin, declaration, "captured nothing for {#{empty}} at #{path}:#{line}") if empty
+          empty = declaration.empty_capture(captures)
+          raise Stopped, declaration.fault(plugin.name, "captured nothing for {#{empty}} at #{path}:#{line}") if empty
 
           [match.merge(captures.compact), line] #: [Hash[String, String], Integer?]
         end
@@ -123,12 +118,10 @@ module CrossLint
       private def search(plugin, declaration, owner, path, regex)
         yield
       rescue Regexp::TimeoutError
-        raise Stopped, fault(plugin, declaration, "ran past the #{regex.time_limit}-second time limit searching #{path} with the regex of #{owner}")
+        raise Stopped, declaration.fault(plugin.name, "ran past the #{regex.time_limit}-second time limit searching #{path} with the regex of #{owner}")
       rescue Regex::NotText
-        raise Stopped, fault(plugin, declaration, "can't search #{path} with the regex of #{owner}, since it isn't UTF-8")
+        raise Stopped, declaration.fault(plugin.name, "can't search #{path} with the regex of #{owner}, since it isn't UTF-8")
       end
-
-      private def fault(plugin, declaration, message) = Fault.new(plugin: plugin.name, role: declaration.name, artifact: nil, trace: [], message:)
     end
   end
 end

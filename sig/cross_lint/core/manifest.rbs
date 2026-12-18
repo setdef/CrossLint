@@ -82,6 +82,10 @@ module CrossLint
       # uses.
       def used_captures: () -> Array[String]
 
+      # Where the role's artifacts come from, for the debug output: "from
+      # primary ..." and its regex, if any.
+      def explanation: () -> String
+
       # Why something of the declaration can't use `placeholder`, as a
       # verb phrase: "uses {x}, which the primary pattern ... doesn't
       # have".
@@ -89,6 +93,25 @@ module CrossLint
 
       # The piece called `name`, or nil.
       def piece: (String name) -> PieceDeclaration?
+
+      # Whether the role leaves out a file whose primary pattern gave
+      # `match`: without dot-named files, when a placeholder matched a
+      # name that starts with ".".
+      def leaves_out?: (Hash[String, String] match) -> bool
+
+      # The first capture that the name, a piece's pattern, or a piece's
+      # regex uses and that `captures` holds nothing for, or nil.
+      def empty_capture: (Hash[String, String?] captures) -> String?
+
+      # The artifact of this role, of the plugin named `plugin`, at `path`,
+      # with the placeholders' and captures' values `match`, its `pieces`,
+      # and the `line` of its primary piece's match: keyed and named by
+      # the declaration's patterns, or named by its path.
+      def artifact: (String plugin, path: String, match: Hash[String, String], pieces: Array[Piece], line: Integer?) -> Artifact
+
+      # The fault of this role, of the plugin named `plugin`, that
+      # `message` describes, found while its artifacts are found.
+      def fault: (String plugin, String message) -> Fault
     end
 
     # The artifact a policy covers: one of its plugin's, by name, or
