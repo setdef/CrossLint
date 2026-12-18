@@ -1,0 +1,14 @@
+# Reek's settings, which Reek reads from this folder when you run it
+# yourself and when RubyCritic runs it (rake rubycritic).
+
+directories:
+  # IrresponsibleModule asks for a comment above each class and module in the
+  # .rb file. CONTRIBUTING.md ("Writing code") puts the doc comment of each
+  # class and module in its declaration under sig/ instead, and its rule
+  # outranks the detector's. Steep fails a class or module in lib/ that has no
+  # declaration, and rake rbs:comments fails a declaration that has no
+  # comment. plugins/ isn't under that rule: no signature covers a plugin's
+  # classes, so the detector still checks them.
+  "lib":
+    IrresponsibleModule:
+      enabled: false
