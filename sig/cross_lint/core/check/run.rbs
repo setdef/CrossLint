@@ -40,10 +40,13 @@ module CrossLint
         # The project's plugins that have stopped at no fault yet.
         def running_plugins: () -> Array[Plugin]
 
-        # Each policy the configuration doesn't disable, with its plugin.
-        # Says under "policy" on the debug output each one it disables, with
-        # the line that does.
-        def enabled_policies: () -> Array[[Plugin, Policy]]
+        # Each plugin, with its policies the configuration doesn't disable,
+        # in the order the configuration lists the plugins.
+        def enabled_policies: () -> Hash[Plugin, Array[Policy]]
+
+        # Whether the configuration disables `plugin`'s `policy`. Says so
+        # under "policy" on the debug output, with the line that does.
+        def off?: (Plugin plugin, Policy policy) -> bool
 
         # The project's files, as the project-files port lists them. Says
         # each, in order, under "file" on the debug output.
@@ -52,16 +55,16 @@ module CrossLint
         # The artifacts of every plugin among `files`, and of the kinds
         # `policies` apply to, the ones a check checks. A plugin that stops
         # while its artifacts are found has none, and its fault is kept.
-        def find: (Array[[Plugin, Policy]] policies, Array[String] files) -> FoundArtifacts
+        def find: (Hash[Plugin, Array[Policy]] policies, Array[String] files) -> FoundArtifacts
 
         # The kinds of artifact one of `policies` applies to, as plugin and
         # artifact names, in the order the plugins declare them.
-        def checked_kinds: (Array[[Plugin, Policy]] policies) -> Array[[String, String]]
+        def checked_kinds: (Hash[Plugin, Array[Policy]] policies) -> Array[[String, String]]
 
-        # The violations of the `policies` of every plugin still running,
+        # The violations of the `policies`, by plugin, of every plugin still running,
         # with Ruby rules calling `helpers` and seeing `files`, frozen, as the
         # project's files. Keeps the fault of each plugin that stops.
-        def run_rules: (Array[[Plugin, Policy]] policies, FoundArtifacts found, _RunningHelpers helpers, Array[String] files) -> Array[Violation]
+        def run_rules: (Hash[Plugin, Array[Policy]] policies, FoundArtifacts found, _RunningHelpers helpers, Array[String] files) -> Array[Violation]
 
         # What each step of each plugin still running does with every
         # violation.

@@ -20,8 +20,8 @@ module CrossLint
         def load(policies)
           loaded = {} #: Hash[[String, String], RubyRule | HelperRule]
           faults = [] #: Array[Fault]
-          policies.group_by(&:first).each do |plugin, owned|
-            loaded.merge!(rules(plugin, owned.map(&:last)))
+          policies.each do |plugin, owned|
+            loaded.merge!(rules(plugin, owned))
           rescue RubyRule::Stopped => error
             faults << error.fault
           end

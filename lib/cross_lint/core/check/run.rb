@@ -32,9 +32,8 @@ module CrossLint
           # Before any rule runs, since a rule that asks a helper to read a
           # language's files can keep a large project silent for a while.
           started&.call(found.counts) if @output.normal?
-          running = policies.select { |plugin, _| running?(plugin) }
           violations = StartedHelpers.around(@helpers, project.root, project.plugins) do |helpers|
-            run_rules(running, found, helpers, files.map(&:-@).freeze)
+            run_rules(policies.select { |plugin, _| running?(plugin) }, found, helpers, files.map(&:-@).freeze)
           end
           Report.new(project:, found:, violations:, faults: @faults, steps: run_steps(violations, command, flags), output: @output, command:).result
         end
@@ -43,17 +42,14 @@ module CrossLint
 
         private def running_plugins = @project.plugins.select { |plugin| running?(plugin) }
 
-        private def enabled_policies
-          project = @project
-          project.plugins.flat_map do |plugin|
-            plugin.manifest.policies.filter_map do |policy|
-              off = project.configuration.policy_setting(plugin.name, policy.name)
-              next [plugin, policy] unless off&.off?
+        private def enabled_policies = @project.plugins.to_h { |plugin| [plugin, plugin.manifest.policies.reject { |policy| off?(plugin, policy) }] }
 
-              @debug&.write("policy") { "#{plugin.name}/#{policy.name} doesn't run, since it is off in #{off.place}" }
-              nil
-            end
-          end
+        private def off?(plugin, policy)
+          setting = @project.configuration.policy_setting(plugin.name, policy.name)
+          return false unless setting&.off?
+
+          @debug&.write("policy") { "#{plugin.name}/#{policy.name} doesn't run, since it is off in #{setting.place}" }
+          true
         end
 
         private def listed_files
@@ -75,13 +71,8 @@ module CrossLint
         end
 
         private def checked_kinds(policies)
-          targets = policies.flat_map { |plugin, policy| plugin.targets(policy) }
-          kinds = @project.plugins.flat_map do |plugin|
-            plugin.manifest.artifacts.map do |declaration|
-              [plugin.name, declaration.name] #: [String, String]
-            end
-          end
-          kinds.select { |kind| targets.include?(kind) }
+          targets = policies.flat_map { |plugin, owned| plugin.targets_of(owned) }
+          @project.plugins.flat_map(&:kinds).select { |kind| targets.include?(kind) }
         end
 
         private def run_rules(policies, found, helpers, files)
@@ -90,8 +81,10 @@ module CrossLint
           rules, faults = RuleLoader.new(crosslint_ruby: @crosslint_ruby, helpers:, files:, read:, debug: @debug).load(policies)
           @faults.concat(faults)
           run = PolicyRun.new(project:, found:, rules:, read:, debug: @debug)
-          running_plugins.flat_map do |plugin|
-            policies.select { |owner, _| owner == plugin }.flat_map { |_, policy| run.call(plugin, policy) }
+          policies.flat_map do |plugin, owned|
+            next [] unless running?(plugin)
+
+            owned.flat_map { |policy| run.call(plugin, policy) }
           rescue RubyRule::Stopped => error
             @faults << error.fault
             []

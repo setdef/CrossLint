@@ -12,6 +12,10 @@ module CrossLint
 
         [applies_to.target(name)]
       end
+
+      def targets_of(policies) = policies.flat_map { |policy| targets(policy) }
+
+      def kinds = manifest.artifacts.map { |declaration| [name, declaration.name] }
     end
 
     class PluginListing < Data.define(:file, :plugins, :unfetched); end

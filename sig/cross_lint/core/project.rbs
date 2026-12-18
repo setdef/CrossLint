@@ -25,6 +25,14 @@ module CrossLint
       # applies-to, each of this plugin's artifacts that has every
       # piece the policy's condition and rules name.
       def targets: (Policy policy) -> Array[[String, String]]
+
+      # The artifacts any of `policies`, this plugin's, applies to, as
+      # #targets gives each policy's.
+      def targets_of: (Array[Policy] policies) -> Array[[String, String]]
+
+      # The kinds of artifact this plugin declares, as plugin and artifact
+      # names, in the order it declares them.
+      def kinds: () -> Array[[String, String]]
     end
 
     # The plugins a configuration lists that are on disk, read and not

@@ -12,10 +12,10 @@ module CrossLint
         def initialize: (crosslint_ruby: _CrossLintRuby, helpers: _RunningHelpers, files: Array[String], read: ^(String path) -> String,
                          ?debug: _DebugOutput?) -> void
 
-        # Each rule the `policies` run that is no built-in rule, loaded, by
+        # Each rule the `policies`, by plugin, run that is no built-in rule, loaded, by
         # its plugin's and its name, and the fault of each plugin that
         # stopped while loading, whose rules are left out.
-        def load: (Array[[Plugin, Policy]] policies) -> [Hash[[String, String], RubyRule | HelperRule], Array[Fault]]
+        def load: (Hash[Plugin, Array[Policy]] policies) -> [Hash[[String, String], RubyRule | HelperRule], Array[Fault]]
 
         private
 
