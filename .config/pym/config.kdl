@@ -14,7 +14,7 @@ minitest {
 }
 
 // The miss rate of a full verification with this scope on Linux, as the
-// Mutation workflow measured it on GitHub's runner, 4.87%, rounded up to the
-// next hundredth: pym pulls the andon cord when the miss rate is over it, so
-// the rate only goes down.
-andon 4.87
+// Mutation workflow measured it on GitHub's runner, 529 of 11022 red rabbits,
+// rounded up to the next hundredth of a percent: pym pulls the andon cord
+// when the miss rate is over it, so the rate only goes down.
+andon 4.80
