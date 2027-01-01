@@ -126,6 +126,9 @@ module CrossLint
         "a{" => "has a { that isn't a quantifier such as {2} or {2,3}; write a { that stands for itself as \\{",
         "(?i)a" => "has a group that starts with (?i, which CrossLint doesn't translate",
         "(?>a)" => "has a group that starts with (?>, which CrossLint doesn't translate",
+        "(?>?<n>a)" => "has a group that starts with (?>, which CrossLint doesn't translate",
+        "a{b{2}" => "has a { that isn't a quantifier such as {2} or {2,3}; write a { that stands for itself as \\{",
+        "[z-a]" => "has a range in a class that ends before it starts, z-a",
         "(?" => "has a group that starts with (?, which CrossLint doesn't translate",
         "(?<n$>a)" => %(has a group name, "n$", that isn't letters, digits, and _ from a letter or _),
         "(?<n" => "has a group that starts with (?<, which CrossLint doesn't translate",
@@ -180,6 +183,7 @@ module CrossLint
   '(?<n>a)\k<n' => 'has \k that isn\'t followed by <name>',
   '(?<n>a)\k' => 'has \k that isn\'t followed by <name>',
   '(?<n>a)\kn>' => 'has \k that isn\'t followed by <name>',
+  '(?<n>a)\kx<n>' => 'has \k that isn\'t followed by <name>',
   }.each do |source, message|
         error = assert_raises(Expression::Unsupported, source) { Expression.translate(source) }
 
@@ -218,7 +222,11 @@ module CrossLint
         '[\w\d]' => [%w[a Z 5 _], ["-", "é"]],
         '[\s\n]' => [[" ", "\n", "\t", "　"], %w[a 5]],
         '[\d0-9]' => [%w[0 9], %w[a]],
-        '[\t\x09\u0009]' => [["\t"], ["\n", " "]],
+        '[\t\x09\u0009]' => [["\t"], ["\n", " ", "t", "u", "\0"]],
+        "[a-cb-z]" => [%w[a c z], %w[A]],
+        "[ba-z]" => [%w[a b z], %w[A]],
+        "[a-a]" => [%w[a], %w[- b]],
+        "[a-]" => [%w[a -], %w[b]],
         '[\S\S]' => [["a", *astral], [" "]],
         '[\s\S]' => [[" ", "a", "\n", *astral], []],
         '[^\S\d]' => [[" ", "\t", " "], %w[a 5 -]],
@@ -258,6 +266,7 @@ module CrossLint
       assert_empty Expression.complement([span.call(0, 0xd7ff), span.call(0xe000, 0x10ffff)])
       assert_equal [span.call(5, 0xd7ff), span.call(0xe000, 0x10ffff)], Expression.complement([span.call(0, 4)])
       assert_equal [span.call(0, 0xd7ff)], Expression.complement([span.call(0xe000, 0x10ffff)])
+      assert_equal [span.call(0x10ffff, 0x10ffff)], Expression.complement([span.call(0, 0x10fffe)])
       assert_equal [span.call(0, 0xd7ff)], Expression.complement([span.call(0xdc00, 0x10ffff)])
     end
 

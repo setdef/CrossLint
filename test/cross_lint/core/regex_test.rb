@@ -34,6 +34,12 @@ module CrossLint
       assert_equal [[1], []], [regex.match_lines("  def show.all\n", { "action" => "show.all" }), regex.match_lines("  def showXall\n", { "action" => "show.all" })]
       assert_equal [1], Regex.new(source: "^x{2}$").match_lines("xx", {})
       assert_equal ["action"], regex.placeholders
+      assert_equal ["a"], Regex.new(source: "{a} {a}").placeholders
+    end
+
+    def test_counts_the_lines_before_a_match_from_the_first_byte_to_where_the_match_starts
+      assert_equal [2], Regex.new(source: "b").match_lines("\nb", {})
+      assert_equal [1], Regex.new(source: "a\n(?<x>b)").match_lines("a\nb", {})
     end
 
     def test_names_the_captures_of_a_source_whatever_its_placeholders_hold
@@ -61,7 +67,10 @@ module CrossLint
         ["(?m:.)", []] => 'regex "(?m:.)" has (?m, which Ruby reads as letting . match a newline and PCRE and JavaScript as letting ^ and $ match at each line',
         ["(?im)", []] => 'regex "(?im)" has (?im, which Ruby reads',
         ['\h', []] => 'regex "\\\\h" has \\h, which Ruby reads as a hex digit and PCRE as a space or a tab; write [0-9a-fA-F] or [ \\t]',
-        ['[\H]', []] => 'regex "[\\\\H]" has \\H, which Ruby reads as',
+        ['[\H]', []] => 'regex "[\\\\H]" has \\H, which Ruby reads as anything but a hex digit and PCRE as anything but a space or a tab; write [^0-9a-fA-F] or [^ \\t]',
+        ["x{,33}", []] => 'regex "x{,33}" has {,33}, which Ruby reads as {0,33}',
+        ["(?m-i:a)", []] => 'regex "(?m-i:a)" has (?m-i, which Ruby reads',
+        ["(?m-ix)", []] => 'regex "(?m-ix)" has (?m-ix, which Ruby reads',
         ['\v', []] => 'regex "\\\\v" has \\v, which Ruby reads as a vertical tab and PCRE as any vertical space; write \\x0B or [\\n\\f]',
         ['\Qa\E', []] => 'regex "\\\\Qa\\\\E" has \\Q, which Ruby reads as the letter Q alone and PCRE as an escape or an error; write Q',
         ['\pL', []] => 'regex "\\\\pL" has \\p with no braces, which Ruby reads as the letter p alone and PCRE as a Unicode property; write \\p{L}',
@@ -76,7 +85,7 @@ module CrossLint
     end
 
     def test_takes_what_ruby_and_pcre_read_alike
-      sources = ['(?i)(?<a>a)\b\d\w\s\A\z\Z\G\K\R\X\e\n\t\x41A\p{L}\P{L}\k<a>', '(?<a>x)(?-m)(?:y)\(?mode\)', "[(?m]", "a{2,3}", 'def {action}\b']
+      sources = ['(?i)(?<a>a)\b\d\w\s\A\z\Z\G\K\R\X\e\n\t\x41A\p{L}\P{L}\k<a>', '(?<a>x)(?-m)(?:y)\(?mode\)', "[(?m]", "a{2,3}", 'def {action}\b', '\p{Alpha}', "{action}+"]
 
       assert_equal [nil] * sources.size, sources.map { |source| Regex.problem(source, ["action"]) }
       assert_raises(Regex::Invalid) { Regex.new(source: "(") }
