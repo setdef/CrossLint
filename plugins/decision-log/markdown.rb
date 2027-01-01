@@ -29,7 +29,7 @@ module DecisionLogMarkdown
   def self.prose(text)
     text = text.scrub.delete_prefix("\uFEFF").gsub("\r\n", "\n")
     text = mask(mask(text, /\A---\n.*?^(?:---|\.\.\.)$/m), /<!--.*?-->/m)
-    text = unfenced(text.split("\n", -1)).join("\n")
+    text = unfenced(text.split("\n")).join("\n")
     mask(text.gsub(/\\([!-\/:-@\[-`{-~])/) { (ESCAPED + Regexp.last_match(1).ord).chr(Encoding::UTF_8) }, CODE)
   end
 
@@ -37,21 +37,24 @@ module DecisionLogMarkdown
   # links and images, reference definitions, and href and src in HTML.
   def self.links(text)
     text = prose(text)
-    found = text.to_enum(:scan, DEFINITION).map { [Regexp.last_match(2), line(text, Regexp.last_match.begin(0))] }
+    found = text.to_enum(:scan, DEFINITION).map { [Regexp.last_match(2), line(Regexp.last_match.pre_match)] }
     text.to_enum(:scan, TAG).each do
-      start = Regexp.last_match.begin(0)
-      Regexp.last_match(0).scan(/\s(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/) { found << [$1 || $2, line(text, start)] }
+      at = line(Regexp.last_match.pre_match)
+      Regexp.last_match(0).scan(/\s(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/) { found << [$1 || $2, at] }
     end
     while (match = INLINE.match(text))
-      found << [match[1], line(text, match.begin(0))]
-      text = text[0...(match.begin(0))] + mask(match[0], /[^\n]+/) + text[(match.end(0))..]
+      found << [match[1], line(match.pre_match)]
+      text = match.pre_match + fill(match[0]) + match.post_match
     end
     found.map { |written, at| [restore(written.delete_prefix("<").delete_suffix(">")), at] }.reject { |written, _| written.empty? }
   end
 
-  def self.line(text, offset) = text[0...offset].count("\n") + 1
+  # The number of the line that `before`, the text ahead of a match, leads to.
+  def self.line(before) = before.count("\n") + 1
 
-  def self.mask(text, pattern) = text.gsub(pattern) { it.gsub(/[^\n]/, FILL) }
+  def self.mask(text, pattern) = text.gsub(pattern) { fill(it) }
+
+  def self.fill(text) = text.gsub(/[^\n]/, FILL)
 
   def self.restore(text) = text.gsub(/[\u{F0021}-\u{F007E}]/) { (it.ord - ESCAPED).chr }
 
@@ -61,7 +64,7 @@ module DecisionLogMarkdown
     fence = nil
     lines.map do |line|
       if fence
-        fence = nil if line.match?(/\A {0,3}#{Regexp.escape(fence[0])}{#{fence.size},}[ \t]*\z/)
+        fence = nil if line.match?(/\A {0,3}#{fence}+[ \t]*\z/)
         next ""
       end
       fence = line[FENCE, 1]

@@ -14,7 +14,7 @@ class IndexListsRecords < CrossLint::Rule
       path = DecisionLogRecords.resolve(artifact.path, written)
       [path, line] if path && File.dirname(path) == folder && DecisionLogRecords.record?(path)
     end
-    unlisted = (records.keys - linked.map(&:first)).sort.map do |record|
+    unlisted = (records.keys - linked.map(&:first)).map do |record|
       name = File.basename(record)
       violation(artifact, "#{name} is a record in #{folder}, and the index has no link to it", detail: name)
     end

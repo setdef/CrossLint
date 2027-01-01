@@ -7,7 +7,7 @@
 module DecisionLogRecords
   # A record is a Markdown file whose name starts with its number, as in
   # 0001-use-postgres.md or 20240131-use-postgres.md.
-  RECORD = %r{\A(\d+)[^/]*\.md\z}
+  RECORD = %r{\A\d[^/]*\.md\z}
 
   # A link with a scheme, such as https:, or one that starts with //,
   # leaves the repository.
@@ -17,7 +17,7 @@ module DecisionLogRecords
 
   # Each record directly in `folder`, by its path, with its number.
   def self.in(files, folder)
-    files.select { File.dirname(it) == folder && record?(it) }.to_h { [it, File.basename(it)[RECORD, 1].to_i] }
+    files.select { File.dirname(it) == folder && record?(it) }.to_h { [it, File.basename(it).to_i] }
   end
 
   # The path from the project's root that the link `written` in the file

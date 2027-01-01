@@ -24,8 +24,8 @@ class Artifacts < CrossLint::Artifacts
   private def path(setting, default)
     return default unless setting
 
-    given = setting.arguments.first
-    unless setting.arguments.size == 1 && given.is_a?(String) && setting.properties.empty? && setting.children.empty?
+    given, *others = setting.arguments
+    unless others.empty? && given.is_a?(String) && setting.properties.empty? && setting.children.empty?
       raise mistake("#{setting.name} takes one path and nothing else, as in #{setting.name} #{default.dump}", setting)
     end
 

@@ -7,7 +7,7 @@ require_relative "../records"
 class NumbersUnique < CrossLint::Rule
   def check(artifact)
     folder = artifact.piece("folder").path
-    DecisionLogRecords.in(project_files, folder).group_by(&:last).sort.filter_map do |number, records|
+    DecisionLogRecords.in(project_files, folder).group_by(&:last).filter_map do |number, records|
       next if records.size == 1
 
       names = records.map { File.basename(it.first) }.sort

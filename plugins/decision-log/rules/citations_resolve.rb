@@ -16,7 +16,7 @@ class CitationsResolve < CrossLint::Rule
     text = DecisionLogMarkdown.prose(artifact.read)
     cited = text.to_enum(:scan, CITATION).filter_map do
       match = Regexp.last_match
-      [match[0], match[2].to_i, DecisionLogMarkdown.line(text, match.begin(0))] unless match[1]
+      [match[0], match[2].to_i, DecisionLogMarkdown.line(match.pre_match)] unless match[1]
     end
     cited.reject { numbers.include?(it[1]) }.group_by(&:first).map do |written, found|
       lines = found.map(&:last).uniq
