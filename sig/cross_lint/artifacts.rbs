@@ -37,9 +37,10 @@ module CrossLint
     # that matches no file is reported only when no artifact of the plugin
     # matches one. With `dotfiles: false`, a primary piece whose match of
     # a placeholder has a file or a folder named with a leading `.` is no
-    # artifact. Raises an error, which stops CrossLint, when a name isn't a
-    # string, `pieces` isn't a hash, a pattern isn't one, or `optional` or
-    # `dotfiles` isn't true or false.
+    # artifact. Raises a StandardError whose message says what was wrong
+    # when a name isn't a string, `pieces` isn't a hash, a pattern isn't
+    # one, or `optional` or `dotfiles` isn't true or false. It stops
+    # CrossLint unless `declare` rescues it.
     def artifact: (untyped name, primary: untyped, ?pieces: untyped, ?key: untyped, ?optional: untyped, ?dotfiles: untyped) -> ArtifactDeclaration
 
     # The mistake to raise for `setting`, one of those `declare` is given,

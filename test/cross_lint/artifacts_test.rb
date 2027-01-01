@@ -56,6 +56,18 @@ module CrossLint
       end
     end
 
+    # A helper has the plugin reference's word for a StandardError with a message,
+    # and a bare rescue catches nothing else.
+    def test_refuses_an_artifact_with_an_error_a_helper_can_rescue_that_says_what_was_wrong
+      message = begin
+        @declarer.artifact("doc", primary: "{pth}.md")
+      rescue => error
+        error.message
+      end
+
+      assert_equal %(declared artifact "doc" with a path pattern "{pth}.md" has unknown placeholder "{pth}", did you mean "{path}"?), message
+    end
+
     def test_makes_a_mistake_naming_the_configurations_node_for_the_plugin
       mistake = @declarer.mistake("src-dir takes a folder", Setting.new(name: "src-dir", arguments: [], properties: {}, children: [], place: Place.new(file: ".config/crosslint/config.kdl", nodes: [%(plugin "x"), "src-dir"])))
 

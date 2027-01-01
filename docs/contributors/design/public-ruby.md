@@ -10,6 +10,8 @@ A helper can use what [the plugin reference](../../reference/plugin.md#rules-in-
 - `CrossLint::Rule::Artifact`, `CrossLint::Rule::Piece`, and `CrossLint::Setting`, which a helper reads.
 - `CrossLint::Rule::Violation`, `CrossLint::ArtifactDeclaration`, and `CrossLint::Mistake`, which a helper makes with a method it inherits, and gives back to CrossLint.
 
+The error that `artifact` or a helper's `call` raises is the exception: its class stays private, and the reference gives a helper only that it is a `StandardError` whose message says what was wrong.
+
 From 1.0.0 on, [CrossLint keeps what it documents working](../../../README.md#versions), so each public method is one that every later 1.x release has to have. Every other class is private: a helper that names one gets a `NameError`, and the code can change without a changelog entry.
 
 Some methods of a public class serve CrossLint alone, such as `Setting#place`. Ruby lets a helper call them, but the documentation site doesn't show them, and no release has to keep them.
@@ -18,7 +20,7 @@ Some methods of a public class serve CrossLint alone, such as `Setting#place`. R
 
 1. Give the class or the method to plugin authors in the plugin reference. That is a change to the product, so [the maintainer decides it](../../../CONTRIBUTING.md#what-the-maintainer-decides).
 2. Put the class directly in `CrossLint` or inside a public class, never in `Core`, and add its name to the list in `lib/cross_lint/namespace.rb` when it is directly in `CrossLint`.
-3. Declare it in `sig/cross_lint/`, at the path its file has in `lib/`, with only the methods a helper calls. Write their doc comments for a plugin's author, and name no private class there.
+3. Declare it in `sig/cross_lint/`, at the path its file has in `lib/`, with only the methods a helper calls. Write their doc comments for a plugin's author, and name no private class there. Declare a class that is inside a public class in the public class's signature file, such as `sig/cross_lint/rule.rbs` for one inside `Rule`, since the site's settings leave out the folders under `sig/cross_lint/`.
 4. Declare the rest of the class at the same path in `sig/_internal/`, where RBS adds the two declarations together.
 
 To make one more method of a public class public, move its declaration from `sig/_internal/` to `sig/`.

@@ -154,6 +154,24 @@ module CrossLint
       assert_equal inside, asked
     end
 
+    # A rule has the plugin reference's word for a StandardError with a
+    # message from call, and a bare rescue catches nothing else.
+    def test_a_rule_can_rescue_a_helpers_call_that_fails_and_read_what_was_wrong
+      rescuing = <<~RUBY
+        class NamesClass < CrossLint::Rule
+          def check(artifact)
+            helper("reader").call({})
+          rescue => error
+            [violation(artifact, error.message)]
+          end
+        end
+      RUBY
+
+      result = check(code: { "names_class.rb" => rescuing }, files: { "lib/a.rb" => "" })
+
+      assert_equal [['called helper "reader", which plugin tests doesn\'t declare'], []], [result.findings.map(&:message), result.faults]
+    end
+
     def test_makes_one_instance_of_a_rule_for_the_whole_check
       counting = <<~RUBY
         class NamesClass < CrossLint::Rule

@@ -556,7 +556,7 @@ CrossLint makes one instance of the class per check, with no arguments, and call
 
 The rule's file runs on the Ruby that CrossLint carries, so a project needs no Ruby installed. A `(crosslint)"ruby"` helper runs on the Ruby of the archive it runs from, and [Versions](../../README.md#versions) says which Ruby each platform's archive carries. The file can use Ruby's standard library and other files in the plugin's folder. Requiring a gem CrossLint wasn't built with, or `bundler/inline`, stops the plugin with a message naming it. The file can use the classes and methods of CrossLint's that this page gives, and no others: every other class is private, so a file that names one, such as `CrossLint::Core`, raises `NameError`. Anything the file or `check` raises is a fault: the plugin reports nothing else, the other plugins still run, and `crosslint check` exits with 2. `--debug` shows where it was raised. A `check` that runs for 60 seconds on one artifact, or recurses until Ruby raises `SystemStackError`, is a fault too.
 
-A rule in CrossLint's Ruby can call a helper that a program runs, with `helper("NAME").call(input)`, which sends `input` as JSON on the helper's standard input and returns the JSON it writes to standard output.
+A rule in CrossLint's Ruby can call a helper that a program runs, with `helper("NAME").call(input)`, which sends `input` as JSON on the helper's standard input and returns the JSON it writes to standard output. `call` raises an error when `NAME` isn't a helper the plugin declares, when `input` or the answer can't be written or read as JSON, and when the program fails, such as by exiting or by not answering within 60 seconds. The error is a `StandardError` whose message says what was wrong. Rescue it as a `StandardError`, since its class is private, and any release can change it. An error the rule doesn't rescue is a fault, as anything `check` raises is.
 
 ## Steps, settings, and commands
 
@@ -691,7 +691,7 @@ end
 | Method | Meaning |
 | --- | --- |
 | `declare(settings)` | Called once per check, before any rule runs. Each setting has `name`, `arguments`, `properties`, and `children`, as the configuration gives them. |
-| `artifact(ROLE, primary:, pieces: {}, key: nil, optional: false, dotfiles: true)` | Declares a role, with the fields in [Artifacts a helper declares](#artifacts-a-helper-declares): the role first, and the rest as keyword arguments, with `primary`, each piece's path, and `key` as path patterns. |
+| `artifact(ROLE, primary:, pieces: {}, key: nil, optional: false, dotfiles: true)` | Declares a role, with the fields in [Artifacts a helper declares](#artifacts-a-helper-declares): the role first, and the rest as keyword arguments, with `primary`, each piece's path, and `key` as path patterns. It raises an error when it can't use an argument, such as a path pattern with an unknown placeholder: a `StandardError` whose message says what was wrong. Rescue it as that, since its class is private, and any release can change it. |
 | `mistake(MESSAGE, SETTING)` | A mistake in that setting, for `declare` to raise. It stops CrossLint with exit status 2, as any mistake does, and names the configuration's `plugin` node, so say in `MESSAGE` which setting it is about. |
 
 Anything else `declare` raises stops CrossLint with exit status 2, naming the plugin, since no check can run without its artifacts.
