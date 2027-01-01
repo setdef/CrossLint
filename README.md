@@ -307,7 +307,7 @@ ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x64-mingw-ucrt]
 
 The first line is the version, with the commit the archive was built from after the `+`. The second is the platform the archive was built for, and the third is the Ruby it carries, as `ruby --version` prints it.
 
-With [mise](https://mise.jdx.dev/), `mise use 'github:setdef/CrossLint[bin_path=.]'` installs the latest release and puts that folder on the `PATH`.
+With [mise](https://mise.jdx.dev/), `mise use 'github:setdef/CrossLint[bin_path=.,strip_components=1]'` installs the latest release that is at least a day old and puts the release's folder on the `PATH`. By default, mise [holds a newer release back](https://mise.jdx.dev/security/release-age.html), and installs one when you name its version at the end, as in `mise use 'github:setdef/CrossLint[bin_path=.,strip_components=1]@VERSION'`.
 
 To check that this repository's CI workflow built a file, run `gh attestation verify` from the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) on the archive or on `SHA256SUMS`. It looks up the file's build provenance attestation and fails when none is signed by a workflow of `setdef/CrossLint`:
 
