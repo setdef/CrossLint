@@ -9,7 +9,7 @@ module CrossLint
   module Core
     class Check
       class RuleLoader
-        def initialize(crosslint_ruby:, helpers:, files:, read:, debug: nil)
+        def initialize(crosslint_ruby:, helpers:, files:, read:, debug:)
           @crosslint_ruby = crosslint_ruby
           @helpers = helpers
           @files = files

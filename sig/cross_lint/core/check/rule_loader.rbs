@@ -10,7 +10,7 @@ module CrossLint
         # and read them with `read`. With `debug`, says under "helper" what
         # each helper a rule calls gets and answers.
         def initialize: (crosslint_ruby: _CrossLintRuby, helpers: _RunningHelpers, files: Array[String], read: ^(String path) -> String,
-                         ?debug: _DebugOutput?) -> void
+                         debug: _DebugOutput?) -> void
 
         # Each rule the `policies`, by plugin, run that is no built-in rule, loaded, by
         # its plugin's and its name, and the fault of each plugin that

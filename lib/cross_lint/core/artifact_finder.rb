@@ -16,7 +16,7 @@ module CrossLint
         end
       end
 
-      def initialize(project_files:, root:, files:, debug: nil)
+      def initialize(project_files:, root:, files:, debug:)
         @project_files = project_files
         @root = root
         @files = files

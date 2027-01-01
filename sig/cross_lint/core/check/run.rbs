@@ -10,7 +10,7 @@ module CrossLint
         # A check of `project`, shown as `output` shows it, through the
         # ports Check was given.
         def initialize: (project: Project, output: Output, project_files: _ProjectFiles, crosslint_ruby: _CrossLintRuby, helpers: _Helpers,
-                         steps: Hash[String, _Step], ?debug: _DebugOutput?) -> void
+                         steps: Hash[String, _Step], debug: _DebugOutput?) -> void
 
         # The check's result, as Check#call gives it for `command`, `flags`,
         # and `started`.

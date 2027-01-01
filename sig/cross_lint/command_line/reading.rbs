@@ -5,7 +5,7 @@ module CrossLint
     class Reading
       # A reading of `argv` by `spec`, or by the spec `joining` answers
       # for what a Probe of `argv` found.
-      def initialize: (UsageSpec::_Spec spec, Array[String] argv, ?joining: _Joining?) -> void
+      def initialize: (UsageSpec::_Spec spec, Array[String] argv, joining: _Joining?) -> void
 
       # The command line `argv` is. Raises Error with usage-lib's message
       # at a mistake.

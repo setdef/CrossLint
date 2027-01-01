@@ -17,7 +17,7 @@ module CrossLint
       # A finder among `files`, the project's files relative to `root`,
       # which asks `project_files` whether each piece exists, and says
       # what it finds on `debug`, when it is given.
-      def initialize: (project_files: _ProjectFiles, root: String, files: Array[String], ?debug: _DebugOutput?) -> void
+      def initialize: (project_files: _ProjectFiles, root: String, files: Array[String], debug: _DebugOutput?) -> void
 
       # The artifacts of each of `plugin`'s declarations, by the
       # declaration's name, in the order of the files and then of the

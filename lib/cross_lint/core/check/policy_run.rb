@@ -7,7 +7,7 @@ module CrossLint
   module Core
     class Check
       class PolicyRun
-        def initialize(project:, found:, rules:, read:, debug: nil)
+        def initialize(project:, found:, rules:, read:, debug:)
           @project = project
           @found = found
           @rules = rules

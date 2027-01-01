@@ -10,7 +10,7 @@ module CrossLint
         # applies to, whether it runs on each artifact, and what each rule
         # found on each.
         def initialize: (project: Project, found: FoundArtifacts, rules: Hash[[String, String], RubyRule | HelperRule],
-                         read: ^(String path) -> String, ?debug: _DebugOutput?) -> void
+                         read: ^(String path) -> String, debug: _DebugOutput?) -> void
 
         # The violations `plugin`'s `policy` reports, each with the
         # severity the configuration sets for the policy, or else the

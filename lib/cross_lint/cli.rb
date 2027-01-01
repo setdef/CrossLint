@@ -113,7 +113,7 @@ module CrossLint
 
     private def say(message)
       # Each line CrossLint prints about itself begins with its prefix.
-      message.each_line(chomp: true) { |line| @console.say(line) }
+      message.each_line { |line| @console.say(line) }
       2
     end
 

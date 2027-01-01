@@ -13,7 +13,7 @@ module CrossLint
   module Core
     class Check
       class Run
-        def initialize(project:, output:, project_files:, crosslint_ruby:, helpers:, steps:, debug: nil)
+        def initialize(project:, output:, project_files:, crosslint_ruby:, helpers:, steps:, debug:)
           @project = project
           @output = output
           @project_files = project_files

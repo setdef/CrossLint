@@ -3,7 +3,7 @@
 module CrossLint
   class CommandLine
     class Reading
-      def initialize(spec, argv, joining: nil)
+      def initialize(spec, argv, joining:)
         @spec = spec
         @argv = argv
         @joining = joining
