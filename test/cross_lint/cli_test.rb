@@ -1260,8 +1260,8 @@ File.join(CrossLint::App::PLUGINS, "angular") => core::Manifest.new(file: "angul
     repositories = {}
     manifests = { "#{WORK}/app/.config/tests" => manifest }.merge(built_in_manifests(debt_flags, before: debt_later ? ["prune"] : []))
     if shared_commands
-      repositories[SHARED] = CrossLint::Adapters::MemorySharedPlugins::Repository.new(tags: { "v1.0.0" => "/cache/signatures" }, branches: [], commits: {})
-      manifests["/cache/signatures"] = core::Manifest.new(file: "signatures/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [], commands: shared_commands.map { |name| command(name) },
+      repositories[SHARED] = CrossLint::Adapters::MemorySharedPlugins::Repository.new(tags: { "v1.0.0" => "#{TOP}cache/signatures" }, branches: [], commits: {})
+      manifests["#{TOP}cache/signatures"] = core::Manifest.new(file: "signatures/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [], commands: shared_commands.map { |name| command(name) },
         step_policies: [core::StepPolicy.new(name: "has-debt", place: core::Place.new(file: "signatures/plugin.kdl", line: 2))],
         steps: [core::StepDeclaration.new(name: "track-debt", place: core::Place.new(file: "signatures/plugin.kdl", line: 1))])
     end
