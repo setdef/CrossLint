@@ -77,10 +77,21 @@ class AngularFixtureTest < Minitest::Test
 
   @checking = Mutex.new
 
-  # The fixture's check, run once for the tests that read its result: a
-  # check writes nothing, and its result is a value no test changes.
+  # The fixture's check, run once for the tests that read its result, which
+  # is a value no test changes.
   def self.checked(app)
-    @checking.synchronize { @checked ||= app.check(FIXTURE) }
+    @checking.synchronize { @checked ||= on_a_copy { |root| app.check(root) } }
+  end
+
+  # Runs the block on a copy of the fixture, in a repository of its own. A
+  # test checks a copy because Poka-Yoke Mutation runs it with a defect in
+  # the code, which can make a check write the debt file.
+  def self.on_a_copy
+    Dir.mktmpdir("crosslint") do |root|
+      FileUtils.cp_r(File.join(FIXTURE, "."), root)
+      Open3.capture3("git", "init", "-q", chdir: root)
+      yield root
+    end
   end
 
   def test_reports_what_ng_nudge_reports_and_what_its_defects_hid
@@ -125,7 +136,9 @@ class AngularFixtureTest < Minitest::Test
     packages_installed
     without_node = app(helpers: CrossLint::Adapters::ProcessHelpers.new(env: { "PATH" => "" }))
     err = StringIO.new
-    status = CrossLint::CLI.new(["check", "-C", FIXTURE], out: StringIO.new, err:, env: {}, app: without_node).run
+    status = self.class.on_a_copy do |root|
+      CrossLint::CLI.new(["check", "-C", root], out: StringIO.new, err:, env: {}, app: without_node).run
+    end
 
     assert_equal 2, status
     assert_match %(plugin angular needs node on the PATH for its helper "angular", and there is none), err.string

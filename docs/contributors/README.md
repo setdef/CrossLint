@@ -136,12 +136,6 @@ $ mise exec -- pym verify -s lib/cross_lint/core/version_tag.rb
 
 `pym` writes its log to the terminal and to `reports/mutation/mutation.html`, which Git ignores, and doesn't edit the files it verifies. The log lists each miss, a defect that no test rejected, with its file and line, and the tests that ran that code. Strengthen one of those tests, write the missing test, or delete the code that nothing needs. [How to choose a countermeasure for a miss](https://github.com/setdef/PokaYokeMutation/blob/v0.4.1/docs/how-to/answer-a-miss.md) shows each.
 
-The tests run with a defect in the code, so a test can write where it otherwise wouldn't. A full verification rewrites `plugins/angular/test/fixture/.config/crosslint/debt.tsv`, and the Angular plugin's tests fail on the rewritten file. Restore it before you run them again:
-
-```console
-$ git restore plugins/angular/test/fixture/.config/crosslint/debt.tsv
-```
-
 Without `-s`, `pym` makes red rabbits from every file in scope: more than ten thousand, which each run through the tests that run their code. Give `-s` the files you changed.
 
 `pym` pulls the andon cord, and exits with status 1, when the miss rate is over `andon` in `.config/pym/config.kdl`. That is the miss rate of a full verification on Linux, so the rate of a few files can be over it. `pym` counts only the code that runs on the system it runs on: `lib/cross_lint/adapters/job_object.rb`, which runs only on Windows, has no controls on Linux. Lower `andon` when a verification of the whole scope on Linux ends with a lower miss rate, and never raise it.
