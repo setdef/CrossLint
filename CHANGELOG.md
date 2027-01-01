@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
 ### Changed
 
 - **Breaking:** usage-lib reads the command line and writes the help, so CrossLint takes what usage-lib takes and says what it says. `--help` prints usage-lib's long page and `-h` its short one, and `crosslint` alone prints the short page. `crosslint --help` lists a plugin's name among CrossLint's commands, as "The commands of the debt plugin", in place of a "Plugin commands" section, and a shared plugin not fetched yet is listed with a line saying `crosslint check` fetches it. A mistake in the command line stops CrossLint with usage-lib's message, such as ``crosslint: Invalid flag `--quite`: no such flag`` and `crosslint: unexpected word: extra`, in place of one that named the nearest spelling. A flag that doesn't take a value accepts `=` and any value after it, as `--json=1`, which CrossLint refused. CrossLint refuses `-Cdir`, `-C=dir`, `-qC dir`, a word after `--`, and a flag it doesn't know before `--help`, all of which it took. `--help` after `--` prints help.
@@ -159,7 +161,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/setdef/CrossLint/releases/tag/v0.6.0
 [0.5.0]: https://github.com/setdef/CrossLint/releases/tag/v0.5.0
 [0.4.5]: https://github.com/setdef/CrossLint/releases/tag/v0.4.5
 [0.4.4]: https://github.com/setdef/CrossLint/releases/tag/v0.4.4
