@@ -1,5 +1,5 @@
 # The documentation site, built by the RDoculous release this workflow pins,
-# which is the setdef/RDoculous commit that tag v0.8.2 points to: RDoculous's
+# which is the setdef/RDoculous commit that tag v1.0.0 points to: RDoculous's
 # workflow finds its release by the commit it was called at. It builds the
 # site from trunk's tip and every release tag, and deploys it to GitHub
 # Pages. .config/rdoculous/config.kdl holds the site's settings.
@@ -23,7 +23,7 @@ permissions: {}
 jobs:
   docs:
     name: Docs site
-    uses: setdef/RDoculous/.github/workflows/github-pages.yml@8630f03e5fdf44c159633a99adea13d02e3764fb # v0.8.2
+    uses: setdef/RDoculous/.github/workflows/github-pages.yml@eb086948205a2fa7b29dafa7a32979a5e20bab39 # v1.0.0
     permissions:
       contents: read
       pages: write

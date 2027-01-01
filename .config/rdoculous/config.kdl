@@ -8,6 +8,15 @@ name "CrossLint"
 // AGENTS.md and CLAUDE.md are instructions for agents.
 exclude "sig/gems" "AGENTS.md" "CLAUDE.md"
 
+// RDoculous also takes every other Ruby and text file for a page. The site
+// holds the Markdown pages and sig/, so leave out the code and the settings
+// of the tools that build CrossLint and its plugins.
+exclude "bin" "build" "tasks" "Gemfile*" "Rakefile" "Steepfile" "mise*.toml" "fledge.kdl"
+exclude "plugins/**/*.{rb,js,mjs,ts,json,kdl,license}"
+
+// Pages link to these files, so they stay on the site, out of the sidebar.
+hide "LICENSE" "LICENSES" "REUSE.toml" "crosslint.usage.kdl" "docs/reference/*.schema.kdl"
+
 // The records of the decision log open with front matter, which the sidebar
 // would show as each record's title. The log's index links each record.
 hide "docs/contributors/decisions/0*"
