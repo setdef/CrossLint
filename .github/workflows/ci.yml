@@ -47,16 +47,15 @@
 # job checks out that commit, so the archives carry its version. Once every
 # job has passed, the Release job tags the commit and publishes the GitHub
 # release with the archives, the gems, a SHA256SUMS file, and the changelog's
-# section as its notes. Then the jobs rubygems, npm, and pypi publish the
-# packages, each on its own. When a job before the release fails, nothing is
-# released, and the build cop
-# takes Cutter's commit back. A push to a release/ branch is released the
-# same way. In a pull request's run, a run on a bisect/ branch, which the
-# build cop starts to try one commit, and a run started by hand on any other
-# branch, both of Cutter's jobs pass and release nothing. 1.0.0 is the one
-# version that a person releases, by pushing its commit and the tag v1.0.0
-# together; that tag's run publishes it. A run started by hand on a tag
-# fails.
+# section as its notes. Then the jobs rubygems and npm publish the packages,
+# each on its own. When a job before the release fails, nothing is released,
+# and the build cop takes Cutter's commit back. A push to a release/ branch
+# is released the same way. In a pull request's run, a run on a bisect/
+# branch, which the build cop starts to try one commit, and a run started by
+# hand on any other branch, both of Cutter's jobs pass and release nothing.
+# 1.0.0 is the one version that a person releases, by pushing its commit and
+# the tag v1.0.0 together; that tag's run publishes it. A run started by hand
+# on a tag fails.
 #
 # After a release, and in a run that Cutter starts on trunk, the last job
 # starts docs.yml, which publishes the documentation site. GitHub starts it
@@ -423,10 +422,10 @@ jobs:
   # Sorts what the build jobs made, once the archives have passed their
   # smoke tests, into an artifact for each place it goes to: release, with
   # the archives and the gems, which Cutter publishes on GitHub, and takes the
-  # gems from there to RubyGems.org; npm-packages; and wheels. An npm package
-  # in the GitHub release would break `mise use`: mise picks it over the
-  # archive. In a run that is to release a version, the job also signs a build
-  # provenance attestation for each file of the release and for SHA256SUMS,
+  # gems from there to RubyGems.org; and npm-packages. An npm package in the
+  # GitHub release would break `mise use`: mise picks it over the archive. In
+  # a run that is to release a version, the job also signs a build provenance
+  # attestation for each file of the release and for SHA256SUMS,
   # so that `gh attestation verify` can check a download against this
   # repository. The provenance shows the commit that started the run,
   # not the one that Cutter made on top of it. Cutter writes the SHA256SUMS
@@ -464,14 +463,13 @@ jobs:
       - name: Sort the files by where they are published
         run: |
           shopt -s failglob
-          mkdir release npm wheels
+          mkdir release npm
           cp built/archive-*/crosslint-*-{macos-aarch64.tar.gz,linux-x86_64.tar.gz,windows-x86_64.zip} release/
           cp built/packages-*/crosslint-*-{arm64-darwin,x86_64-linux-gnu,x64-mingw-ucrt}.gem release/
           cp built/packages-linux-x86_64/crosslint-[0-9]*[0-9].gem release/
           cp built/packages-*/crosslint-{darwin-arm64,linux-x64,win32-x64}-*.tgz npm/
           cp built/packages-linux-x86_64/crosslint-[0-9]*.tgz npm/
-          cp built/packages-*/crosslint-*-{macosx,manylinux,win}_*.whl wheels/
-          ls -l release npm wheels
+          ls -l release npm
 
       # Before SHA256SUMS is written there: Cutter stops a release whose
       # artifact holds a file of that name, since it writes its own.
@@ -489,14 +487,6 @@ jobs:
         with:
           name: npm-packages
           path: npm/
-          if-no-files-found: error
-          overwrite: true
-          compression-level: 0
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: wheels
-          path: wheels/
           if-no-files-found: error
           overwrite: true
           compression-level: 0
@@ -529,12 +519,12 @@ jobs:
       artifact: release
 
   # Publish the release's packages (setdef/Cutter, docs/reference/rubygems.md,
-  # npm.md, and pypi.md at the tag pinned here). Each registry trusts its job
-  # by the name of this file or of Cutter's and by the environment, so the
+  # and npm.md at the tag pinned here). Each registry trusts its job by the
+  # name of this file or of Cutter's and by the environment, so the
   # repository holds no token: docs/contributors/README.md, "The package
-  # registries", says how each is connected. None of the three is in another
-  # job's needs, and none turns the run red when it can't publish: Cutter
-  # files an issue that says why.
+  # registries", says how each is connected. Neither job is in another job's
+  # needs, and neither turns the run red when it can't publish: Cutter files
+  # an issue that says why.
   rubygems:
     name: RubyGems.org
     needs: release
@@ -562,27 +552,6 @@ jobs:
       releases: ${{ needs.release.outputs.releases }}
       artifact: npm-packages
       environment: npm
-
-  # A job of this file, since PyPI takes an upload only from a workflow of the
-  # project's repository. It has one step: any other could publish, too.
-  pypi:
-    name: PyPI
-    needs: release
-    if: ${{ needs.release.outputs.published == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    continue-on-error: true
-    environment:
-      name: pypi
-      deployment: false
-    permissions:
-      id-token: write
-      issues: write
-    steps:
-      - uses: setdef/Cutter/pypi@af27d72582dca70eefb36c76942c289784d66bdc # v3.2.1
-        with:
-          releases: ${{ needs.release.outputs.releases }}
-          artifact: wheels
 
   # Starts docs.yml, which publishes the documentation site, where GitHub
   # doesn't: it starts no workflow for a tag, a release, or a push that a run

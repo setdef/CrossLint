@@ -166,7 +166,7 @@ A push to `trunk` releases CrossLint when `CHANGELOG.md` lists something under `
 1. Before the tests, Cutter pushes a commit to `trunk`, such as `chore: release v0.6.0`, with the next version in `crosslint.usage.kdl`, `Gemfile.lock`, and `docs/reference/cli.md`, and with a dated heading in the changelog over the entries.
 2. The run's other jobs test that commit and build its archives.
 3. Once every job has passed, Cutter tags the commit, and publishes the GitHub release with the archives, the gems, `SHA256SUMS`, and the changelog's entries.
-4. Cutter publishes the release's packages to [RubyGems.org, npm, and PyPI](#the-package-registries).
+4. Cutter publishes the release's packages to [RubyGems.org and npm](#the-package-registries).
 
 When a job before the release fails twice, the build cop takes Cutter's commit back, and the entries are under `## [Unreleased]` again.
 
@@ -185,7 +185,7 @@ To stop a release that is under way, follow [How to stop a release](https://gith
 
 ## The package registries
 
-Every release goes to RubyGems.org, npm, and PyPI as the package `crosslint`, from the jobs of [`ci.yml`](../../.github/workflows/ci.yml) that start after it. A registry takes nothing from a job until a person connects the two.
+Every release goes to RubyGems.org and npm as the package `crosslint`, from the jobs of [`ci.yml`](../../.github/workflows/ci.yml) that start after it. A registry takes nothing from a job until a person connects the two.
 
 ### Connecting a registry
 
@@ -193,16 +193,15 @@ The repository doesn't store a token for any registry. Each registry trusts a wo
 
 - **RubyGems.org:** `cutter connect rubygems` pushes the gems of the newest release, if RubyGems.org lacks them, and has it trust Cutter's `rubygems.yml`. That release has to have gems.
 - **npm:** `cutter connect npm` publishes the packages that the newest release's run built, and has npm trust `ci.yml` for each of the four. Release again within 2 days, or npm forgets the connection.
-- **PyPI:** `cutter connect pypi crosslint` shows the page on PyPI where you enter the values. The next release creates the project, and until then anyone can take the name.
 
-Run the command for a registry again after you rename `ci.yml`, or for npm after you add a platform. [Publish a gem](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/push-gems.md), [Publish packages to npm](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/publish-to-npm.md), and [Publish wheels to PyPI](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/publish-to-pypi.md) have the details.
+Run the command for a registry again after you rename `ci.yml`, or for npm after you add a platform. [Publish a gem](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/push-gems.md) and [Publish packages to npm](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/publish-to-npm.md) have the details.
 
 ### When a publication fails
 
-The GitHub release and the other registries go on, and the run stays green. Cutter files an issue in this repository, such as "Cutter can't publish `v1.2.3` to npm", that says why.
+The GitHub release and the other registry go on, and the run stays green. Cutter files an issue in this repository, such as "Cutter can't publish `v1.2.3` to npm", that says why.
 
-1. Find the reason in Cutter's table for [RubyGems.org](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/rubygems.md#what-a-run-says), [npm](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/npm.md#what-a-run-says), or [PyPI](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/pypi.md#what-a-run-says), and do what it says.
-2. Run that registry's job of the release's run again, from the run's page. It publishes only what is missing. For PyPI, do so within 14 days of the release, after which PyPI takes no more files for the version.
+1. Find the reason in Cutter's table for [RubyGems.org](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/rubygems.md#what-a-run-says) or [npm](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/npm.md#what-a-run-says), and do what it says.
+2. Run that registry's job of the release's run again, from the run's page. It publishes only what is missing.
 
 When the packages themselves are wrong, put the cause right on `trunk` and release again. No registry takes a second file for a version it has.
 
