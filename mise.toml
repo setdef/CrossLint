@@ -49,6 +49,26 @@ linux-x64 = { asset_pattern = "alibi-x86_64-linux.tar.gz" }
 linux-arm64 = { asset_pattern = "alibi-aarch64-linux.tar.gz" }
 windows-x64 = { asset_pattern = "alibi-x64-mingw-ucrt.zip" }
 
+# On Linux, libffi, the C library that fiddle compiles against, for a
+# computer that lacks its headers. The Ruby above has the headers there,
+# and not the library. This is the source of a libffi release, by the
+# SHA-256 GitHub records for it. mise compiles it once, when it installs
+# it, into built/ in the tool's folder, as a static library, so that fiddle
+# needs no libffi when it runs. Bundler gets the folder from
+# BUNDLE_BUILD__FIDDLE, below. fiddle can compile the source itself
+# (--with-libffi-source-dir), but it does so inside the source's folder,
+# where two setups at once break each other.
+# --disable-multi-os-directory keeps the library in lib/, where fiddle
+# looks, on a Linux whose compiler would put it in lib64/.
+# --without-gcc-arch keeps configure from compiling for the processor it
+# runs on, since CI restores the folder on computers with others.
+[tools."http:libffi"]
+version = "3.8.3"
+os = ["linux"]
+url = "https://github.com/libffi/libffi/releases/download/v{{ version }}/libffi-{{ version }}.tar.gz"
+checksum = "sha256:ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2"
+postinstall = 'cd "$MISE_TOOL_INSTALL_PATH" && ./configure --prefix="$PWD/built" --disable-shared --with-pic --disable-docs --disable-multi-os-directory --without-gcc-arch && make install'
+
 # On Windows, the Ruby that Fledge's x64 Windows runtime carries: the
 # ruby that outfit-rb/builds' v1.5.0 release publishes for it (Fledge 0.37.7
 # pins that release), by the SHA-256 in the release's SHA256SUMS. mise's
@@ -86,3 +106,5 @@ platforms.windows-x64 = { url = "https://github.com/ruby/setup-msys2-gcc/release
 
 [env]
 MSYS2_PATH = { value = '{% if os() == "windows" %}{{ tools["http:msys2"].path }}{% endif %}', tools = true }
+# Empty, which Bundler takes as no option, where http:libffi isn't installed.
+BUNDLE_BUILD__FIDDLE = { value = '{% if "http:libffi" in tools %}--with-libffi-dir={{ tools["http:libffi"].path }}/built{% endif %}', tools = true }
