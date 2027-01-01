@@ -89,7 +89,7 @@ module CrossLint
 
       def call(start, dry_run: false, latest: false)
         root = @configuration.find_root(start) || raise(Mistake.no_configuration(@configuration.file, start))
-        configuration = ReadConfiguration.new(configuration: @configuration, crosslint: @crosslint).call(root)
+        configuration = ReadConfiguration.new(configuration: @configuration, manifests: @manifests, crosslint: @crosslint).call(root)
         result = UpdateResult.new(updates: updates(configuration, latest ? Latest : Compatible), dry_run:, crosslint: @crosslint)
         @configuration.set_refs(root, result.refs) unless dry_run || result.changes.empty?
         @debug&.write("write") { result.written(configuration.file) }

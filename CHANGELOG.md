@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Breaking:** CrossLint refuses a plugin's name with an `@`, a `?`, or a `#` that isn't the path of a local plugin's folder, and doesn't print it. Before, `crosslint check` and `crosslint update` could print a password or token in such a name, as in `https://u:pa/SECRET@example.com/o/r`, in a mistyped URL such as `https:/u:SECRET@example.com/o/r`, and in a URL with a no-break space before it. A shared plugin whose URL has an `@` after the host, such as in a folder's name, ran before and is refused now.
+
 ## [0.8.0] - 2027-01-01
 
 ### Changed

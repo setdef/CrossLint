@@ -37,7 +37,7 @@ module CrossLint
     end
 
     # The tests every adapter of the plugin-manifest port passes: of
-    # read, by what the manifest declares, and of minimum.
+    # read, by what the manifest declares, of minimum, and of exist?.
     module PluginManifestsContract : _PluginManifestsTest, Minitest::Assertions
       include Read
 
@@ -46,6 +46,8 @@ module CrossLint
       include ReadSettingsCommandsAndSteps
 
       include Minimum
+
+      include Exist
     end
   end
 end

@@ -38,25 +38,6 @@ module CrossLint
 
       # Whether `ref` is a full commit SHA.
       def self.sha?: (String ref) -> bool
-
-      # Whether the URL `url` has a user name or password, as in
-      # https://user:token@host/path.
-      def self.credentials?: (String url) -> bool
-
-      # Whether the URL `url` has a query or a fragment, as in
-      # https://host/path?token=X or https://host/path#X.
-      def self.query_or_fragment?: (String url) -> bool
-
-      # Whether `text` is a URL whose user name, password, query, or
-      # fragment may be a secret, so that no message may have it.
-      def self.secret?: (String text) -> bool
-
-      # Raises Mistake.credentials or Mistake.query_or_fragment, for the
-      # first plugin `configuration` lists whose name is a URL with a user
-      # name or password, or with a query or a fragment. Callers run it
-      # before any request is made, so that no secret is sent, or printed
-      # in a later message.
-      def self.refuse_secrets: (Configuration configuration) -> void
     end
   end
 end

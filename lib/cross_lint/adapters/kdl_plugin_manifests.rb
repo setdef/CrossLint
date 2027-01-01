@@ -28,14 +28,16 @@ module CrossLint
 
       def file = FILE
 
+      def exist?(root, folder) = File.file?(File.join(root, folder, FILE))
+
       def minimum(root, folder, repository: nil)
         path = File.join(root, folder, FILE)
-        KDLDocument.load(path, shown(folder), typed: TYPED, repository:).minimum if File.file?(path)
+        KDLDocument.load(path, shown(folder), typed: TYPED, repository:).minimum if exist?(root, folder)
       end
 
       def read(root, folder, repository: nil)
         path = File.join(root, folder, FILE)
-        return unless File.file?(path)
+        return unless exist?(root, folder)
 
         Reader.new(KDLDocument.load(path, shown(folder), typed: TYPED, repository:)).manifest
       end

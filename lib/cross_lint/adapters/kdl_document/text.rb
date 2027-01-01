@@ -29,6 +29,11 @@ module CrossLint
 
         def first_name = @parsed.fetch(0).name.value
 
+        def first_strings(name)
+          # No node is converted, so no mistake is raised that would name one.
+          @parsed.filter_map { |node| node.entries.find { |entry| !entry.name }&.value&.as_string if node.name.value == name }
+        end
+
         def plain_string(node, name)
           span = node.property_spans.fetch(name)
           value = node.properties.fetch(name)
@@ -85,11 +90,7 @@ module CrossLint
           argument = node.entries.find { |entry| entry.name.nil? }
           return name unless argument
 
-          value = Text.plain(argument.value)
-          # A message prints the name, and a plugin's URL may have a password.
-          return name if value.is_a?(String) && Core::SharedPlugin.secret?(value)
-
-          "#{name} #{on_one_line(argument.span, value)}"
+          "#{name} #{on_one_line(argument.span, Text.plain(argument.value))}"
         end
 
         private def on_one_line(span, value)

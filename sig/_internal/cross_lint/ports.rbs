@@ -23,6 +23,14 @@ module CrossLint
     # has no configuration.
     def minimum: (String root) -> Core::MinimumVersion?
 
+    # The name of each plugin the configuration of `root` lists, in order:
+    # the first argument of each plugin line that is a string. It reads
+    # nothing else of the lines, so that a caller can refuse a name before
+    # a mistake elsewhere in the file names its line. Raises Mistake,
+    # naming the file, when the port can't parse it, and when the project
+    # has none.
+    def plugin_names: (String root) -> Array[String]
+
     # The configuration of the project whose root is `root`. Raises
     # Mistake, naming the file, at a mistake in it, and when the project has
     # none. The mistake names the node too, unless it is about the whole
@@ -67,6 +75,9 @@ module CrossLint
   interface _PluginManifests
     # The manifest's file name in a plugin's folder, such as "plugin.kdl".
     def file: () -> String
+
+    # Whether `folder`, a path relative to `root`, has a manifest.
+    def exist?: (String root, String folder) -> bool
 
     # The minimum version of the manifest of the plugin in `folder`, a
     # path relative to `root`, which the manifest has in its first node,

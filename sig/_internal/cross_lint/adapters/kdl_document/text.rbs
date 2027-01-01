@@ -29,6 +29,10 @@ module CrossLint
         # The name of the first node of a file that has one.
         def first_name: () -> String
 
+        # The first argument of each node at the top of the file called
+        # `name` whose first argument is a string, in order. Raises nothing.
+        def first_strings: (String name) -> Array[String]
+
         # Parses `source`, from the file of `whole`, whose nodes may have the
         # type annotations `typed` gives, as KDLDocument.new takes it. Raises
         # Mistake when it isn't valid KDL, with ferro-kdl's first
@@ -76,8 +80,7 @@ module CrossLint
         def convert: (Ferro::Kdl::KdlNode node, Core::Place holder, Hash[String, Array[String]] allowed) -> Node
 
         # `node` as a place names it: its name and its first argument, as the
-        # file has them, or its name alone when that argument is a URL that
-        # may have a secret in it.
+        # file has them, or its name alone when it has none.
         def written: (Ferro::Kdl::KdlNode node) -> String
 
         # The text at `span`, which reads as `value`, or `value` between

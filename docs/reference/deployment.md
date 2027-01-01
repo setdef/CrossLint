@@ -91,7 +91,7 @@ CrossLint's only network requests are Git's, to fetch shared plugins over `https
 - **No request goes out silently.** The line comes before the request, and `--quiet` and `--silent` leave it in.
 - **One host and port:** the host in the plugin's URL, on port 443 unless the URL gives another. A Git setting such as `url.*.insteadOf` can send the request elsewhere, to another `https` address or to a folder on the computer ([Known limits](../contributors/design/plugins.md#known-limits)).
 - **A time limit:** CrossLint ends Git, and everything Git started, when listing the tags of a repository or fetching a commit takes more than 60 seconds, and stops with exit status 2.
-- **No credentials in a URL:** a URL with a user name, a password, a query, or a fragment is refused before any request. Git gets credentials from its credential helpers, and never asks a person at a terminal.
+- **No credentials in a URL:** a plugin's name that can hold them in a URL [is refused](configuration.md#plugin) before any request. Git gets credentials from its credential helpers, and never asks a person at a terminal.
 - **No other request.** A check whose shared plugins are in the cache makes none, and neither do `init`, help, and `--version`. CrossLint checks for no newer version of itself and sends no usage data ([Installation](../../README.md#installation)). No plugin that ships inside CrossLint or lives in its repository makes a request.
 
 ## Programs CrossLint runs

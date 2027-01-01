@@ -5,12 +5,19 @@ require_relative "../setting"
 module CrossLint
   module Core
     class ListedPlugin < Data.define(:name, :ref, :path, :settings, :place)
+      def self.local?(name) = name.start_with?(".", "/")
+
+      def self.folder_of(name)
+        cleaned = Pathname.new(name.sub(%r{\A/+}, "")).cleanpath.to_s
+        (cleaned == ".") ? "" : cleaned
+      end
+
       def initialize(name:, ref:, settings:, place:, path: nil) = super
 
       def plugin_name = path ? File.basename(path) : SharedPlugin.plugin_name(name)
 
       def kind
-        return :local if name.start_with?(".", "/")
+        return :local if ListedPlugin.local?(name)
         return :shared if name.start_with?("https://")
 
         :built_in

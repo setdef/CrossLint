@@ -66,7 +66,7 @@ module CrossLint
         [root, read_configuration(root)]
       end
 
-      private def read_configuration(root) = ReadConfiguration.new(configuration: @configuration, crosslint: @crosslint).call(root)
+      private def read_configuration(root) = ReadConfiguration.new(configuration: @configuration, manifests: @manifests, crosslint: @crosslint).call(root)
 
       private def finder(root, configuration, fetching:)
         PluginFinder.new(root:, configuration:, manifests: @manifests, shared_plugins: @shared_plugins, built_in: @built_in, crosslint: @crosslint,

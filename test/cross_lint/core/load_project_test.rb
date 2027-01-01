@@ -121,55 +121,71 @@ module CrossLint
       assert_mistake CONFIG, %(plugin "#{URL}"), "needs ref=, a tag or a full commit SHA", plugins: [listing(URL)]
     end
 
-    CREDENTIALS = "a plugin's URL has a user name or password, which would be in the configuration and on standard error; " \
-      "remove it, and give Git the credentials with a Git credential helper (git help credentials)"
+    SECRET_IN_NAME = "a plugin's name with an @, a ?, or a # is refused unless it is a local plugin's folder, since a URL can hold a password or " \
+      "token there, which would be in the configuration and on standard error; remove it, and give Git the credentials with a Git credential " \
+      "helper (git help credentials)"
 
-    def test_stops_at_the_url_of_a_shared_plugin_that_has_a_user_name_or_password_and_doesnt_print_it
+    def test_stops_at_a_plugin_name_with_an_at_sign_a_question_mark_or_a_hash_and_doesnt_print_it
       [
-        "https://user:secret@example.com/o/signatures",
-        "https://secret@example.com/o/signatures",
-        "https://:secret@example.com/o/signatures",
-        # Not shared plugins: no scheme but https is one, and CrossLint would print the name.
-        "http://user:secret@example.com/o/signatures",
-        "HTTPS://user:secret@example.com/o/signatures",
-        " https://user:secret@example.com/o/signatures",
-        # A name CrossLint can't take from a URL is a mistake that prints the URL.
-        "https://user:secret@example.com/o/signatures!",
-  ].each do |url|
+        "https://user:SECRET@example.com/o/signatures",
+        "https://SECRET@example.com/o/signatures",
+        "https://:SECRET@example.com/o/signatures",
+        "http://user:SECRET@example.com/o/signatures",
+        "HTTPS://user:SECRET@example.com/o/signatures",
+        "ssh://user:SECRET@example.com/o/signatures",
+        "https://user:SECRET@example.com/o/signatures!",
+        "https://user:SE/CRET@example.com/o/signatures",
+        "https://SE/CRET@example.com/o/signatures",
+        "https://user:pa?SECRET@example.com/o/signatures",
+        " https://user:SECRET@example.com/o/signatures",
+        "\t\nhttps://user:SECRET@example.com/o/signatures",
+        "\u00a0https://user:SECRET@example.com/o/signatures",
+        "\u3000https://user:SECRET@example.com/o/signatures",
+        "\ufeffhttps://user:SECRET@example.com/o/signatures",
+        "https:/user:SECRET@example.com/o/signatures",
+        "https:user:SECRET@example.com/o/signatures",
+        "user:SECRET@example.com/o/signatures",
+        "//user:SECRET@example.com/o/signatures",
+        "/SECRET@example.com/o/signatures",
+        "./user:SECRET@example.com/o/signatures",
+        "https://example.com/o/signatures?token=SECRET",
+        "https://example.com/o/signatures#SECRET",
+        "\u00a0https://example.com/o/signatures?token=SECRET",
+        "https:/example.com/o/signatures?token=SECRET",
+        "example.com/o/signatures#SECRET",
+        "./SECRET\u0000@",
+      ].each do |name|
         shared = shared_plugins({})
         [false, true].each do |listed|
-          plugins = Array.new(2) { listing(url, ref: "v1.2.0").with(place: Place.new(file: CONFIG, nodes: ["plugin"])) }
+          plugins = [listing(name, ref: "v1.2.0"), listing(name, ref: "v1.2.0")]
           mistake = assert_raises(Mistake) { load_project(plugins:, shared_plugins: shared, listed:) }
 
-          assert_equal ["#{CONFIG}: plugin", CREDENTIALS], [mistake.location, mistake.message]
-          refute_includes mistake.message, "secret"
+          assert_equal ["#{CONFIG}: plugin", SECRET_IN_NAME], [mistake.location, mistake.message], name.inspect
           assert_empty shared.fetched
         end
       end
     end
 
-    QUERY_OR_FRAGMENT = "a plugin's URL has a query or a fragment, which could hold a secret that would be on standard error; " \
-      "remove it, and give Git the credentials with a Git credential helper (git help credentials)"
+    def test_refuses_such_a_name_before_a_mistake_elsewhere_in_the_configuration_can_print_it
+      configuration = MemoryConfiguration.new({ APP => Mistake.new("unknown node", place: Place.new(file: CONFIG, nodes: [%(plugin "u:SECRET@h")])) })
+      configuration.define_singleton_method(:plugin_names) { |_root| ["u:SECRET@h"] }
 
-    def test_stops_at_the_url_of_a_shared_plugin_that_has_a_query_or_a_fragment_and_doesnt_print_it
-      [
-        "https://example.com/o/signatures?token=SECRET",
-        "https://example.com/o/signatures#SECRET",
-        "https://example.com/o/signatures?token=SECRET#SECRET",
-        "https://example.com/o/signatures.git?SECRET",
-        "http://example.com/o/signatures?token=SECRET",
-        " https://example.com/o/signatures?token=SECRET",
-  ].each do |url|
-        shared = shared_plugins({})
-        [false, true].each do |listed|
-          plugins = Array.new(2) { listing(url, ref: "v1.2.0").with(place: Place.new(file: CONFIG, nodes: ["plugin"])) }
-          mistake = assert_raises(Mistake) { load_project(plugins:, shared_plugins: shared, listed:) }
+      assert_equal SECRET_IN_NAME, assert_raises(Mistake) { load_project(configuration:) }.message
+    end
 
-          assert_equal ["#{CONFIG}: plugin", QUERY_OR_FRAGMENT], [mistake.location, mistake.message]
-          refute_includes mistake.message, "SECRET"
-          assert_empty shared.fetched
-        end
-      end
+    def test_reads_a_local_plugin_whose_folder_has_an_at_sign_a_question_mark_or_a_hash
+      names = ["./@a/one", "./b?/two", "/c#/three", "./a/../@d/four"]
+      folders = ["@a/one", "b?/two", "c#/three", "@d/four"]
+      manifests = folders.to_h { |folder| ["#{APP}/#{folder}", tests_manifest(folder)] }
+
+      assert_equal %w[one two three four], load_project(plugins: names.map { |name| listing(name) }, manifests:).plugins.map(&:name)
+    end
+
+    def test_refuses_a_name_with_an_at_sign_that_is_a_folder_with_a_manifest_when_it_has_no_leading_dot_or_slash
+      manifests = { "#{APP}/tools@2/tests" => tests_manifest("tools@2/tests") }
+      mistake = assert_raises(Mistake) { load_project(plugins: [listing("tools@2/tests")], manifests:) }
+
+      assert_equal SECRET_IN_NAME, mistake.message
     end
 
     def test_reads_a_shared_plugin_from_the_folder_the_port_fetched

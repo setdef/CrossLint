@@ -23,14 +23,10 @@ module CrossLint
 
     def self.twice(done, again:, having: nil) = new("#{done} twice#{" with #{having}" if having}; keep one", place: again.place)
 
-    def self.credentials(place)
-      new("a plugin's URL has a user name or password, which would be in the configuration and on standard error; " \
-        "remove it, and give Git the credentials with a Git credential helper (git help credentials)", place:)
-    end
-
-    def self.query_or_fragment(place)
-      new("a plugin's URL has a query or a fragment, which could hold a secret that would be on standard error; " \
-        "remove it, and give Git the credentials with a Git credential helper (git help credentials)", place:)
+    def self.secret_in_name(place)
+      new("a plugin's name with an @, a ?, or a # is refused unless it is a local plugin's folder, since a URL can hold a password or " \
+        "token there, which would be in the configuration and on standard error; remove it, and give Git the credentials with a Git credential " \
+        "helper (git help credentials)", place:)
     end
 
     def location = place.to_s

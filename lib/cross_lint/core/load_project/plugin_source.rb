@@ -35,8 +35,7 @@ module CrossLint
 
         def base_and_folder
           refuse_ref_and_path
-          cleaned = Pathname.new(listing.name.sub(%r{\A/+}, "")).cleanpath.to_s
-          [root, (cleaned == ".") ? "" : cleaned]
+          [root, ListedPlugin.folder_of(listing.name)]
         end
 
         def described = "a local plugin"

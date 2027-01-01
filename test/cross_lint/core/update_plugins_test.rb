@@ -122,31 +122,12 @@ module CrossLint
       assert_equal ["crosslint: listing the tags of #{ONE}", "crosslint: fetching #{ONE} at v1.1.0"], @err.string.lines(chomp: true)
     end
 
-    def test_stops_at_the_url_of_a_shared_plugin_that_has_a_user_name_or_password_and_doesnt_print_it
-      url = "https://user:secret@example.com/OWNER/one"
-      configuration, shared = project([listing(ONE, "v1.0.0"), secret(url)], ONE => %w[v1.1.0])
-      mistake = assert_raises(Mistake) { update_plugins(configuration, shared).call(APP) }
-
-      assert_equal [
-        "#{FILE}: plugin",
-        "a plugin's URL has a user name or password, which would be in the configuration and on standard error; " \
-          "remove it, and give Git the credentials with a Git credential helper (git help credentials)",
-  ], [mistake.location, mistake.message]
-      refute_includes mistake.message, "secret"
-      assert_empty @err.string
-      assert_nil configuration.set
-    end
-
-    def test_stops_at_the_url_of_a_shared_plugin_that_has_a_query_or_a_fragment_and_doesnt_print_it
-      ["https://example.com/OWNER/one?token=SECRET", "https://example.com/OWNER/one#SECRET"].each do |url|
-        configuration, shared = project([listing(ONE, "v1.0.0"), secret(url)], ONE => %w[v1.1.0])
+    def test_stops_at_a_plugin_name_with_an_at_sign_a_question_mark_or_a_hash_and_doesnt_print_it
+      ["https://user:SECRET@example.com/OWNER/one", "https://example.com/OWNER/one?token=SECRET", "https://example.com/OWNER/one#SECRET"].each do |url|
+        configuration, shared = project([listing(ONE, "v1.0.0"), listing(url, "v1.0.0")], ONE => %w[v1.1.0])
         mistake = assert_raises(Mistake) { update_plugins(configuration, shared).call(APP) }
 
-        assert_equal [
-          "#{FILE}: plugin",
-          "a plugin's URL has a query or a fragment, which could hold a secret that would be on standard error; " \
-            "remove it, and give Git the credentials with a Git credential helper (git help credentials)",
-  ], [mistake.location, mistake.message]
+        assert_equal "#{FILE}: plugin", mistake.location
         refute_includes mistake.message, "SECRET"
         assert_empty @err.string
         assert_nil configuration.set
@@ -480,9 +461,6 @@ module CrossLint
     end
 
     private def repository(names) = Memory::MemorySharedPlugins::Repository.new(tags: names.to_h { |name| [name, "/cache/#{name}"] }, branches: [], commits: {})
-
-    # A shared plugin's listing as a file gives it, whose place leaves out a URL that may have a secret.
-    private def secret(url) = listing(url, "v1.0.0").with(place: Core::Place.new(file: FILE, nodes: ["plugin"]))
 
     private def listing(name, ref, path: nil) = Core::ListedPlugin.new(name:, ref:, path:, settings: [], place: Core::Place.new(file: FILE, nodes: ["plugin #{name.dump}"]))
   end

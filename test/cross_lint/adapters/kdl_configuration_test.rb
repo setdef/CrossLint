@@ -24,6 +24,12 @@ module CrossLint
       FileUtils.rm_rf(@base)
     end
 
+    def test_gives_the_plugin_names_of_a_configuration_with_other_mistakes_without_saying_any_of_them
+      write(@base, "app/#{FILE}", %(warnings 1\nplugin (x)"one" reff="v1" {\n  plugin "nested"\n}\nplugin 2\nplugin name="three"\nplugin "four" "five"\n))
+
+      assert_equal %w[one four], Adapters::KDLConfiguration.new.plugin_names(File.join(@base, "app"))
+    end
+
     def configuration_port(projects, broken: nil, minimum: {})
       first = -> (project) { minimum.key?(project) ? %(crosslint min=#{minimum.fetch(project).dump}\n) : "" }
       projects.each { |project, plugins| write(@base, "#{project}/#{FILE}", first.call(project) + plugins.map { |name| "plugin #{name.dump}\n" }.join) }

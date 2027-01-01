@@ -46,25 +46,6 @@ module CrossLint
       end
 
       def self.sha?(ref) = ref.match?(SHA)
-
-      def self.credentials?(url)
-        # Everything between the scheme and the first /, ?, or # is the
-        # authority, and a user name or password comes before an @ in it.
-        url.match?(%r{\A\s*[a-z][a-z0-9+.-]*://[^/?#]*@}i)
-      end
-
-      def self.query_or_fragment?(url) = url.match?(%r{\A\s*[a-z][a-z0-9+.-]*://[^?#]*[?#]}i)
-
-      def self.secret?(text) = credentials?(text) || query_or_fragment?(text)
-
-      def self.refuse_secrets(configuration)
-        # Every listing is checked, since a name that is no plugin, such as
-        # one with the scheme http, is printed in the mistake that says so.
-        configuration.plugins.each do |listing|
-          raise Mistake.credentials(listing.place) if credentials?(listing.name)
-          raise Mistake.query_or_fragment(listing.place) if query_or_fragment?(listing.name)
-        end
-      end
     end
   end
 end

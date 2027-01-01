@@ -55,6 +55,8 @@ module CrossLint
 
       def minimum(root) = KDLDocument.load(existing(root), FILE).minimum
 
+      def plugin_names(root) = KDLDocument.load(existing(root), FILE).first_strings("plugin")
+
       def read(root) = Reader.new(KDLDocument.load(existing(root), FILE)).configuration
 
       def set_refs(root, refs)

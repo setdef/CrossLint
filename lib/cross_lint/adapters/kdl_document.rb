@@ -104,6 +104,8 @@ module CrossLint
 
       def plain_string(node, name) = @text.plain_string(node, name)
 
+      def first_strings(name) = @text.first_strings(name)
+
       def nodes_called(name) = nodes.select { |node| node.name == name }
 
       def only_node(name) = KDLDocument.only(nodes, name, @place)

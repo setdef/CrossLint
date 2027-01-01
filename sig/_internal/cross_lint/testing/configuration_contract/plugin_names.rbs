@@ -1,0 +1,15 @@
+module CrossLint
+  module Testing
+    module ConfigurationContract
+      # The tests of plugin_names every adapter of the configuration port
+      # passes.
+      module PluginNames : _ConfigurationTest, Minitest::Assertions
+        # plugin_names returns each listed plugin's name, in order.
+        def test_gives_the_name_of_each_plugin_a_configuration_lists_in_order: () -> void
+
+        # plugin_names raises a mistake naming the file when there is none.
+        def test_names_the_file_when_the_project_it_reads_the_plugin_names_of_has_no_configuration: () -> void
+      end
+    end
+  end
+end

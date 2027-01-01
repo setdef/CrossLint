@@ -29,6 +29,14 @@ module CrossLint
       # Where the plugin is listed in the configuration.
       attr_reader place: Place
 
+      # Whether `name` lists a local plugin: a path that starts with `.` or
+      # `/`.
+      def self.local?: (String name) -> bool
+
+      # The folder of the local plugin at `name`, relative to the project's
+      # root, "" for the root itself.
+      def self.folder_of: (String name) -> String
+
       # A listed plugin with these fields, and no path unless given one.
       def self.new: (name: String, ref: String?, settings: Array[Setting], place: Place, ?path: String?) -> instance
 

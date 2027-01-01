@@ -47,6 +47,8 @@ module CrossLint
         @minimums[root]
       end
 
+      def plugin_names(root) = read(root).plugins.map(&:name)
+
       def read(root)
         configuration = @projects.fetch(root) { Mistake.new("doesn't exist", place: Core::Place.new(file:)) }
         raise configuration if configuration.is_a?(Mistake)

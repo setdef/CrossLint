@@ -13,6 +13,8 @@ module CrossLint
         @minimums = minimums
       end
 
+      def exist?(root, folder) = @folders.key?(File.expand_path(folder, root))
+
       def minimum(root, folder, repository: nil)
         found = @minimums[File.expand_path(folder, root)]
         return found unless found && repository

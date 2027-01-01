@@ -33,13 +33,6 @@ module CrossLint
       assert_equal 'a.kdl: n "a\\nb"', node.place.to_s
     end
 
-    def test_leaves_a_url_that_may_have_a_secret_out_of_the_name_of_its_node
-      %w[https://u:SECRET@h/o https://h/o?token=SECRET https://h/o#SECRET].each do |url|
-        assert_equal "a.kdl: plugin", Document.new(%(plugin "#{url}" ref="v1"), "a.kdl").nodes.first.place.to_s
-      end
-      assert_equal 'a.kdl: plugin "https://h/o"', Document.new(%(plugin "https://h/o" ref="v1"), "a.kdl").nodes.first.place.to_s
-    end
-
     def test_finds_the_bytes_of_a_property_string_written_as_plain_text_between_quotes
       source = %(plugin "é" ref="v1"\n  other ref=#"v2"# "a"\nthird "ref" = ##"v3"## ref="v4"\n)
       document = Document.new(source, "a.kdl")

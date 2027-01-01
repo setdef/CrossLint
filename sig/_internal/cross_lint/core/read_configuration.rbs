@@ -1,26 +1,43 @@
 module CrossLint
   module Core
     # A project's configuration, as every use case that acts on one reads
-    # it: refused for a CrossLint too old for it, and for a plugin's URL
-    # that may hold a secret, before anything else can print the URL.
+    # it: refused for a CrossLint too old for it, and for a plugin's name
+    # that may hold a secret, before anything else can print the name.
     class ReadConfiguration < Data
+      # What a URL has before a password, and before a token: "@", "?",
+      # and "#".
+      MAY_HOLD_SECRET: Regexp
+
       # Where the configuration is read from.
       attr_reader configuration: _Configuration
+
+      # Where a local plugin's folder is asked for its manifest.
+      attr_reader manifests: _PluginManifests
 
       # The running CrossLint's version.
       attr_reader crosslint: Version
 
-      # A reading of `configuration` by the CrossLint `crosslint`.
-      def self.new: (configuration: _Configuration, crosslint: Version) -> instance
+      # A reading of `configuration`, with the local plugins `manifests`
+      # reads, by the CrossLint `crosslint`.
+      def self.new: (configuration: _Configuration, manifests: _PluginManifests, crosslint: Version) -> instance
 
       # A reading with these fields.
-      def initialize: (configuration: _Configuration, crosslint: Version) -> void
+      def initialize: (configuration: _Configuration, manifests: _PluginManifests, crosslint: Version) -> void
 
       # The configuration of the project whose root is `root`. Raises
       # Mistake when its minimum version is newer than this CrossLint,
-      # before reading the rest, and, without the URL, when it lists a URL
-      # that may have a secret in it (SharedPlugin.refuse_secrets).
+      # before reading the rest, and, without the name, when it lists a
+      # plugin whose name has "@", "?", or "#" and isn't the path of a
+      # local plugin's folder, since such a name may be a URL with a secret.
       def call: (String root) -> Configuration
+
+      private
+
+      # Raises Mistake.secret_in_name for such a name.
+      def refuse_secrets: (String root) -> void
+
+      # Whether `name` is the path of a folder of `root` with a manifest.
+      def local_plugin?: (String root, String name) -> bool
     end
   end
 end

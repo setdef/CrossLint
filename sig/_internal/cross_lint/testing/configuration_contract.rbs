@@ -41,6 +41,8 @@ module CrossLint
 
       include Minimum
 
+      include PluginNames
+
       include SetRefs
 
       include Write

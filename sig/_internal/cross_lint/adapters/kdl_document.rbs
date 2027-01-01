@@ -157,6 +157,11 @@ module CrossLint
       # are written.
       def nodes_called: (String name) -> Array[Node]
 
+      # The first argument of each node at the top of the file called `name`
+      # whose first argument is a string, in order. It checks nothing else of
+      # those nodes, so it raises nothing.
+      def first_strings: (String name) -> Array[String]
+
       # The node at the top of the file called `name`, or nil when there is
       # none. Raises Mistake when there are several.
       def only_node: (String name) -> Node?

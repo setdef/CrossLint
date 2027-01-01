@@ -49,15 +49,10 @@ module CrossLint
     # ```
     def self.twice: (String done, again: _Placed, ?having: String?) -> Mistake
 
-    # The mistake for a plugin's URL, listed at `place`, that has a
-    # user name or password. Its message names no part of the URL, so
-    # that no secret reaches standard error.
-    def self.credentials: (Core::Place place) -> Mistake
-
-    # The mistake for a plugin's URL, listed at `place`, that has a
-    # query or a fragment. Its message names no part of the URL, so
-    # that no secret reaches standard error.
-    def self.query_or_fragment: (Core::Place place) -> Mistake
+    # The mistake for a plugin's name, listed at `place`, that has "@",
+    # "?", or "#" and isn't a local plugin's folder. Its message names no
+    # part of the name, so that no secret reaches standard error.
+    def self.secret_in_name: (Core::Place place) -> Mistake
 
     # The place as a message says it, or "" where there is none.
     def location: () -> String
