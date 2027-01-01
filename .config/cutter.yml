@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v3.2.0/schema/cutter.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v3.2.1/schema/cutter.schema.json
 
 # Cutter's settings, which its jobs in ci.yml and build-cop.yml read
 # (setdef/Cutter, docs/reference/settings.md at the tag that they pin).

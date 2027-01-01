@@ -2,8 +2,8 @@ PATH
   remote: .
   specs:
     cross_lint (0.7.1)
-      ferro-kdl (~> 0.8.2)
-      ferro-usage_lib (~> 0.14.2)
+      ferro-kdl (~> 0.9.0)
+      ferro-usage_lib (~> 0.15.0)
 
 GEM
   remote: https://rubygems.org/
@@ -55,19 +55,19 @@ GEM
       dry-logic (~> 1.4)
       zeitwerk (~> 2.6)
     erubi (1.13.1)
-    ferro-bitflags (0.1.1-arm64-darwin)
+    ferro-bitflags (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-bitflags (0.1.1-x64-mingw-ucrt)
+    ferro-bitflags (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-bitflags (0.1.1-x86_64-linux-gnu)
+    ferro-bitflags (0.1.2-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
     ferro-bytes (0.1.2-arm64-darwin)
@@ -79,181 +79,181 @@ GEM
     ferro-bytes (0.1.2-x86_64-linux-gnu)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-cfg_if (0.1.1-arm64-darwin)
+    ferro-cfg_if (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-cfg_if (0.1.1-x64-mingw-ucrt)
+    ferro-cfg_if (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-cfg_if (0.1.1-x86_64-linux-gnu)
+    ferro-cfg_if (0.1.2-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-either (0.1.1-arm64-darwin)
+    ferro-either (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-either (0.1.1-x64-mingw-ucrt)
+    ferro-either (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-either (0.1.1-x86_64-linux-gnu)
+    ferro-either (0.1.2-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-kdl (0.8.2-arm64-darwin)
+    ferro-kdl (0.9.0-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.1)
-      ferro-magnus (= 0.1.2)
-      ferro-memchr (= 0.1.2)
-      ferro-miette (= 0.1.1)
-      ferro-num_traits (= 0.1.1)
-      ferro-once_cell (= 0.1.1)
+      ferro-cfg_if (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-memchr (= 0.1.3)
+      ferro-miette (= 0.1.2)
+      ferro-num_traits (= 0.1.2)
+      ferro-once_cell (= 0.1.2)
       ferro-rb_sys (= 0.1.2)
-      ferro-serde (= 0.1.1)
-      ferro-serde_core (= 0.1.1)
+      ferro-serde (= 0.1.2)
+      ferro-serde_core (= 0.1.2)
       ferro-std (= 0.1.2)
-      ferro-unicode_width (= 0.1.1)
-    ferro-kdl (0.8.2-x64-mingw-ucrt)
+      ferro-unicode_width (= 0.1.2)
+    ferro-kdl (0.9.0-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.1)
-      ferro-magnus (= 0.1.2)
-      ferro-memchr (= 0.1.2)
-      ferro-miette (= 0.1.1)
-      ferro-num_traits (= 0.1.1)
-      ferro-once_cell (= 0.1.1)
+      ferro-cfg_if (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-memchr (= 0.1.3)
+      ferro-miette (= 0.1.2)
+      ferro-num_traits (= 0.1.2)
+      ferro-once_cell (= 0.1.2)
       ferro-rb_sys (= 0.1.2)
-      ferro-serde (= 0.1.1)
-      ferro-serde_core (= 0.1.1)
+      ferro-serde (= 0.1.2)
+      ferro-serde_core (= 0.1.2)
       ferro-std (= 0.1.2)
-      ferro-unicode_width (= 0.1.1)
-    ferro-kdl (0.8.2-x86_64-linux-gnu)
+      ferro-unicode_width (= 0.1.2)
+    ferro-kdl (0.9.0-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.1)
-      ferro-magnus (= 0.1.2)
-      ferro-memchr (= 0.1.2)
-      ferro-miette (= 0.1.1)
-      ferro-num_traits (= 0.1.1)
-      ferro-once_cell (= 0.1.1)
+      ferro-cfg_if (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-memchr (= 0.1.3)
+      ferro-miette (= 0.1.2)
+      ferro-num_traits (= 0.1.2)
+      ferro-once_cell (= 0.1.2)
       ferro-rb_sys (= 0.1.2)
-      ferro-serde (= 0.1.1)
-      ferro-serde_core (= 0.1.1)
+      ferro-serde (= 0.1.2)
+      ferro-serde_core (= 0.1.2)
       ferro-std (= 0.1.2)
-      ferro-unicode_width (= 0.1.1)
-    ferro-libc (0.1.2-arm64-darwin)
+      ferro-unicode_width (= 0.1.2)
+    ferro-libc (0.1.3-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.2)
-    ferro-libc (0.1.2-x64-mingw-ucrt)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-libc (0.1.2-x86_64-linux-gnu)
+    ferro-libc (0.1.3-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-log (0.1.1-arm64-darwin)
+    ferro-libc (0.1.3-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-log (0.1.1-x64-mingw-ucrt)
+    ferro-log (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-log (0.1.1-x86_64-linux-gnu)
+    ferro-log (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-magnus (0.1.2-arm64-darwin)
+    ferro-log (0.1.2-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-magnus (0.1.2-x64-mingw-ucrt)
+    ferro-magnus (0.1.3-arm64-darwin)
       ferro-bytes (= 0.1.2)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-magnus (0.1.2-x86_64-linux-gnu)
+    ferro-magnus (0.1.3-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-memchr (0.1.2-arm64-darwin)
+    ferro-magnus (0.1.3-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-memchr (0.1.2-x64-mingw-ucrt)
+    ferro-memchr (0.1.3-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-memchr (0.1.2-x86_64-linux-gnu)
+    ferro-memchr (0.1.3-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-miette (0.1.1-arm64-darwin)
+    ferro-memchr (0.1.3-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.1)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-      ferro-unicode_width (= 0.1.1)
-    ferro-miette (0.1.1-x64-mingw-ucrt)
+    ferro-miette (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.1)
-      ferro-magnus (= 0.1.2)
+      ferro-cfg_if (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-      ferro-unicode_width (= 0.1.1)
-    ferro-miette (0.1.1-x86_64-linux-gnu)
+      ferro-unicode_width (= 0.1.2)
+    ferro-miette (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.1)
-      ferro-magnus (= 0.1.2)
+      ferro-cfg_if (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-      ferro-unicode_width (= 0.1.1)
-    ferro-num_traits (0.1.1-arm64-darwin)
+      ferro-unicode_width (= 0.1.2)
+    ferro-miette (0.1.2-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-cfg_if (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-num_traits (0.1.1-x64-mingw-ucrt)
+      ferro-unicode_width (= 0.1.2)
+    ferro-num_traits (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-num_traits (0.1.1-x86_64-linux-gnu)
+    ferro-num_traits (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-once_cell (0.1.1-arm64-darwin)
+    ferro-num_traits (0.1.2-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-once_cell (0.1.1-x64-mingw-ucrt)
+    ferro-once_cell (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-once_cell (0.1.1-x86_64-linux-gnu)
+    ferro-once_cell (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-rb_sys (= 0.1.2)
+      ferro-std (= 0.1.2)
+    ferro-once_cell (0.1.2-x86_64-linux-gnu)
+      ferro-bytes (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
     ferro-rb_sys (0.1.2-arm64-darwin)
@@ -262,160 +262,160 @@ GEM
       ferro-std (= 0.1.2)
     ferro-rb_sys (0.1.2-x86_64-linux-gnu)
       ferro-std (= 0.1.2)
-    ferro-regex (0.1.2-arm64-darwin)
+    ferro-regex (0.1.3-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
-      ferro-memchr (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-memchr (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-regex (0.1.2-x64-mingw-ucrt)
+    ferro-regex (0.1.3-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
-      ferro-memchr (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-memchr (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-regex (0.1.2-x86_64-linux-gnu)
+    ferro-regex (0.1.3-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
-      ferro-memchr (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-memchr (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-serde (0.1.1-arm64-darwin)
+    ferro-serde (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
-      ferro-serde_core (= 0.1.1)
+      ferro-serde_core (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-serde (0.1.1-x64-mingw-ucrt)
+    ferro-serde (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
-      ferro-serde_core (= 0.1.1)
+      ferro-serde_core (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-serde (0.1.1-x86_64-linux-gnu)
+    ferro-serde (0.1.2-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
-      ferro-serde_core (= 0.1.1)
+      ferro-serde_core (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-serde_core (0.1.1-arm64-darwin)
+    ferro-serde_core (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.2)
-    ferro-serde_core (0.1.1-x64-mingw-ucrt)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-serde_core (0.1.1-x86_64-linux-gnu)
+    ferro-serde_core (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-rb_sys (= 0.1.2)
+      ferro-std (= 0.1.2)
+    ferro-serde_core (0.1.2-x86_64-linux-gnu)
+      ferro-bytes (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
     ferro-std (0.1.2-arm64-darwin)
     ferro-std (0.1.2-x64-mingw-ucrt)
     ferro-std (0.1.2-x86_64-linux-gnu)
-    ferro-thiserror (0.1.1-arm64-darwin)
+    ferro-thiserror (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-thiserror (0.1.1-x64-mingw-ucrt)
+    ferro-thiserror (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-thiserror (0.1.1-x86_64-linux-gnu)
+    ferro-thiserror (0.1.2-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-unicode_width (0.1.1-arm64-darwin)
+    ferro-unicode_width (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-unicode_width (0.1.1-x64-mingw-ucrt)
+    ferro-unicode_width (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-unicode_width (0.1.1-x86_64-linux-gnu)
+    ferro-unicode_width (0.1.2-x86_64-linux-gnu)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-usage_lib (0.14.2-arm64-darwin)
-      ferro-bitflags (= 0.1.1)
+    ferro-usage_lib (0.15.0-arm64-darwin)
+      ferro-bitflags (= 0.1.2)
       ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.1)
-      ferro-either (= 0.1.1)
-      ferro-libc (= 0.1.2)
-      ferro-log (= 0.1.1)
-      ferro-magnus (= 0.1.2)
-      ferro-memchr (= 0.1.2)
-      ferro-miette (= 0.1.1)
-      ferro-num_traits (= 0.1.1)
+      ferro-cfg_if (= 0.1.2)
+      ferro-either (= 0.1.2)
+      ferro-libc (= 0.1.3)
+      ferro-log (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-memchr (= 0.1.3)
+      ferro-miette (= 0.1.2)
+      ferro-num_traits (= 0.1.2)
       ferro-rb_sys (= 0.1.2)
-      ferro-regex (= 0.1.2)
-      ferro-serde (= 0.1.1)
-      ferro-serde_core (= 0.1.1)
+      ferro-regex (= 0.1.3)
+      ferro-serde (= 0.1.2)
+      ferro-serde_core (= 0.1.2)
       ferro-std (= 0.1.2)
-      ferro-thiserror (= 0.1.1)
-      ferro-unicode_width (= 0.1.1)
-      ferro-winnow (= 0.1.1)
-    ferro-usage_lib (0.14.2-x64-mingw-ucrt)
-      ferro-bitflags (= 0.1.1)
+      ferro-thiserror (= 0.1.2)
+      ferro-unicode_width (= 0.1.2)
+      ferro-winnow (= 0.1.2)
+    ferro-usage_lib (0.15.0-x64-mingw-ucrt)
+      ferro-bitflags (= 0.1.2)
       ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.1)
-      ferro-either (= 0.1.1)
-      ferro-libc (= 0.1.2)
-      ferro-log (= 0.1.1)
-      ferro-magnus (= 0.1.2)
-      ferro-memchr (= 0.1.2)
-      ferro-miette (= 0.1.1)
-      ferro-num_traits (= 0.1.1)
+      ferro-cfg_if (= 0.1.2)
+      ferro-either (= 0.1.2)
+      ferro-libc (= 0.1.3)
+      ferro-log (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-memchr (= 0.1.3)
+      ferro-miette (= 0.1.2)
+      ferro-num_traits (= 0.1.2)
       ferro-rb_sys (= 0.1.2)
-      ferro-regex (= 0.1.2)
-      ferro-serde (= 0.1.1)
-      ferro-serde_core (= 0.1.1)
+      ferro-regex (= 0.1.3)
+      ferro-serde (= 0.1.2)
+      ferro-serde_core (= 0.1.2)
       ferro-std (= 0.1.2)
-      ferro-thiserror (= 0.1.1)
-      ferro-unicode_width (= 0.1.1)
-      ferro-winnow (= 0.1.1)
-    ferro-usage_lib (0.14.2-x86_64-linux-gnu)
-      ferro-bitflags (= 0.1.1)
+      ferro-thiserror (= 0.1.2)
+      ferro-unicode_width (= 0.1.2)
+      ferro-winnow (= 0.1.2)
+    ferro-usage_lib (0.15.0-x86_64-linux-gnu)
+      ferro-bitflags (= 0.1.2)
       ferro-bytes (= 0.1.2)
-      ferro-cfg_if (= 0.1.1)
-      ferro-either (= 0.1.1)
-      ferro-libc (= 0.1.2)
-      ferro-log (= 0.1.1)
-      ferro-magnus (= 0.1.2)
-      ferro-memchr (= 0.1.2)
-      ferro-miette (= 0.1.1)
-      ferro-num_traits (= 0.1.1)
+      ferro-cfg_if (= 0.1.2)
+      ferro-either (= 0.1.2)
+      ferro-libc (= 0.1.3)
+      ferro-log (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-memchr (= 0.1.3)
+      ferro-miette (= 0.1.2)
+      ferro-num_traits (= 0.1.2)
       ferro-rb_sys (= 0.1.2)
-      ferro-regex (= 0.1.2)
-      ferro-serde (= 0.1.1)
-      ferro-serde_core (= 0.1.1)
+      ferro-regex (= 0.1.3)
+      ferro-serde (= 0.1.2)
+      ferro-serde_core (= 0.1.2)
       ferro-std (= 0.1.2)
-      ferro-thiserror (= 0.1.1)
-      ferro-unicode_width (= 0.1.1)
-      ferro-winnow (= 0.1.1)
-    ferro-winnow (0.1.1-arm64-darwin)
+      ferro-thiserror (= 0.1.2)
+      ferro-unicode_width (= 0.1.2)
+      ferro-winnow (= 0.1.2)
+    ferro-winnow (0.1.2-arm64-darwin)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
-      ferro-rb_sys (= 0.1.2)
-      ferro-std (= 0.1.2)
-    ferro-winnow (0.1.1-x64-mingw-ucrt)
-      ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
-    ferro-winnow (0.1.1-x86_64-linux-gnu)
+    ferro-winnow (0.1.2-x64-mingw-ucrt)
       ferro-bytes (= 0.1.2)
-      ferro-magnus (= 0.1.2)
+      ferro-magnus (= 0.1.3)
+      ferro-rb_sys (= 0.1.2)
+      ferro-std (= 0.1.2)
+    ferro-winnow (0.1.2-x86_64-linux-gnu)
+      ferro-bytes (= 0.1.2)
+      ferro-magnus (= 0.1.3)
       ferro-rb_sys (= 0.1.2)
       ferro-std (= 0.1.2)
     ffi (1.17.4)
@@ -426,9 +426,9 @@ GEM
       path_expander (~> 2.0)
       prism (>= 1.9, < 3)
       sexp_processor (~> 4.0)
-    fledge (0.37.6-arm64-darwin)
-    fledge (0.37.6-x64-mingw-ucrt)
-    fledge (0.37.6-x86_64-linux-gnu)
+    fledge (0.37.7-arm64-darwin)
+    fledge (0.37.7-x64-mingw-ucrt)
+    fledge (0.37.7-x86_64-linux-gnu)
     flog (4.10.0)
       path_expander (~> 2.0)
       prism (>= 1.9, < 3)
@@ -555,7 +555,7 @@ PLATFORMS
 DEPENDENCIES
   cross_lint!
   fiddle (~> 1.1)
-  fledge (= 0.37.6)
+  fledge (= 0.37.7)
   minitest (~> 6.1)
   rake (~> 13.4)
   rbs (~> 4.2)
@@ -585,76 +585,76 @@ CHECKSUMS
   dry-schema (1.17.0) sha256=404b448f4266998795b88edcd9f5dc51af798d8b3831cc6f60da5a1af8d5faa1
   dry-types (1.9.2) sha256=c52d3d6bdb0269fc299c44a7d9d5fcd736a63b393e2459b38728d9736b7df164
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
-  ferro-bitflags (0.1.1-arm64-darwin) sha256=6c24f6b2fdef0813371142e2ef98c44eed95e1a6cd46f7e9ae95319ee1319464
-  ferro-bitflags (0.1.1-x64-mingw-ucrt) sha256=877a7a383be5305089e6bc5e858520c9c0cb79f32618f958aea1cde4fab43f32
-  ferro-bitflags (0.1.1-x86_64-linux-gnu) sha256=c150fffa2f9d707d60aa28706dbcbec7881727e496e3bd83d0c6858a78c015d6
+  ferro-bitflags (0.1.2-arm64-darwin) sha256=51f52dc8fc0da3df65111e3610975acd787dd66e57c010f184f509cf5c627e2e
+  ferro-bitflags (0.1.2-x64-mingw-ucrt) sha256=f7f3397b31c933aea33d6c3119fe7e0e886af2aac8cc2c6150162ed7dcc906b6
+  ferro-bitflags (0.1.2-x86_64-linux-gnu) sha256=aad4ac44330c79ea1f208cf76bd271ce6decaf0cf929bf8fca38da8568927dc6
   ferro-bytes (0.1.2-arm64-darwin) sha256=bbb03e4db6dd04c2819af18047da8e42839984d5303d2698c92b0c0c08e2b149
   ferro-bytes (0.1.2-x64-mingw-ucrt) sha256=65a778509de351b00cab1635b523917a0cc529dbb3233ebb07f2a6c1497d1347
   ferro-bytes (0.1.2-x86_64-linux-gnu) sha256=5aca5386906bd721d0b72e63da2e891428868b45e4f10ce12d7b05500be88875
-  ferro-cfg_if (0.1.1-arm64-darwin) sha256=7be064c0f496fe561a7f382528cce4a995f21ecb165253f298c6b018c16630a4
-  ferro-cfg_if (0.1.1-x64-mingw-ucrt) sha256=faba6d247454f1b4e49345e8969a0e645404b5e66508ba767b162cd1689dfd53
-  ferro-cfg_if (0.1.1-x86_64-linux-gnu) sha256=56d0c6884f95302c63419671f18dd1d1d9569ac8f2a7da077a9d9f8b8924985b
-  ferro-either (0.1.1-arm64-darwin) sha256=fcf2591a72a901fee9d15a2eb4b9f03396bab238f2464dc403188ba847e9a0bf
-  ferro-either (0.1.1-x64-mingw-ucrt) sha256=10320c179fdbd96f58ab14b3fcbe81f3856ff55dae53182d9c917ba44b5f7085
-  ferro-either (0.1.1-x86_64-linux-gnu) sha256=bc80125c62c81da3c5697f32a014284aa3ba13edfd3196a8a1e0cc3116786e0d
-  ferro-kdl (0.8.2-arm64-darwin) sha256=e6dd0d72a9798427cc8bf996de17904e3df635f81e2b475d1011b91b79e87673
-  ferro-kdl (0.8.2-x64-mingw-ucrt) sha256=4b6e9fac9c3a4c00c1296b190d1a3d655fdc4707dcc08eb957b45970e9c72452
-  ferro-kdl (0.8.2-x86_64-linux-gnu) sha256=f65e4ba6c7b8953e75b4096346e2e1a9a04dbe14adc989cb82264c280ec63455
-  ferro-libc (0.1.2-arm64-darwin) sha256=311a3c3d954b20e53cb983cd86abe7d879ae4f395779274bc7aa9ebeddd78531
-  ferro-libc (0.1.2-x64-mingw-ucrt) sha256=d43ac1bb218db87d3e7ec1935af58fe5dc979c54e793f7944031c623e1fc0a64
-  ferro-libc (0.1.2-x86_64-linux-gnu) sha256=829cf59c67bf8767e1cf0cbf1ffe6beada011018e17d3550b29f2a958adb4e2d
-  ferro-log (0.1.1-arm64-darwin) sha256=f2dfe7e77d100ba083a025ddd32780177803d7f4ba21137956664a2f785a6998
-  ferro-log (0.1.1-x64-mingw-ucrt) sha256=425e746383d8a5e991cdcb6cec01061854ef8c847e947b9af147a0309737b960
-  ferro-log (0.1.1-x86_64-linux-gnu) sha256=f228fc16870cccd21efe214e911810bcbcdb6c45d1324976fd2ecc31bcf8d2da
-  ferro-magnus (0.1.2-arm64-darwin) sha256=dd58b904d8335d41321a43674166ea45cebcacea02453717f46d77b8571c4bec
-  ferro-magnus (0.1.2-x64-mingw-ucrt) sha256=ae539936d76ca7a0d58eb886956a3e8b6abffd61ee8c7142099c4999dbdd7c98
-  ferro-magnus (0.1.2-x86_64-linux-gnu) sha256=0fe332463127e2a8c75eac6bbe1c54c572ee5139e586778dcbe6b082d6d523f0
-  ferro-memchr (0.1.2-arm64-darwin) sha256=f93068c3f5a6ee0986477f04abe1e0b29b9973996b84d8e84472069e17103d6e
-  ferro-memchr (0.1.2-x64-mingw-ucrt) sha256=475b33617413b4cf5a1f58d8b88248354d6bdb49fc9f56abe09e131e2fd2ae82
-  ferro-memchr (0.1.2-x86_64-linux-gnu) sha256=97eb00ce5ab8778175985bc1ce3d9c6f0766f107a94e591717dd7e93a71eaefd
-  ferro-miette (0.1.1-arm64-darwin) sha256=55b6213c680c1302d254322cea0cf7f1d2edfb9479e7bd778cb7241406545d17
-  ferro-miette (0.1.1-x64-mingw-ucrt) sha256=a5b1c79af6e8d4fecf5dbf26fff5efc77400f354a28c6e4c9ee8efd0c7f81dbe
-  ferro-miette (0.1.1-x86_64-linux-gnu) sha256=c44476a53a7508f5686ef976989092b513e9b5547088c742cda4f2e7741cf457
-  ferro-num_traits (0.1.1-arm64-darwin) sha256=2dba841bee2fec9de86c3d633c18d10d1e41527553989637f7b4466859c245d4
-  ferro-num_traits (0.1.1-x64-mingw-ucrt) sha256=0904ec43fa507db59680376a2c47e43e811ada195e4893e3a1bb92f6366263b8
-  ferro-num_traits (0.1.1-x86_64-linux-gnu) sha256=404d1a34f11a3f3a59a34bcbccde6cdcbd2b00f6ac7c69bd85b6d04297b0143d
-  ferro-once_cell (0.1.1-arm64-darwin) sha256=d6abdd6ddf81ede3f15349ff90ba6e039cac99e92efdd52d6a83520a1402a99d
-  ferro-once_cell (0.1.1-x64-mingw-ucrt) sha256=94faa8b9de5ef12cf824fd3087eaa3603fd5e8d5fc93f65548a3c39c2e3e2d51
-  ferro-once_cell (0.1.1-x86_64-linux-gnu) sha256=f61a33ff61897a1821b30001d7ebcbf1781659a328a0a65d940a08215251a527
+  ferro-cfg_if (0.1.2-arm64-darwin) sha256=9e72efb474e2fe1865710428cd790d160baecbb2c7b5e6a728fbb02b904e5612
+  ferro-cfg_if (0.1.2-x64-mingw-ucrt) sha256=de882fa00c074210f526a92ddf6a684a3b3be9ea8ed49bc240c868489aa7d03b
+  ferro-cfg_if (0.1.2-x86_64-linux-gnu) sha256=887c41c312638a20b78a51ca732029d2deab8596ca455bad8a0c3ac6866e6189
+  ferro-either (0.1.2-arm64-darwin) sha256=567776b952b424e717a6585b50f7ab677e8fbdd7146f4f180d24fb93db04aa36
+  ferro-either (0.1.2-x64-mingw-ucrt) sha256=029e2c1d8be4cc94a954a934e54d2840b7eea1fe57a0e368f95c087094452c5e
+  ferro-either (0.1.2-x86_64-linux-gnu) sha256=5d00d92308d7db0f0ae30c4719a565579d34cdd40bad999a2daf38256bd487d1
+  ferro-kdl (0.9.0-arm64-darwin) sha256=03cbcc7d9604288184bf18acab765505b4574253128f890808426a1dd05ca029
+  ferro-kdl (0.9.0-x64-mingw-ucrt) sha256=616d609b59ae3cf6c419168c56f55869c54faad47c290236cb3609025d6893de
+  ferro-kdl (0.9.0-x86_64-linux-gnu) sha256=b4490fda1f2897fd9944f848ae7c5f502e5cd77a050ee2bc636f6742c14d22c0
+  ferro-libc (0.1.3-arm64-darwin) sha256=8b8816a4d83beabe5da7555c69bf38d46d4749b6bdfaca2e95f26c660da9a3d4
+  ferro-libc (0.1.3-x64-mingw-ucrt) sha256=0cc0a8f4b84bec66f9e1943d4f2e571d0167d6fa623f0a64696df255045e8494
+  ferro-libc (0.1.3-x86_64-linux-gnu) sha256=9f2fd3d9500b42671f9a49a08d8d12bac17db58ad873fd1253a764ec56f74b54
+  ferro-log (0.1.2-arm64-darwin) sha256=80fc563bd171f3149693e7dc7f91d975b9a7d27362c68d59ceb82516dfcc49a4
+  ferro-log (0.1.2-x64-mingw-ucrt) sha256=6a03a41ddf3efaa6252d2bfc3cfd2f214b3ce58e3d8b183118b20526c77e23cd
+  ferro-log (0.1.2-x86_64-linux-gnu) sha256=72579bc9dc6d62910b3b3a2c5e59d8ce1f248c05466995264375105068055a0b
+  ferro-magnus (0.1.3-arm64-darwin) sha256=0a8ff7ab3e6ef33a8186136f2b489e6bbcccd7ea763691a7d4e88d636bf64ab9
+  ferro-magnus (0.1.3-x64-mingw-ucrt) sha256=ad37bf433841a213030483e2c68a5c703a9843c2e0276ecc9e04226ca93eb653
+  ferro-magnus (0.1.3-x86_64-linux-gnu) sha256=1c0929dbba79c1fa99b8300e1c81608e5f9be173cab5af6b8183378421b54eec
+  ferro-memchr (0.1.3-arm64-darwin) sha256=663774026ff29a4c8cebcc0a75431dae2b7adbff0d9177aeb606a46bff48c936
+  ferro-memchr (0.1.3-x64-mingw-ucrt) sha256=0339d4517ca5cfe119735e76cfc2abb6b7ebbeab449e19f08442a42fca8547a2
+  ferro-memchr (0.1.3-x86_64-linux-gnu) sha256=c444e4fd21ba42803470716d1299b06fc6d0d351f7fc737eb8f2ffe0b508c74a
+  ferro-miette (0.1.2-arm64-darwin) sha256=55feae549db43ae8a9fbf93d565483e11bb9daf0b5ef979f242709cc389bb3f9
+  ferro-miette (0.1.2-x64-mingw-ucrt) sha256=06d5581a2014c36c89ee967fd4ce089a7358e391df289a424c761d55c3e41d1d
+  ferro-miette (0.1.2-x86_64-linux-gnu) sha256=42a55c76c7ccb780014a99f97343ff03a6614476867c97e8ab6d26596f0cbe31
+  ferro-num_traits (0.1.2-arm64-darwin) sha256=b944faada8a60a896214fabeeb9c384025cae1aba000d13481ac2068829133fb
+  ferro-num_traits (0.1.2-x64-mingw-ucrt) sha256=d849beba2d65e3b762c90db988aa94c5b773759c2ebe60f072bc9c899f0bc93f
+  ferro-num_traits (0.1.2-x86_64-linux-gnu) sha256=75afb906bd146b034ecfc5c0d0d20386eb8e2a0a69dd901e82081bfadb28aff6
+  ferro-once_cell (0.1.2-arm64-darwin) sha256=ffe745a98205a923d4f11073bfa3b16b196eeb4fba8c47b04ad2a08a2308db75
+  ferro-once_cell (0.1.2-x64-mingw-ucrt) sha256=065cdd1e4404428d77273ff2e2e1aed2c78c7f1ed850cec9c8fa52a03979ce05
+  ferro-once_cell (0.1.2-x86_64-linux-gnu) sha256=a95d240544867622ea8c3d2787a76e639d7191218a6676a046e4baf7d4be36d9
   ferro-rb_sys (0.1.2-arm64-darwin) sha256=1ffdb48c65f4ed14284cb1cd79901cc1c13a65a0dbfc43064f45f86f1a5d1160
   ferro-rb_sys (0.1.2-x64-mingw-ucrt) sha256=f79b3461736eae7e2746ccecdcf686f669b8e33cab623ee88ddfda7625c31ee7
   ferro-rb_sys (0.1.2-x86_64-linux-gnu) sha256=558a118fd0661fff3868967136f83d7c022b1aa4c851973f86d46382b7118e64
-  ferro-regex (0.1.2-arm64-darwin) sha256=0570ca365fab2497cf82f97eb3768167e7cc10ec5523b11cae479aa5293bc366
-  ferro-regex (0.1.2-x64-mingw-ucrt) sha256=f8beb05dfb8c6300e23ee95f65d0bcb73388df61fdfe5b7e7274025c60e7a45b
-  ferro-regex (0.1.2-x86_64-linux-gnu) sha256=80dc07b8d8d0ce67cc35cf7d46f23d28a36d8f723bd832825c6f35f0cbe6e0c1
-  ferro-serde (0.1.1-arm64-darwin) sha256=11f9a1f4c0f114f746a0157267f488296691dd891a71052dc285a3da1b53bdd3
-  ferro-serde (0.1.1-x64-mingw-ucrt) sha256=fbd5f5b48b7a0d8cfa991950ef25f796a197109adc857cf9ff9beebdca6904f5
-  ferro-serde (0.1.1-x86_64-linux-gnu) sha256=e3b0f429abff2c8afabb030b2380bd81c16762d9eea0f67e97101de3b5675b4b
-  ferro-serde_core (0.1.1-arm64-darwin) sha256=cb048232e22620691eb09f422eb47535535550dd91a1308b3802d7753a067245
-  ferro-serde_core (0.1.1-x64-mingw-ucrt) sha256=2ab58b1a2c7410637b5cee21418d26a8294d4f5fd78475dc04688c9e9ac27ff0
-  ferro-serde_core (0.1.1-x86_64-linux-gnu) sha256=ad1aca1c919cd3c8bccd5b9f8368c6d825cf0f5b2939477e910fc19a6c73aec3
+  ferro-regex (0.1.3-arm64-darwin) sha256=cfb557a9c5a0743a1da65be28886074a4beea1d219b0871365530181b441b722
+  ferro-regex (0.1.3-x64-mingw-ucrt) sha256=ca54ada0d0dfbff07d6dc702620ccfbafe8e46f1769bbe67872f5905d935cd1b
+  ferro-regex (0.1.3-x86_64-linux-gnu) sha256=e8937de5dd2c1c350ede3828522e7c56456c77120a5d88abdffd80cd6d809456
+  ferro-serde (0.1.2-arm64-darwin) sha256=60c3e702a0cb6b95e0918b9f2ebd485c16de70955c8b4bab81db6ce25a24f42a
+  ferro-serde (0.1.2-x64-mingw-ucrt) sha256=41d2ba14a7098a0314e11887828bf13822a238b1eba8309c632468742f05f732
+  ferro-serde (0.1.2-x86_64-linux-gnu) sha256=2153a44b40e25e9995900382597a7cc1ea1d4d264f39a776961d7a16e7212022
+  ferro-serde_core (0.1.2-arm64-darwin) sha256=100516f5bf81455b655e1055a1e40f26b77a85b4de518314d61d1a0c04b2daad
+  ferro-serde_core (0.1.2-x64-mingw-ucrt) sha256=d50183de5506ce1a560cdaa4d69b6824c074bae5c7a0796085338abe5e4a7b35
+  ferro-serde_core (0.1.2-x86_64-linux-gnu) sha256=f58ebaf4412c702cae42c7546e886e86eecd4d41a493a7f7c82043538d388cc9
   ferro-std (0.1.2-arm64-darwin) sha256=b461d026ea0486680d6480045ebd52bbac0dcb24ec2f0b55fe595bda57efcbdf
   ferro-std (0.1.2-x64-mingw-ucrt) sha256=d0efe3eb93bfea9c720e8f346fb31dc0d5c5ec1d9d8b33a1e60b0b0f2210eb75
   ferro-std (0.1.2-x86_64-linux-gnu) sha256=1f639d8a38dbeab40f1c53b3f8acec393cc396832c8a607252e1f9d34d304357
-  ferro-thiserror (0.1.1-arm64-darwin) sha256=88e32cfc83bf93e4c66b9f3ee05e1f3c629a9fb6f2d6cb53a49507c995faec77
-  ferro-thiserror (0.1.1-x64-mingw-ucrt) sha256=180f89fa52c67fa89aee22296c39a0602039d7fdcb45676f56e0f01a28a84451
-  ferro-thiserror (0.1.1-x86_64-linux-gnu) sha256=ec24b18197e56470dd1ac5a7aa2407229a1a894a08edb52df21280a3f6377c0a
-  ferro-unicode_width (0.1.1-arm64-darwin) sha256=85bc9ef90e4a37204dc7315f038d87eee519650e16d24254d3a678bb97dbe430
-  ferro-unicode_width (0.1.1-x64-mingw-ucrt) sha256=77eb4f88a05779355c9fb9342df9de7da7b11e80e4d4e6601efd48f3139b8cb0
-  ferro-unicode_width (0.1.1-x86_64-linux-gnu) sha256=fdf70e380098535729ee6b0c2525b95b22394f9f53887d0d9e048ab7e1f00bd3
-  ferro-usage_lib (0.14.2-arm64-darwin) sha256=ba698af30b6e29bf8958de911ea969d36453b079adf1010ca3ef91d8bd7a4eac
-  ferro-usage_lib (0.14.2-x64-mingw-ucrt) sha256=96e08b1632f62b90d0ca4019f60bcd340d7adc6f4a995dfdcdb1b2f74d5b67b7
-  ferro-usage_lib (0.14.2-x86_64-linux-gnu) sha256=6932b6771229c256f464565c54f9a52f62df45143b6539a5d7223be134209392
-  ferro-winnow (0.1.1-arm64-darwin) sha256=4e3bd9e58468979e814727f2e416819bf901514e5dcd711fdbd3b4add1104b83
-  ferro-winnow (0.1.1-x64-mingw-ucrt) sha256=548d0fbd4d72c6b5d6960e117c7bed1890cc31c4f3086e4b4af0e3ee57f51cc6
-  ferro-winnow (0.1.1-x86_64-linux-gnu) sha256=a7eac50694c5320dbc730cad7cae05cb77c7956cba17f71f12c5de5e5c5c3205
+  ferro-thiserror (0.1.2-arm64-darwin) sha256=811520c7de222f04d35029478c200c3af52d260050ed95610c70fd1c6575ec20
+  ferro-thiserror (0.1.2-x64-mingw-ucrt) sha256=c37b909cc8021466f505394b97793ea27e2f5e4554bd988ab109bdde6c58d5f2
+  ferro-thiserror (0.1.2-x86_64-linux-gnu) sha256=981fc478eaf1c59969531ae792def033de0a7d36634625567a36d06aa43f466d
+  ferro-unicode_width (0.1.2-arm64-darwin) sha256=fc5fb83fb9725e823acd5533bdd78d730678a01704ae9e7124a1a31c95c5f1ee
+  ferro-unicode_width (0.1.2-x64-mingw-ucrt) sha256=b5e739eec83347612bbdaf5a7f2804847d49a0932b40bdd67ce34d4084fedfaf
+  ferro-unicode_width (0.1.2-x86_64-linux-gnu) sha256=98ca134d253d805a23210e7aea7a59886c4e8305616b846bd2e508a2c95efb8c
+  ferro-usage_lib (0.15.0-arm64-darwin) sha256=341aab9cabdee7f5eb81867553335c8dfbe8428938f4c6164e4a0e1f53578dbb
+  ferro-usage_lib (0.15.0-x64-mingw-ucrt) sha256=34177270255c3337ff1cfc8ff74d011cb6b1bdda75e192c2ad19ffee79fdeaba
+  ferro-usage_lib (0.15.0-x86_64-linux-gnu) sha256=5b39776c653cdd9742a9e0afb0b5f0b8b49222d4ebe599b413ae3bfa3bb4ebc4
+  ferro-winnow (0.1.2-arm64-darwin) sha256=1199cc63ed5f0d5257072bd6d2e660a790e3d31ff32efc6fcc56a431e98c7cae
+  ferro-winnow (0.1.2-x64-mingw-ucrt) sha256=52e250ef36b3894d76876bbb926b8890dedf5ba86f10f134410dd5cf1275456e
+  ferro-winnow (0.1.2-x86_64-linux-gnu) sha256=264827361d5679502ba62dbe6e5580a61ad56678cf64b65da9c90048a0d080d7
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
   fiddle (1.1.9) sha256=1caf25cf1d98005b30de44dc6a5f9db7b3bc599e880a30596b9ecdc1376904e2
   fileutils (1.8.2) sha256=351a01fb4870db69bb9a8d8d5ab816680d859724b80eb026f31ddd48057e5a4a
   flay (2.14.5) sha256=2f6c97ade18eacc87dabdc8a1a2fa5cbd80b84eb0e290cea7af257ac0801a206
-  fledge (0.37.6-arm64-darwin) sha256=3d35a98b6b89a27bf51ae8256fee37ed0bf7bfdd0d9a610d54aa2351a6ff0413
-  fledge (0.37.6-x64-mingw-ucrt) sha256=d29531a16dddf7b34e74818e105d74eb718cf2f1ae9fe9fd503d108a1559e094
-  fledge (0.37.6-x86_64-linux-gnu) sha256=6c10274d4a478844dbb8b60adb385ed3f8a3ea22ef9b31ae74e4dec0d7a913a0
+  fledge (0.37.7-arm64-darwin) sha256=c914fdaa3b9c29a5914f18e96f3798f83e51e6bff76cc87e06c682fd3c44b6ea
+  fledge (0.37.7-x64-mingw-ucrt) sha256=003fa3777e3d36b5df41ed501566a3cb024837d293814680aa70e3fed9d2a1d9
+  fledge (0.37.7-x86_64-linux-gnu) sha256=4d30bbff27309fe8d76b6fcc5818e7dc60b9502cfe542d974f62ee1f46ecd5ff
   flog (4.10.0) sha256=2343b36f8cbd7bf0c1236a5669eb9a38e2ea8f92f5a02bfd79585be5c55a1a40
   ice_nine (0.11.2) sha256=5d506a7d2723d5592dc121b9928e4931742730131f22a1a37649df1c1e2e63db
   json (3.3.1) sha256=004ae4a1c1b110632839e176f9307b9fba95852ec92b27fbfe897e09db94ba04

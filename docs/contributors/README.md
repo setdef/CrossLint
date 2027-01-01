@@ -164,7 +164,7 @@ The comment at the top of each workflow file describes it in full.
 
 ## Releases
 
-A push to `trunk` releases CrossLint when `CHANGELOG.md` lists something under `## [Unreleased]`. Nobody picks the version, pushes a tag, or dates the changelog: [Cutter](https://github.com/setdef/Cutter/blob/v3.2.0/docs/README.md) does, in the run of `ci.yml` that the push starts.
+A push to `trunk` releases CrossLint when `CHANGELOG.md` lists something under `## [Unreleased]`. Nobody picks the version, pushes a tag, or dates the changelog: [Cutter](https://github.com/setdef/Cutter/blob/v3.2.1/docs/README.md) does, in the run of `ci.yml` that the push starts.
 
 1. Before the tests, Cutter pushes a commit to `trunk`, such as `chore: release v0.6.0`, with the next version in `crosslint.usage.kdl`, `Gemfile.lock`, and `docs/reference/cli.md`, and with a dated heading in the changelog over the entries.
 2. The run's other jobs test that commit and build its archives.
@@ -172,18 +172,18 @@ A push to `trunk` releases CrossLint when `CHANGELOG.md` lists something under `
 
 When a job fails twice, the build cop takes Cutter's commit back, and the entries are under `## [Unreleased]` again.
 
-- **Start an entry with `**Breaking:**` when the change breaks something people rely on.** Cutter chooses the version from the entries: a breaking one, or any under `### Removed`, raises the middle number before 1.0.0, and the others raise the last. Without the marker, people's tools install the change as if it were safe: [How Cutter picks a version](https://github.com/setdef/Cutter/blob/v3.2.0/docs/explanation/versions.md).
+- **Start an entry with `**Breaking:**` when the change breaks something people rely on.** Cutter chooses the version from the entries: a breaking one, or any under `### Removed`, raises the middle number before 1.0.0, and the others raise the last. Without the marker, people's tools install the change as if it were safe: [How Cutter picks a version](https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/versions.md).
 - **Land a change without its entry to keep it out of a release's notes until it's ready,** and add the entry when it is. The code goes out with the next release either way, so it has to be fit to ship.
 - **After a rebase, look where your entry went.** When Cutter has dated the section meanwhile, Git can put the entry under the released version's heading without a conflict. Move it back to `## [Unreleased]`.
 - **Leave the version in the files alone.** Cutter never lowers a number, and releases nothing while a file states a higher one than the next release's. [`.config/cutter.yml`](../../.config/cutter.yml) lists the places that state it.
-- **1.0.0 is the maintainer's.** Cutter releases it only when its commit and the tag `v1.0.0` are pushed together: [How to release 1.0.0](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/release-1.0.md).
-- **Move every pin of Cutter together,** in `ci.yml` and `build-cop.yml`, and the release in the first line of `.config/cutter.yml`. Then check the project with the `cutter` of that release, from [Cutter's releases](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/get-cutter.md):
+- **1.0.0 is the maintainer's.** Cutter releases it only when its commit and the tag `v1.0.0` are pushed together: [How to release 1.0.0](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/release-1.0.md).
+- **Move every pin of Cutter together,** in `ci.yml` and `build-cop.yml`, and the release in the first line of `.config/cutter.yml`. Then check the project with the `cutter` of that release, from [Cutter's releases](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/get-cutter.md):
 
   ```console
   $ cutter lint --places
   ```
 
-To stop a release that is under way, follow [How to stop a release](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/stop-a-release.md). When Cutter needs a person, it files an issue in this repository, labeled `cutter`, that says what to do.
+To stop a release that is under way, follow [How to stop a release](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/stop-a-release.md). When Cutter needs a person, it files an issue in this repository, labeled `cutter`, that says what to do.
 
 ## The documentation site
 

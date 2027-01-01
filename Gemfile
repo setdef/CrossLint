@@ -26,7 +26,7 @@ end
 # (BUNDLE_WITHOUT). The version is exact, since each Fledge brings the Ruby
 # of the app: mise.toml pins the same Ruby, so change them together.
 group :fledge do
-  gem "fledge", "0.37.6"
+  gem "fledge", "0.37.7"
 end
 
 group :test do

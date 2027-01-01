@@ -50,7 +50,7 @@ linux-arm64 = { asset_pattern = "alibi-aarch64-linux.tar.gz" }
 windows-x64 = { asset_pattern = "alibi-x64-mingw-ucrt.zip" }
 
 # On Windows, the Ruby that Fledge's x64 Windows runtime carries: the
-# ruby that outfit-rb/builds' v1.5.0 release publishes for it (Fledge 0.37.6
+# ruby that outfit-rb/builds' v1.5.0 release publishes for it (Fledge 0.37.7
 # pins that release), by the SHA-256 in the release's SHA256SUMS. mise's
 # http backend refuses a download whose SHA-256 differs, unpacks the
 # archive's one folder, and puts its bin/ on PATH.

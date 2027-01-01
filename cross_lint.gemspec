@@ -27,10 +27,10 @@ Gem::Specification.new do |spec|
 
   # setdef's binding of kdl-rs, whose nodes and values know where they are
   # written. Before its 1.0.0, a minor release can break its API.
-  spec.add_dependency "ferro-kdl", "~> 0.8.2"
+  spec.add_dependency "ferro-kdl", "~> 0.9.0"
 
   # setdef's binding of usage-lib, the library behind the usage CLI, which
   # reads crosslint.usage.kdl and parses the command line by it. Before its
   # 1.0.0, a minor release can break its API.
-  spec.add_dependency "ferro-usage_lib", "~> 0.14.2"
+  spec.add_dependency "ferro-usage_lib", "~> 0.15.0"
 end

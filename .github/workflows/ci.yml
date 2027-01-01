@@ -108,7 +108,7 @@ jobs:
   # the release's.
   prepare:
     name: Prepare
-    uses: setdef/Cutter/.github/workflows/prepare.yml@d5b7f890245c1b165b79b84a6d6204e9e3f0dd74 # v3.2.0
+    uses: setdef/Cutter/.github/workflows/prepare.yml@af27d72582dca70eefb36c76942c289784d66bdc # v3.2.1
     permissions:
       contents: write
       actions: read
@@ -466,7 +466,7 @@ jobs:
     name: Release
     needs: [prepare, check, test-macos, test-windows, build, smoke, archives]
     if: ${{ !cancelled() }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d5b7f890245c1b165b79b84a6d6204e9e3f0dd74 # v3.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@af27d72582dca70eefb36c76942c289784d66bdc # v3.2.1
     permissions:
       contents: write
       actions: write
