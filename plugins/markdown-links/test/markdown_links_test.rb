@@ -201,6 +201,22 @@ module CrossLint
       assert_equal [], findings(check("index.md" => "[a](notes.md#x)\n"))
     end
 
+    def test_checks_the_path_of_a_link_with_a_colon_or_two_slashes_after_its_start
+      messages = findings(check("index.md" => "[a](gone/a:b) [b](docs//gone)\n")).map(&:last)
+
+      assert_equal ["docs//gone", "gone/a:b"], messages.sort
+    end
+
+    def test_takes_no_start_of_a_name_for_a_folder
+      assert_equal ["docs/gui"], findings(check("index.md" => "[a](docs/gui)\n")).map(&:last)
+    end
+
+    def test_checks_no_anchor_of_a_file_with_md_inside_its_name
+      write(@root, "notes.md.txt", "")
+
+      assert_equal [], findings(check("index.md" => "[a](notes.md.txt#x)\n"))
+    end
+
     private def check(files)
       files.each { |path, text| write(@root, path, text) }
       write(@root, ".config/crosslint/config.kdl", LISTED)
