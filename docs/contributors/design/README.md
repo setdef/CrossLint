@@ -7,6 +7,7 @@ How each part of CrossLint works, and why: its concepts, how its pieces fit, why
 - [Plugins](plugins.md): the engine and its plugins, plugin commands, helpers that a program runs, how the Angular plugin's JavaScript is typed and checked, helpers on CrossLint's Ruby, and shared plugins.
 - [Public Ruby](public-ruby.md): the classes a helper on CrossLint's Ruby can use, how every other class stays private, and how to make one public.
 - [Debt](debt.md): the debt file's format, matching violations to entries, and updating.
+- [The package for PyPI](pypi.md): how a wheel without the app brings it from the GitHub release, and why.
 - [Replacing ng-nudge](ng-nudge.md): what must carry over from ng-nudge, and its defects CrossLint doesn't copy.
 
 To report a mistake in any of these pages, [post on the forum](https://forum.setdef.com/c/crosslint).

@@ -24,9 +24,10 @@
 # Every run also builds the app with Fledge on each platform in the
 # README's Compatibility table, packs it as
 # crosslint-VERSION-PLATFORM.tar.gz (.zip on Windows), runs `rake
-# build:check` on the app it built and on the packages that Fledge wrote
-# beside it for RubyGems.org and npm, each installed with its registry's
-# tool, and unpacks each archive on a computer
+# build:check` on the app it built, on the packages that Fledge wrote
+# beside it for RubyGems.org and npm, and on a wheel for PyPI, which downloads
+# the app, each installed with its registry's tool, and unpacks each archive
+# on a computer
 # of the same platform, with no Ruby on PATH, to run `crosslint --version`,
 # `crosslint --help`, and `crosslint check`, the Linux one on the oldest
 # glibc that CrossLint supports. So a commit that breaks the build turns its own
@@ -314,7 +315,7 @@ jobs:
         with:
           cache_save: ${{ github.ref == 'refs/heads/trunk' }}
           version: 2026.12.10
-          install_args: ruby node
+          install_args: ruby node python uv
 
       # Windows' Ruby is the one Fledge's Windows runtime carries, with the
       # MSYS2 its gems compile with, all from mise.toml, as in test-windows.
@@ -326,7 +327,7 @@ jobs:
         with:
           cache_save: ${{ github.ref == 'refs/heads/trunk' }}
           version: 2026.12.10
-          install_args: http:outfit-ruby http:msys2 http:msys2-usr node
+          install_args: http:outfit-ruby http:msys2 http:msys2-usr node python uv
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
 
@@ -345,6 +346,12 @@ jobs:
         run: .github/scripts/build-archive.sh "$PLATFORM" archives
         env:
           PLATFORM: ${{ matrix.platform }}
+
+      # The launcher that PyPI gets, which starts a program in another way on
+      # Windows. The Linux job's rake check runs these tests too.
+      - name: Test the package for PyPI
+        timeout-minutes: 5
+        run: bundle exec rake test:pypi
 
       # Runs the app the build left in build/dist, and installs the packages
       # there, so that an app or a package that fails build:check's tasks
@@ -421,10 +428,12 @@ jobs:
   # Sorts what the build jobs made, once the archives have passed their
   # smoke tests, into an artifact for each place it goes to: release, with
   # the archives and the gems, which Cutter publishes on GitHub, and takes the
-  # gems from there to RubyGems.org; and npm-packages. An npm package in the
-  # GitHub release would break `mise use`: mise picks it over the archive. In
-  # a run that is to release a version, the job also signs a build provenance
-  # attestation for each file of the release and for SHA256SUMS,
+  # gems from there to RubyGems.org; npm-packages; and wheels, which this job
+  # writes, since each wheel has the SHA-256 of the archive that it downloads.
+  # An npm package in the GitHub release would break `mise use`: mise picks it
+  # over the archive. In a run that is to release a version, the job also
+  # signs a build provenance attestation for each file of the release and for
+  # SHA256SUMS,
   # so that `gh attestation verify` can check a download against this
   # repository. The provenance shows the commit that started the run,
   # not the one that Cutter made on top of it. Cutter writes the SHA256SUMS
@@ -447,6 +456,17 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          persist-credentials: false
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache_save: ${{ github.ref == 'refs/heads/trunk' }}
+          version: 2026.12.10
+          install_args: ruby python uv
+
       # Each artifact in a folder of its own, since every platform's build
       # writes the gem and the npm package that have no platform in their
       # names. Theirs come from the Linux build.
@@ -470,6 +490,12 @@ jobs:
           cp built/packages-linux-x86_64/crosslint-[0-9]*.tgz npm/
           ls -l release npm
 
+      - name: Write the wheels for PyPI
+        timeout-minutes: 5
+        run: |
+          ruby tasks/pypi_wheels.rb release wheels
+          [ "$(ls wheels/*.whl | wc -l)" -eq 3 ]
+
       # Before SHA256SUMS is written there: Cutter stops a release whose
       # artifact holds a file of that name, since it writes its own.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -486,6 +512,14 @@ jobs:
         with:
           name: npm-packages
           path: npm/
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels
+          path: wheels/*.whl
           if-no-files-found: error
           overwrite: true
           compression-level: 0

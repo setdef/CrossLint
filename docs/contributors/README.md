@@ -102,7 +102,8 @@ $ mise exec -- bundle exec rake check
    7. `rbs validate` of `sig/`, and of [the public signatures](design/public-ruby.md) alone, and a check that every class and every method but the private ones has a doc comment in `sig/`.
    8. RubyCritic, `reuse lint`, and Steep.
    9. Each built-in plugin's tests on the oldest Node that its `package.json` supports.
-   10. A build of [the documentation site](#the-documentation-site), which the check throws away, so that a broken link or image, or a page for a private class, fails before the push.
+   10. The tests of [the package for PyPI](design/pypi.md), with a coverage of 100%.
+   11. A build of [the documentation site](#the-documentation-site), which the check throws away, so that a broken link or image, or a page for a private class, fails before the push.
 2. The tests, with a coverage of 100% for each file.
 3. The same tests under RBS's runtime type checker, which write their coverage report to `coverage/rbs`.
 
@@ -152,7 +153,7 @@ Without `-s`, `pym` makes red rabbits from every file in scope: more than ten th
 GitHub runs three workflows for a push to `trunk`, `fast.yml`, `ci.yml`, and `docs.yml`, and a fourth, `build-cop.yml`, when a run of `fast.yml` or `ci.yml` ends. A fifth, `mutation.yml`, runs on a schedule.
 
 - [`fast.yml`](../../.github/workflows/fast.yml) runs for each push to `trunk` or a release branch, and for each pull request. On Linux, it sets the clone up with `tasks/setup.rb` and runs `rake check`, so that each commit gets a verdict. Its checkout, like `ci.yml`'s for `rake check`, has the whole history, since the build of the site reads every release tag.
-- [`ci.yml`](../../.github/workflows/ci.yml) runs on pushes to `trunk` in batches, for every pull request, and for the tag `v1.0.0`. It runs `rake check` on Linux, and the tests on macOS and Windows. It also builds the app with Fledge for each platform, and smoke-tests each archive, the Linux one on [the oldest glibc CrossLint supports](#moving-fledge). Its jobs that call `setdef/Cutter` [release](#releases) what the run tested, and [publish its packages](#the-package-registries).
+- [`ci.yml`](../../.github/workflows/ci.yml) runs on pushes to `trunk` in batches, for every pull request, and for the tag `v1.0.0`. It runs `rake check` on Linux, and the tests on macOS and Windows. It also builds the app with Fledge for each platform, and smoke-tests each archive, the Linux one on [the oldest glibc CrossLint supports](#moving-fledge). It writes the wheels for PyPI from the archives that passed. Its jobs that call `setdef/Cutter` [release](#releases) what the run tested, and [publish its packages](#the-package-registries).
 - [`build-cop.yml`](../../.github/workflows/build-cop.yml) calls the build cop of `setdef/Cutter`, which watches `fast.yml` and `ci.yml` on `trunk`. When a run is red, the build cop runs the failed jobs again. When they fail again, it takes back Cutter's commit for the release, if the run made one, finds the commit that broke `trunk`, bisecting the batch when the run tested several commits, and reverts that commit.
 - [`docs.yml`](../../.github/workflows/docs.yml) builds [the documentation site](#the-documentation-site) and publishes it to GitHub Pages. It runs for each push to `trunk`. `ci.yml`'s last job starts it after a release, and after a push by the build cop. You can also start it by hand. The build cop doesn't watch it, since publishing the site can fail for a reason that no commit caused.
 - [`mutation.yml`](../../.github/workflows/mutation.yml) runs every night, and when started by hand, on Linux. It sets the clone up as `fast.yml` does, installs `pym` into the Ruby that runs the tests, and runs a full verification, which fails the job when `pym` pulls the andon cord or can't finish. It keeps the verification log as the artifact `error-proofing-verification-log`. The build cop doesn't watch it, so a red run reverts no commit.
@@ -211,6 +212,7 @@ On each platform that it releases an archive for, CrossLint supports the system 
 
 - **The versions users read:** the [README's Compatibility table](../../README.md#compatibility) and the sentences under it, the reason [Run CrossLint in CI](../how-to/run-in-ci.md) gives for its runner, and the systems in `long-description` in `fledge.kdl`, which the gem's page shows. Add a changelog entry that says which versions changed.
 - **The Linux smoke test's image,** in [`ci.yml`](../../.github/workflows/ci.yml): a system with the oldest glibc the page gives for `x86_64-linux`, with Git, pinned by digest. [`smoke-archive.sh`](../../.github/scripts/smoke-archive.sh) fails there when one of the archive's compiled files needs a newer glibc or libstdc++ than the system has.
+- **The tags of the wheels for PyPI,** in `PLATFORMS` in `tasks/pypi_wheels.rb`, which have pip and uv refuse older systems: the oldest macOS and glibc the page gives.
 - **The macOS runner** of `ci.yml`'s build and smoke test jobs: the oldest macOS the page gives.
 - **Ruby.** Pin the Ruby of that release's runtimes in `mise.toml`, and for Windows, change the download's URL and SHA-256 there.
 

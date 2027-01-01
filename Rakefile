@@ -51,6 +51,15 @@ task "test:quarantined" do
   Rake::Task[:test].execute
 end
 
+# The tests of the launcher that PyPI gets (pypi/), which must run its every
+# line and branch. uv installs what pypi/uv.lock locks into pypi/.venv first.
+desc "Run the tests of the package for PyPI, which must cover all of it"
+task "test:pypi" do
+  python = ["uv", "run", "--locked", "coverage"]
+  sh(*python, "run", "-m", "unittest", "discover", "tests", chdir: "pypi")
+  sh(*python, "report", chdir: "pypi")
+end
+
 # The packages each built-in plugin needs when it runs, which its
 # package-lock.json locks, installed with npm ci and no dev dependencies.
 # The app carries them: Fledge copies the plugin's node_modules with the
@@ -231,7 +240,7 @@ end
 # tests' Node does, and the plugins' packages are installed first, since
 # typecheck would install them while the tests read them.
 CHECK_LANES = [
-  ["usage:lint", "usage:reference", "cutter:lint", "doctest", "crosslint", "alibi", "rubocop", "typecheck", "rbs:comments", "rbs:validate", "rubycritic", "reuse", "steep", "test:oldest_node", "site"],
+  ["usage:lint", "usage:reference", "cutter:lint", "doctest", "crosslint", "alibi", "rubocop", "typecheck", "rbs:comments", "rbs:validate", "rubycritic", "reuse", "steep", "test:oldest_node", "test:pypi", "site"],
   ["test"],
   ["test:rbs"],
 ].freeze
@@ -339,12 +348,16 @@ task "build:check" do
   Rake::Task["build:check:packages"].invoke(app)
 end
 
-# The packages that Fledge wrote beside the app. The command lines end with
-# each of CrossLint's exit statuses, since a package starts the app through a
-# script of its own, which could change one.
+# The packages that Fledge wrote beside the app, and the wheel for PyPI, which
+# this task writes beside them from the archive of the app, to download that
+# archive from this computer. The command lines end with each of CrossLint's
+# exit statuses, since a package starts the app through a script of its own,
+# which could change one.
 task "build:check:packages", [:app] do |_, arguments|
   require_relative "tasks/installed_packages"
   app = File.expand_path(arguments.fetch(:app))
+  packages = File.expand_path("..", File.dirname(app))
+  write_checked_wheel(app, packages)
   Dir.mktmpdir do |project|
     {
       ".config/crosslint/config.kdl" => %(plugin "debt"\nplugin ".config/crosslint/docs"\n),
@@ -357,13 +370,31 @@ task "build:check:packages", [:app] do |_, arguments|
     end
     Bundler.with_unbundled_env do
       system("git", "init", "-q", chdir: project) || abort("rake build:check: git init failed")
-      InstalledPackages.new(packages: File.join(File.dirname(app), ".."), program: app).check(project, [%w[--version], %w[--help], %w[check], %w[check --no-such-flag]]) do |tool|
+      InstalledPackages.new(packages:, program: app).check(project, [%w[--version], %w[--help], %w[check], %w[check --no-such-flag]]) do |tool, command, env|
         puts "crosslint, installed with #{tool}: holds the app's files and answers as the app does"
+        check_signals(command, env) if tool == "uv"
       end
     end
   rescue InstalledPackages::Failure => failure
     abort "rake build:check: #{failure.message}"
   end
+end
+
+# Writes the wheel of the built +app+ into the folder +packages+, where the
+# archive that Fledge wrote is, with the URL of a copy there that has the name
+# a release gives it.
+def write_checked_wheel(app, packages)
+  require_relative "tasks/pypi_wheels"
+  lines = IO.popen([app, "--version"], &:readlines)
+  version = lines.fetch(0)[/ (.+)\+/, 1]
+  archives = File.join(packages, "pypi")
+  FileUtils.rm_rf([archives, *Dir[File.join(packages, "crosslint-*.whl")]])
+  FileUtils.mkdir(archives)
+  built = Dir[File.join(packages, "*.{tar.gz,zip}")].first || abort("rake build:check: no archive in #{packages}; run rake build")
+  FileUtils.cp(built, File.join(archives, "crosslint-#{version}-#{lines.fetch(1)[/built for (\S+)/, 1]}#{built[/\.(tar\.gz|zip)\z/]}"))
+  PypiWheels.new(version:, url: "file:///#{archives.delete_prefix('/')}").write(archives, packages)
+rescue PypiWheels::Failure => failure
+  abort "rake build:check: #{failure.message}"
 end
 
 # Each signal this system can send, sent to the built app while a
@@ -373,18 +404,21 @@ end
 # caught the signal or changed the status. PATH holds only the folders of
 # Git and sh.
 task "build:check:signals", [:app] do |_, arguments|
+  check_signals(File.expand_path(arguments.fetch(:app)))
+end
+
+def check_signals(program, env = {})
   require_relative "tasks/interruption"
-  app = File.expand_path(arguments.fetch(:app))
   finder = private_ruby(:Adapters)::ProcessHelpers.new
   path = %w[git sh].map { |command| File.dirname(finder.find(command) || abort("rake build:check: no #{command} on the PATH")) }.uniq
-  interruption = Interruption.new([app], env: { "PATH" => path.join(File::PATH_SEPARATOR) })
+  interruption = Interruption.new([program], env: env.merge("PATH" => path.join(File::PATH_SEPARATOR)))
   Bundler.with_unbundled_env do
     Interruption.signals.each do |name|
       result = interruption.call(name)
       expected = Interruption::Result.new(said: "crosslint: stopping on SIG#{name}\n", ended_on: Signal.list.fetch(name), left: [])
-      abort "rake build:check: #{app} check on SIG#{name}: expected #{expected.inspect}, got #{result.inspect}" unless result == expected
+      abort "rake build:check: #{program} check on SIG#{name}: expected #{expected.inspect}, got #{result.inspect}" unless result == expected
 
-      puts "#{app} check: says it is stopping on SIG#{name}, ends its helpers, and ends as CrossLint ends on this system"
+      puts "#{program} check: says it is stopping on SIG#{name}, ends its helpers, and ends as CrossLint ends on this system"
     end
   end
 end

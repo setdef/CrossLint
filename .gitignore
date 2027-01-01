@@ -16,3 +16,8 @@
 
 # The packages a plugin's tests install into their fixtures.
 /plugins/*/test/**/node_modules/
+
+# What the tests of the package for PyPI install and write.
+/pypi/.venv/
+/pypi/.coverage
+__pycache__/

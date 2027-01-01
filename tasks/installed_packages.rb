@@ -5,10 +5,11 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 
-# Installs each package that Fledge wrote for this computer, with the tool
-# a person installs it with, and fails where what it installs differs from
-# the built app (rake build:check:packages). The tools install from files and
-# offline, since no check may depend on a registry.
+# Installs each package for this computer, those that Fledge wrote and the
+# wheel for PyPI, with the tool a person installs it with, and fails where
+# what it installs differs from the built app (rake build:check:packages). The
+# tools install from files and offline, since no check may depend on a
+# registry, and the wheel takes the app from a file:// URL.
 class InstalledPackages
   class Failure < StandardError; end
 
@@ -21,6 +22,9 @@ class InstalledPackages
   # the command and of the app's folder in that folder.
   Tool = Data.define(:name, :files, :env, :steps, :command, :app)
 
+  PYPI = File.expand_path("../pypi", __dir__)
+  CROSSLINT_IN_ENV = WINDOWS ? "env/Scripts/crosslint.exe" : "env/bin/crosslint"
+
   TOOLS = [
     Tool.new(
       name: "gem", files: ["crosslint-*-*.gem"], env: -> (folder) { { "GEM_HOME" => folder, "GEM_PATH" => folder } },
@@ -31,6 +35,25 @@ class InstalledPackages
       name: "npm", files: ["crosslint-[a-z]*.tgz", "crosslint-[0-9]*.tgz"], env: -> (_) { {} },
       steps: -> (folder, files) { [["npm", "install", "--global", "--offline", "--no-audit", "--no-fund", "--prefix", folder, *files]] },
       command: WINDOWS ? "crosslint.cmd" : "bin/crosslint", app: "{,lib/}node_modules/crosslint-*/app"
+    ),
+    # The wheel's dependencies come from uv's cache, where rake test:pypi and
+    # the build of the wheel put what pypi/uv.lock locks. The last step is the
+    # first run, which brings the app.
+    Tool.new(
+      name: "uv", files: ["crosslint-*.whl"],
+      env: lambda do |folder|
+        cache = File.join(folder, "cache")
+        # The first two move CrossLint's cache folder, and uv's with it.
+        { "XDG_CACHE_HOME" => cache, "LOCALAPPDATA" => cache, "UV_CACHE_DIR" => IO.popen(%w[uv cache dir], &:read).chomp, "UV_PROJECT_ENVIRONMENT" => File.join(folder, "env") }
+      end,
+      steps: lambda do |folder, files|
+        [
+          ["uv", "sync", "--project", PYPI, "--locked", "--offline", "--no-dev"],
+          ["uv", "pip", "install", "--offline", "--no-deps", "--python", File.join(folder, "env"), *files],
+          [File.join(folder, CROSSLINT_IN_ENV), "--version"],
+        ]
+      end,
+      command: CROSSLINT_IN_ENV, app: "cache/crosslint/{,cache/}apps/*/CrossLint-*"
     ),
   ].freeze
 

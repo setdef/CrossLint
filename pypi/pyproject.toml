@@ -1,0 +1,51 @@
+# The package crosslint on PyPI, which holds no app: its command downloads
+# CrossLint from the GitHub release of its version the first time it runs.
+# tasks/pypi_wheels.rb writes its wheels from a copy of this folder, where it
+# sets the version and adds README.md, LICENSE, and crosslint/release.json.
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crosslint"
+version = "0"
+description = "Checks the rules that span files"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "setdef" }]
+requires-python = ">=3.10"
+# A lower bound alone, so that neither holds back a project's own version.
+# truststore trusts the certificates that the system does, as pip does, and
+# Python from python.org doesn't on macOS.
+dependencies = ["filelock>=3.12", "truststore>=0.10"]
+
+[project.urls]
+Homepage = "https://setdef.github.io/CrossLint/latest/"
+Documentation = "https://setdef.github.io/CrossLint/latest/"
+Source = "https://github.com/setdef/CrossLint"
+Changelog = "https://github.com/setdef/CrossLint/blob/trunk/CHANGELOG.md"
+Issues = "https://forum.setdef.com/c/crosslint"
+
+[project.scripts]
+crosslint = "crosslint:main"
+
+[dependency-groups]
+dev = ["coverage==7.*", "setuptools>=80"]
+
+[tool.setuptools]
+packages = ["crosslint"]
+package-data = { crosslint = ["release.json"] }
+
+# uv installs what the tests and the build need, and not the package.
+[tool.uv]
+package = false
+
+[tool.coverage.run]
+branch = true
+source = ["crosslint"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true
