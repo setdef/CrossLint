@@ -73,16 +73,19 @@ module CrossLint
     # path relative to `root`, which the manifest has on its first line,
     # or nil when it has none or the folder has no manifest.
     # Reads that line alone, as _Configuration#minimum does, and raises
-    # Core::Mistake for that line as it does.
-    def minimum: (String root, String folder) -> Core::MinimumVersion?
+    # Core::Mistake for that line as it does. With `repository`, as
+    # "URL at REF", whose folder this is, every place it gives or raises
+    # at has it (Core::Place).
+    def minimum: (String root, String folder, ?repository: String?) -> Core::MinimumVersion?
 
     # The manifest of the plugin in `folder`, a path relative to `root`,
     # or nil when the folder has none. Raises Core::Mistake, naming the
     # file, at a mistake in it, the line that has the minimum version
     # among them. The mistake names its line too, unless the port can't
     # parse the file. Compares that version with no CrossLint's: the
-    # caller asks `minimum` first.
-    def read: (String root, String folder) -> Core::Manifest?
+    # caller asks `minimum` first. Takes `repository` as `minimum` does:
+    # every place in the manifest, and of a mistake, has it.
+    def read: (String root, String folder, ?repository: String?) -> Core::Manifest?
   end
 
   # Where the core finds a project's files, as Git sees its working tree,

@@ -2,10 +2,10 @@
 
 module CrossLint
   module Core
-    class Place < Data.define(:file, :line)
-      def initialize(file:, line: nil) = super
+    class Place < Data.define(:file, :line, :repository)
+      def initialize(file:, line: nil, repository: nil) = super
 
-      def to_s = [file, line].compact.join(":")
+      def to_s = [repository, [file, line].compact.join(":")].compact.join(": ")
     end
   end
 end

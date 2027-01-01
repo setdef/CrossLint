@@ -88,13 +88,13 @@ module CrossLint
 
       def self.source(path) = File.binread(path).force_encoding(Encoding::UTF_8)
 
-      def self.load(path, file, typed: {}) = new(source(path), file, typed:)
+      def self.load(path, file, typed: {}, repository: nil) = new(source(path), file, typed:, repository:)
 
-      def self.minimum(source, file, typed: {})
-        new(source, file, typed:).minimum
+      def self.minimum(source, file, typed: {}, repository: nil)
+        new(source, file, typed:, repository:).minimum
       rescue Core::Mistake => mistake
         before = lines_before(source, mistake)
-        first = (1..(before.size)).lazy.filter_map { |count| first_nodes(before.take(count).join, file, typed) }.first
+        first = (1..(before.size)).lazy.filter_map { |count| first_nodes(before.take(count).join, file, typed, repository) }.first
         first&.minimum || raise(mistake)
       end
 
@@ -106,19 +106,20 @@ module CrossLint
       end
       private_class_method :lines_before
 
-      def self.first_nodes(source, file, typed)
-        document = new(source, file, typed:)
+      def self.first_nodes(source, file, typed, repository)
+        document = new(source, file, typed:, repository:)
         document unless document.nodes.empty?
       rescue Core::Mistake
         nil
       end
       private_class_method :first_nodes
 
-      def initialize(source, file, typed: {})
+      def initialize(source, file, typed: {}, repository: nil)
         @file = file
-        raise Core::Mistake.new("isn't valid UTF-8", place: Core::Place.new(file:)) unless source.valid_encoding?
+        whole = Core::Place.new(file:, repository:)
+        raise Core::Mistake.new("isn't valid UTF-8", place: whole) unless source.valid_encoding?
 
-        @text = Text.new(source, file, typed)
+        @text = Text.new(source, whole, typed)
         @nodes = @text.nodes
       end
 

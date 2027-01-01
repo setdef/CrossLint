@@ -23,10 +23,11 @@ module CrossLint
         private def unread(folder, path)
           minimum = @manifests.minimum(folder, path)
           minimum.requirement unless minimum.nil? || minimum.met_by?(@crosslint)
-        # A tag whose crosslint line is a mistake is one this CrossLint can't
-        # read, and not a reason to stop the update of every other plugin.
+        # A tag whose manifest has a mistake that hides its minimum version
+        # is one this CrossLint can't read, and not a reason to stop the
+        # update of every other plugin.
         rescue Mistake => mistake
-          "has a crosslint line this CrossLint can't read: #{mistake.location}: #{mistake.message}"
+          "has a #{@manifests.file} this CrossLint can't read: #{mistake.text}"
         end
       end
     end

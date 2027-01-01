@@ -28,16 +28,16 @@ module CrossLint
 
       def file = FILE
 
-      def minimum(root, folder)
+      def minimum(root, folder, repository: nil)
         path = File.join(root, folder, FILE)
-        KDLDocument.minimum(KDLDocument.source(path), shown(folder), typed: TYPED) if File.file?(path)
+        KDLDocument.minimum(KDLDocument.source(path), shown(folder), typed: TYPED, repository:) if File.file?(path)
       end
 
-      def read(root, folder)
+      def read(root, folder, repository: nil)
         path = File.join(root, folder, FILE)
         return unless File.file?(path)
 
-        Reader.new(KDLDocument.load(path, shown(folder), typed: TYPED)).manifest
+        Reader.new(KDLDocument.load(path, shown(folder), typed: TYPED, repository:)).manifest
       end
 
       private def shown(folder) = folder.empty? ? FILE : "#{folder}/#{FILE}"

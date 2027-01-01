@@ -421,6 +421,15 @@ class KDLPluginManifestsTest < Minitest::Test
     assert_refuses 2, %(unknown node "x"; flag takes no children), inside.call(%(flag "--n" help="x" { x; }))
   end
 
+  def test_names_the_repository_in_the_place_of_a_file_that_isnt_valid_kdl_or_utf_8
+    { %(node {\n) => "isn't valid KDL: No closing '}' for child block", "\xFF" => "isn't valid UTF-8" }.each do |source, message|
+      write(@base, "x/plugin.kdl", source)
+      mistake = assert_raises(CrossLint::Core::Mistake) { CrossLint::Adapters::KDLPluginManifests.new.read(@base, "x", repository: "URL at v1") }
+
+      assert_equal "URL at v1: x/plugin.kdl: #{message}", mistake.text
+    end
+  end
+
   def test_names_the_file_alone_for_a_string_that_a_backslash_ends
     assert_refuses nil, "isn't valid KDL: Expected quoted string", %(plugin "debt"\nnode "abc\\)
   end

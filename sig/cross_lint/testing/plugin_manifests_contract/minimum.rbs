@@ -13,6 +13,10 @@ module CrossLint
         # minimum places the minimum version in the manifest's file.
         def test_names_the_manifests_file_as_the_place_of_its_minimum_version: () -> void
 
+        # minimum, given a repository, puts it in the place of the minimum
+        # version.
+        def test_names_the_repository_it_is_given_in_the_place_of_the_minimum_version: () -> void
+
         # minimum places the minimum version on a line before the
         # artifacts'.
         def test_reads_the_minimum_version_of_a_manifest_before_its_other_lines: () -> void
@@ -43,7 +47,7 @@ module CrossLint
 
         # The minimum version `port` reads in "plugins/signatures", which
         # has one.
-        def minimum_of: (_PluginManifests port) -> Core::MinimumVersion
+        def minimum_of: (_PluginManifests port, **String) -> Core::MinimumVersion
       end
     end
   end

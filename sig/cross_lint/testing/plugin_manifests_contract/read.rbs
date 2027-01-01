@@ -31,10 +31,20 @@ module CrossLint
         # read raises a mistake naming the file and the line.
         def test_names_the_file_and_line_of_a_mistake: () -> void
 
+        # read, given a repository, puts it in the place of each thing the
+        # manifest declares, and leaves the manifest's file as it is.
+        def test_names_the_repository_it_is_given_in_the_place_of_each_declaration: () -> void
+
+        # read, given no repository, puts none in a place.
+        def test_names_no_repository_in_a_place_when_it_is_given_none: () -> void
+
+        # read, given a repository, puts it in the place of a mistake.
+        def test_names_the_repository_it_is_given_in_the_place_of_a_mistake: () -> void
+
         private
 
         # The manifest `port` reads in `folder`, which has one.
-        def read_manifest: (_PluginManifests port, String folder) -> Core::Manifest
+        def read_manifest: (_PluginManifests port, String folder, **String) -> Core::Manifest
 
         # The manifest of the "plugins/signatures" folder of the example.
         def signatures_manifest: () -> Core::Manifest

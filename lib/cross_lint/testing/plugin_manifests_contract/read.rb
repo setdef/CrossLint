@@ -45,7 +45,32 @@ module CrossLint
           assert_equal ["plugins/broken/#{port.file}", 2], [mistake.file, mistake.line]
         end
 
-        private def read_manifest(port, folder) = port.read(base, folder) || raise(Minitest::Assertion, "#{folder} has no manifest")
+        def test_names_the_repository_it_is_given_in_the_place_of_each_declaration
+          port = manifests_port(example: ["plugins/signatures"])
+          manifest = read_manifest(port, "plugins/signatures", repository: "URL at v1")
+          policy = manifest.policies.fetch(0)
+          kinds = %i[artifacts policies rules helpers step_policies settings commands steps]
+          declared = kinds.map { |kind| manifest.public_send(kind).fetch(0) }
+          within = [manifest.artifacts.fetch(0).pieces.fetch(0), policy.rules.fetch(0), *policy.applies_to]
+          places = (declared + within).map(&:place)
+
+          assert_equal [["URL at v1", "plugins/signatures/#{port.file}"]], places.map { |place| [place.repository, manifest.file] }.uniq
+        end
+
+        def test_names_no_repository_in_a_place_when_it_is_given_none
+          assert_nil signatures_manifest.artifacts.fetch(0).place.repository
+        end
+
+        def test_names_the_repository_it_is_given_in_the_place_of_a_mistake
+          port = manifests_port(broken: ["plugins/broken"])
+          mistake = assert_raises(Core::Mistake) { port.read(base, "plugins/broken", repository: "URL at v1") }
+
+          places = [mistake.place].compact.map { |place| [place.repository, place.file] }
+
+          assert_equal [["URL at v1", "plugins/broken/#{port.file}"]], places
+        end
+
+        private def read_manifest(port, folder, **) = port.read(base, folder, **) || raise(Minitest::Assertion, "#{folder} has no manifest")
 
         private def signatures_manifest = read_manifest(manifests_port(example: ["plugins/signatures"]), "plugins/signatures")
       end

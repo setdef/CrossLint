@@ -22,6 +22,8 @@ module CrossLint
 
         def built_in? = false
 
+        def repository = nil
+
         private def refuse_ref_and_path
           fail_at("only a shared plugin takes ref=") if listing.ref
           fail_at("only a shared plugin takes path=") if listing.path
@@ -73,6 +75,8 @@ module CrossLint
           end
           [folder, path || ""] if folder
         end
+
+        def repository = "#{listing.name} at #{listing.ref}"
 
         def where(_folder)
           url, ref, path = listing.name, listing.ref, listing.path

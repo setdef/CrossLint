@@ -24,6 +24,11 @@ module CrossLint
         # Whether the listing names a built-in plugin.
         def built_in?: () -> bool
 
+        # Whose repository the plugin's files are, as "URL at REF", for
+        # the places of messages about them, or nil for a local or built-in
+        # plugin.
+        def repository: () -> String?
+
         # Raises Mistake when the listing has ref= or path=, which only a
         # shared plugin takes.
         private def refuse_ref_and_path: () -> void
@@ -112,6 +117,9 @@ module CrossLint
         # CrossLint refuses, or a URL it can't name a plugin from, or when
         # the fetch fails.
         def base_and_folder: () -> [String, String]?
+
+        # The listed URL and ref, as "URL at REF".
+        def repository: () -> String
 
         # The folder of the repository at the listed ref the manifest
         # should be in, whatever `_folder` is.

@@ -1,28 +1,38 @@
 module CrossLint
   module Core
     # Where in a file a line of a configuration or a manifest is, or a
-    # mistake: the file, and the line where there is one. The adapter
+    # mistake: the file, the line where there is one, and, for a file of
+    # a plugin's repository, that repository and its ref. The adapter
     # that reads the file makes it, and a message says it as `to_s` gives
     # it.
     #
     # ```ruby
     # CrossLint::Core::Place.new(file: "plugin.kdl", line: 2).to_s # => "plugin.kdl:2"
     # CrossLint::Core::Place.new(file: "plugin.kdl").to_s # => "plugin.kdl"
+    # repository = "https://example.com/o/links at v1.0.0"
+    # CrossLint::Core::Place.new(file: "plugin.kdl", repository:).to_s
+    # # => "https://example.com/o/links at v1.0.0: plugin.kdl"
     # ```
     class Place < Data
-      # The file, relative to its project's root.
+      # The file, relative to its project's root, or, with a repository,
+      # to the repository's root.
       attr_reader file: String
 
       # The line, from 1, or nil for the whole file.
       attr_reader line: Integer?
 
-      # The place on `line` of `file`, or the whole of `file`.
-      def self.new: (file: String, ?line: Integer?) -> instance
+      # Whose file it is, as "URL at REF", or nil for a file of the
+      # project or of a built-in plugin.
+      attr_reader repository: String?
 
       # The place on `line` of `file`, or the whole of `file`.
-      def initialize: (file: String, ?line: Integer?) -> void
+      def self.new: (file: String, ?line: Integer?, ?repository: String?) -> instance
 
-      # The place as a message says it: "FILE:LINE", or "FILE".
+      # The place on `line` of `file`, or the whole of `file`.
+      def initialize: (file: String, ?line: Integer?, ?repository: String?) -> void
+
+      # The place as a message says it: "FILE:LINE", or "FILE", with
+      # "URL at REF: " before it for a file of that repository.
       def to_s: () -> String
     end
   end

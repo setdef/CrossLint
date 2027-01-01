@@ -18,6 +18,10 @@ module CrossLint
           assert_equal "plugins/signatures/#{port.file}", minimum_of(port).place.file
         end
 
+        def test_names_the_repository_it_is_given_in_the_place_of_the_minimum_version
+          assert_equal "URL at v1", minimum_of(minimum_port, repository: "URL at v1").place.repository
+        end
+
         def test_reads_the_minimum_version_of_a_manifest_before_its_other_lines
           port = minimum_port
 
@@ -48,7 +52,9 @@ module CrossLint
 
         private def broken_port = manifests_port(broken: ["plugins/broken"], minimum: { "plugins/broken" => "9" })
 
-        private def minimum_of(port) = port.minimum(base, "plugins/signatures") || raise(Minitest::Assertion, "plugins/signatures has no minimum version")
+        private def minimum_of(port, **)
+          port.minimum(base, "plugins/signatures", **) || raise(Minitest::Assertion, "plugins/signatures has no minimum version")
+        end
       end
     end
   end

@@ -30,8 +30,9 @@ module CrossLint
           base, folder = found
           expanded = File.expand_path(folder, base)
           name = File.basename(expanded)
-          @manifests.minimum(base, folder)&.check(@crosslint, of: "plugin #{name}")
-          manifest = @manifests.read(base, folder) || source.fail_at("no #{@manifests.file} in #{source.where(folder)}")
+          repository = source.repository
+          @manifests.minimum(base, folder, repository:)&.check(@crosslint, of: "plugin #{name}")
+          manifest = @manifests.read(base, folder, repository:) || source.fail_at("no #{@manifests.file} in #{source.where(folder)}")
           check_name(source, name, loaded)
           Plugin.new(name:, folder: expanded, listing:, manifest:)
         end

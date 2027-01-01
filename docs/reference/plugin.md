@@ -32,6 +32,8 @@ A plugin's name is its folder's name, here `modules`. CrossLint names each viola
 
 CrossLint stops with exit status 2 at a line of `plugin.kdl` it can't use, before it checks anything, and the message starts with the file and the line, as `.config/crosslint/modules/plugin.kdl:2`. A `plugin.kdl` that isn't valid KDL stops it the same way, with the file and what the KDL reader found wrong, and no line.
 
+A message about a shared plugin's `plugin.kdl`, a warning included, gives the plugin's URL and `ref` before the file, which is the manifest's path in the plugin's repository, as `https://github.com/OWNER/REPO at v1.2.0: plugins/links/plugin.kdl`.
+
 ## `crosslint`
 
 In `crosslint min=VERSION`, `VERSION` is the plugin's minimum version, the oldest CrossLint that reads it. Write the line as the manifest's first line, once, when the plugin uses something an older CrossLint doesn't have, such as a kind of line added in a later release. A plugin for CrossLint 1.2.0 or later starts:
@@ -64,7 +66,7 @@ crosslint: .config/crosslint/modules/plugin.kdl:1: plugin modules needs CrossLin
 
 `VERSION` and the line are written as in [the configuration](configuration.md#crosslint): one to three numbers in a string, with a number left out read as 0, and no operator or pre-release part. A `crosslint` line after another line, a second one, and one with anything but `min=` stop CrossLint with exit status 2. Without the line, a CrossLint reads the plugin when it reads each of its other lines.
 
-For a shared plugin, `crosslint update` skips a tag whose `plugin.kdl` has a minimum version newer than the CrossLint that runs it, and moves the project to the newest tag below it that this CrossLint reads, so a project on an older CrossLint keeps getting the fixes a plugin's author releases for it.
+For a shared plugin, `crosslint update` skips a tag whose `plugin.kdl` has a minimum version newer than the CrossLint that runs it, and moves the project to the newest tag below it that this CrossLint reads, so a project on an older CrossLint keeps getting the fixes a plugin's author releases for it. It also skips a tag whose `plugin.kdl` it can't read a minimum version from because of a mistake, in the `crosslint` line or in KDL that doesn't parse, and says what the mistake is.
 
 ## `artifact`
 

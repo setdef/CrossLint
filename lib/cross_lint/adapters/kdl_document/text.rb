@@ -22,10 +22,10 @@ module CrossLint
 
         attr_reader :nodes
 
-        def initialize(source, file, typed)
+        def initialize(source, whole, typed)
           @source = source
-          @file = file
-          @places = Places.new(source, file)
+          @whole = whole
+          @places = Places.new(source, whole)
           @nodes = parse.nodes.map { |node| convert(node, typed.fetch(node.name.value, NONE)) }
         end
 
@@ -54,7 +54,7 @@ module CrossLint
           # A parse can find several faults, and later ones can follow from
           # the first, so only the first is said.
           diagnostic = error.diagnostics.first
-          raise Unread.new("isn't valid KDL: #{diagnostic || error.message}", place: Core::Place.new(file: @file),
+          raise Unread.new("isn't valid KDL: #{diagnostic || error.message}", place: @whole,
             stopped: diagnostic&.span&.begin || 0)
         end
 
@@ -74,8 +74,8 @@ module CrossLint
         class Places
           NEWLINE = /\r\n|[\n\r\u0085\u000B\u000C\u2028\u2029]/
 
-          def initialize(source, file)
-            @file = file
+          def initialize(source, whole)
+            @whole = whole
             # ferro-kdl gives where each part of a document is as byte
             # offsets, and a place names a line, so the starts of the lines
             # are found once for each document.
@@ -87,7 +87,7 @@ module CrossLint
             end
           end
 
-          def at(offset) = Core::Place.new(file: @file, line: @starts.bsearch_index { |start| start > offset } || @starts.size)
+          def at(offset) = @whole.with(line: @starts.bsearch_index { |start| start > offset } || @starts.size)
         end
 
         class Entries

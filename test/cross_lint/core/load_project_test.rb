@@ -170,6 +170,28 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
     assert_equal [[URL, "v1.2.0"]], shared.fetched
   end
 
+  def test_names_a_shared_plugins_url_and_ref_in_a_mistake_in_its_manifest
+    folder = "#{TOP}cache/a1/signatures"
+    unknown = PolicyRule.new(name: "no-such-rule", arguments: {}, severity: nil, place: Place.new(file: "plugin.kdl", line: 4))
+    manifests = { folder => tests_manifest("", policies: [policy(rules: [unknown])]) }
+    mistake = assert_raises(Mistake) do
+      load_project(plugins: [listing(URL, ref: "v1.2.0")], manifests:, shared_plugins: shared_plugins("v1.2.0" => folder))
+    end
+
+    assert_equal ["#{URL} at v1.2.0", "plugin.kdl"], [mistake.place&.repository, mistake.file]
+  end
+
+  def test_names_a_shared_plugins_url_and_ref_when_its_manifest_needs_a_newer_crosslint
+    folder = "#{TOP}cache/a1/signatures"
+    newer = { folder => MinimumVersion.parse("1.5", place: Place.new(file: "plugin.kdl", line: 1)) }
+    mistake = assert_raises(Mistake) do
+      load_project(plugins: [listing(URL, ref: "v1.2.0")], manifests: { folder => tests_manifest("") }, minimums: newer,
+        shared_plugins: shared_plugins("v1.2.0" => folder))
+    end
+
+    assert_equal ["#{URL} at v1.2.0", "plugin.kdl"], [mistake.place&.repository, mistake.file]
+  end
+
   def test_reads_a_shared_plugin_from_a_folder_of_its_repository_and_names_it_for_the_folder
     shared = shared_plugins("v1.2.0" => "#{TOP}cache/a1/signatures")
     folder = "#{TOP}cache/a1/signatures/plugins/markdown-links"

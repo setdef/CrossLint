@@ -29,6 +29,7 @@ module CrossLint
       # A manifest with a mistake on line 2 is in each folder of `broken`.
       # Each manifest in a folder of `minimum` has the minimum version
       # there, before its other lines.
+      # Each port takes `repository:` as _PluginManifests does.
       def manifests_port: (?example: Array[String], ?broken: Array[String], ?minimum: Hash[String, String]) -> _PluginManifests
 
       # The absolute path the folders are relative to.

@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - CrossLint supports Linux on x86-64 with glibc 2.28 or later, as on Debian 10, Ubuntu 20.04, and AlmaLinux 8, where it supported 2.39 or later. On Windows, it supports Windows 11 or later, and not Windows 10.
 
+### Fixed
+
+- A mistake in a shared plugin's `plugin.kdl` says which plugin it is about, with that plugin's URL and `ref`, then the file's path in the plugin's repository, as `https://github.com/OWNER/REPO at v1.2.0: plugin.kdl: isn't valid KDL: No closing '}' for child block`. Warnings about such a file start the same way. Before, they gave the file's path alone, which didn't say which plugin, and read like a file of the project.
+- `crosslint update` says that a tag it skips has a `plugin.kdl` it can't read, and why. Before, it said that the tag had a `crosslint` line it couldn't read, even when the file had none.
+
 ## [0.7.2] - 2027-01-01
 
 ### Changed

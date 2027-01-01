@@ -23,7 +23,7 @@ class UpdatePluginsTest < Minitest::Test
       @mistakes = mistakes
     end
 
-    def minimum(root, folder) = @mistakes.key?(File.expand_path(folder, root)) ? raise(@mistakes.fetch(File.expand_path(folder, root))) : nil
+    def minimum(root, folder, repository: nil) = @mistakes.key?(File.expand_path(folder, root)) ? raise(@mistakes.fetch(File.expand_path(folder, root))) : nil
   end
 
   # Sets each ref, as the configuration port should, and keeps what it was
@@ -317,14 +317,14 @@ class UpdatePluginsTest < Minitest::Test
     assert_equal [[], nil], [shared.fetched, configuration.set]
   end
 
-  def test_skips_a_tag_whose_crosslint_line_this_crosslint_cant_read
+  def test_skips_a_tag_whose_manifest_this_crosslint_cant_read
     configuration, shared = project([listing(ONE, "v1.0.0")], ONE => %w[v1.0.0 v1.1.0 v1.2.0])
     broken = Core::Mistake.new("crosslint is set twice; the first is on line 1", place: Core::Place.new(file: "plugin.kdl", line: 3))
     @manifests = BrokenManifests.new(File.expand_path("/cache/v1.2.0") => broken)
     result = update_plugins(configuration, shared).call(APP)
 
     assert_equal [
-"#{ONE}: moved from v1.0.0 to v1.1.0; skipped v1.2.0, which has a crosslint line this CrossLint can't read: plugin.kdl:3: crosslint is set " \
+"#{ONE}: moved from v1.0.0 to v1.1.0; skipped v1.2.0, which has a plugin.kdl this CrossLint can't read: plugin.kdl:3: crosslint is set " \
   "twice; the first is on line 1, as this is CrossLint 1.4.0",
 ], result.lines
   end
@@ -393,13 +393,13 @@ class UpdatePluginsTest < Minitest::Test
     ], debug.written("tag").grep(/ skips /)
   end
 
-  def test_says_under_debug_that_it_skipped_a_tag_whose_crosslint_line_it_cant_read
+  def test_says_under_debug_that_it_skipped_a_tag_whose_manifest_it_cant_read
     configuration, shared = project([listing(ONE, "v1.0.0")], ONE => %w[v1.0.0 v1.1.0 v1.2.0])
     broken = Core::Mistake.new("crosslint is set twice; the first is on line 1", place: Core::Place.new(file: "plugin.kdl", line: 3))
     @manifests = BrokenManifests.new(File.expand_path("/cache/v1.2.0") => broken)
     update_plugins(configuration, shared, debug: debug = Memory::MemoryDebugOutput.new).call(APP)
 
-    assert_equal ["#{ONE}: skips v1.2.0, which has a crosslint line this CrossLint can't read: plugin.kdl:3: crosslint is set twice; the first is on line 1, as this is CrossLint 1.4.0"],
+    assert_equal ["#{ONE}: skips v1.2.0, which has a plugin.kdl this CrossLint can't read: plugin.kdl:3: crosslint is set twice; the first is on line 1, as this is CrossLint 1.4.0"],
       debug.written("tag").grep(/ skips /)
   end
 

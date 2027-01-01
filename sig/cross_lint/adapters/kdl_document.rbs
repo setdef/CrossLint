@@ -122,22 +122,24 @@ module CrossLint
       def self.source: (String path) -> String
 
       # Reads the file at `path`, as UTF-8, and parses it as for `new`.
-      def self.load: (String path, String file, ?typed: Hash[String, Hash[String, Array[String]]]) -> KDLDocument
+      def self.load: (String path, String file, ?typed: Hash[String, Hash[String, Array[String]]], ?repository: String?) -> KDLDocument
 
       # The minimum version of `source`, from `file`, as `minimum` gives it,
       # parsed as for `new`. When `source` doesn't parse, as a file written
       # for a newer CrossLint may not, it is the minimum version of the
       # fewest lines before the mistake that parse into a node; when those
       # name none, or there are none, it raises the mistake `new` raises.
-      def self.minimum: (String source, String file, ?typed: Hash[String, Hash[String, Array[String]]]) -> Core::MinimumVersion?
+      def self.minimum: (String source, String file, ?typed: Hash[String, Hash[String, Array[String]]],
+                         ?repository: String?) -> Core::MinimumVersion?
 
       # Parses `source`, from `file`. Raises Core::Mistake when it isn't
       # valid KDL or UTF-8, or has a type annotation that `typed` doesn't
       # allow. `typed` gives, by the name of a node at the top of the file
       # and the name of its property, the annotations that property may
       # have, as `{"helper" => {"command" => ["crosslint"]}}`; such a
-      # property's value is a Typed.
-      def initialize: (String source, String file, ?typed: Hash[String, Hash[String, Array[String]]]) -> void
+      # property's value is a Typed. Each place has `repository`, whose
+      # file this is, when it has one (Core::Place).
+      def initialize: (String source, String file, ?typed: Hash[String, Hash[String, Array[String]]], ?repository: String?) -> void
 
       # The bytes of the source that hold the text of the node's string
       # property `name`, when the string is written as plain text between
@@ -171,7 +173,7 @@ module CrossLint
 
       # The document `source` parses into, from `file`, when it parses and
       # has a node at its top, or nil.
-      def self.first_nodes: (String source, String file, Hash[String, Hash[String, Array[String]]] typed) -> KDLDocument?
+      def self.first_nodes: (String source, String file, Hash[String, Hash[String, Array[String]]] typed, String? repository) -> KDLDocument?
 
       @text: Text
     end

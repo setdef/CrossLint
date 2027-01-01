@@ -14,6 +14,9 @@ module CrossLint
 
       private
 
+      # `held`, with `repository` in each place.
+      def placed: (untyped held, String repository) -> untyped
+
       @folders: Hash[String, Core::Manifest | Core::Mistake]
 
       @file: String
