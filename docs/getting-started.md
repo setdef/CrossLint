@@ -22,7 +22,7 @@ If you get stuck, [post on the forum](https://forum.setdef.com/c/crosslint) with
   ```
   <!-- SPDX-SnippetEnd -->
 
-You don't need Node, Python, Ruby, or any other runtime installed; CrossLint carries the one it runs on.
+CrossLint carries the Ruby it runs on, so you don't need another runtime. A package is the exception: its command needs your Ruby to start if it's from RubyGems.org, your Node if it's from npm, and your Python if it's from PyPI.
 
 ## Make the project
 

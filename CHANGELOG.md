@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- CrossLint is the package `crosslint` on RubyGems.org, npm, and PyPI, so a project can pin it in its `Gemfile`, its `package.json`, or its Python development dependencies, and `gem install crosslint`, `npm install --global crosslint`, or `uv tool install crosslint` installs the command. The packages are for the systems that CrossLint has an archive for, except that npm lacks the one for Windows, and compile nothing. [Installation](README.md#installation) says how to have a `Gemfile.lock` work on each system that a team uses.
+- The package from PyPI downloads CrossLint from its GitHub release the first time it runs, and says so on standard error before it does. It refuses any file but the one it was made for, and keeps CrossLint in the cache folder. [The deployment reference](docs/reference/deployment.md#the-download-from-pypis-package) lists the hosts it reaches, and says how it uses a proxy. The gem and the npm packages contain CrossLint, for a network that can't reach GitHub.
+
 ## [0.10.0] - 2027-01-01
 
 ### Changed

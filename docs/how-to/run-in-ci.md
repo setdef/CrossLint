@@ -2,6 +2,8 @@
 
 In this guide, you add a job to a project's GitHub Actions workflows that installs CrossLint and runs `crosslint check` on every push to `main` and every pull request, so that a change with a new violation fails its checks, as a change with a failing test does. Start from a project that has a configuration and passes `crosslint check`, such as the `shop` at the end of [Getting started](../getting-started.md). [Other CI systems](#other-ci-systems) run the same steps.
 
+If the project pins CrossLint in its `Gemfile.lock`, `package-lock.json`, or `uv.lock`, a job that installs the project's packages has CrossLint already: [run it there](#run-the-crosslint-that-the-project-pins) instead.
+
 ## Add the workflow
 
 Create `.github/workflows/crosslint.yml`:
@@ -78,6 +80,43 @@ The job runs on `ubuntu-24.04`, whose glibc, 2.39, meets what CrossLint needs on
 >
 > The workflow's `cd "$RUNNER_TEMP"` keeps the archive in the runner's temporary folder, outside the checkout.
 
+## Run the CrossLint that the project pins
+
+[The README](../../README.md#from-rubygemsorg-npm-or-pypi) shows how to add CrossLint to a project's development dependencies. The job that runs the project's tests then installs CrossLint with the other packages, at the version and with the checksum in the lockfile, so an upgrade of CrossLint is a change to the lockfile. Add one step to that job, after the step that installs the packages. For a Ruby project:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2027 setdef
+-->
+```yaml
+      - name: CrossLint
+        run: bundle exec crosslint check
+```
+<!-- SPDX-SnippetEnd -->
+
+| The project pins CrossLint in | The step runs |
+| --- | --- |
+| `Gemfile.lock` | `bundle exec crosslint check` |
+| `package-lock.json` | `npx crosslint check`, on macOS or Linux: [npm lacks the package for Windows](../../README.md#from-rubygemsorg-npm-or-pypi) |
+| `uv.lock` | `uv run crosslint check` |
+
+- **In a Ruby project, `Gemfile.lock` has to list the runner's system,** such as `x86_64-linux-gnu`, or `bundle install` fails in CI. [Add it](../../README.md#a-gemfilelock-for-each-system-your-team-uses) with `bundle lock --add-platform`.
+- **From PyPI, the step downloads CrossLint from GitHub,** 50 to 70 MB, in each job that starts with an empty [cache folder](../reference/deployment.md#the-cache-folder). To skip the download, have the job restore that folder between runs, with a key made from `uv.lock`.
+
+> [!WARNING]
+> **Have Git ignore the folder that the packages go in.** CrossLint checks every file Git lists in the project, untracked files included. `ruby/setup-ruby` with `bundler-cache: true` installs the gems in `vendor/bundle` in the checkout, and `npm ci` installs in `node_modules`. If `.gitignore` lists neither, CrossLint checks the packages' files as the project's: in a project of 3 files with CrossLint as its one gem, it lists 4,780. Add the folder to `.gitignore`:
+>
+> <!--
+> SPDX-SnippetBegin
+> SPDX-License-Identifier: MIT-0
+> SPDX-SnippetCopyrightText: 2027 setdef
+> -->
+> ```text
+> /vendor/bundle
+> ```
+> <!-- SPDX-SnippetEnd -->
+
 ## What the job prints
 
 Commit the workflow, and push it. On a push where the project passes, the Check step prints only CrossLint's summary, and the job passes:
@@ -127,4 +166,4 @@ The workflow installs CrossLint and nothing else, which is all that local plugin
 
 ## Other CI systems
 
-The job is three steps that any CI system can run in a job's script, on any platform CrossLint has an archive for: check out the project with Git, install the archive for the runner's platform from [the README's installation steps](../../README.md#installation) outside the checkout, and run `crosslint check`, whose exit status fails the job.
+The job is three steps that any CI system can run in a job's script, on any platform CrossLint has an archive for: check out the project with Git, install the archive for the runner's platform from [the README's installation steps](../../README.md#from-an-archive) outside the checkout, and run `crosslint check`, whose exit status fails the job. Where the job installs the project's packages, and one of them is CrossLint, [run that one](#run-the-crosslint-that-the-project-pins).

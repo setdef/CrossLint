@@ -249,6 +249,55 @@ CrossLint 1.0.0's archives carry Ruby 4.1.0. A `(crosslint)"ruby"` helper runs o
 
 ## Installation
 
+CrossLint is the package `crosslint` on [RubyGems.org](https://rubygems.org/gems/crosslint), [npm](https://www.npmjs.com/package/crosslint), and [PyPI](https://pypi.org/project/crosslint/). Each [release on GitHub](https://github.com/setdef/CrossLint/releases) also has an archive for each system, which [mise](#with-mise) can install. Each way installs the same CrossLint, with the Ruby it runs on, and compiles nothing. CrossLint sends no usage data anywhere, and [the deployment reference](docs/reference/deployment.md) lists the files it reads and writes, the network it reaches, and the programs it runs.
+
+### From RubyGems.org, npm, or PyPI
+
+Add CrossLint to a project's development dependencies, and the project's lockfile pins it: everyone who installs the project's packages gets the same version. Or install it once for your computer, to run `crosslint` in any project:
+
+| From | Add it to a project | Run it in that project | Install it for your computer |
+| --- | --- | --- | --- |
+| RubyGems.org | `bundle add crosslint --group development` | `bundle exec crosslint` | `gem install crosslint` |
+| npm | `npm install --save-dev crosslint` | `npx crosslint` | `npm install --global crosslint` |
+| PyPI | `uv add --dev crosslint` | `uv run crosslint` | `uv tool install crosslint` |
+
+pnpm and Yarn install the package from npm too, and pip and pipx the one from PyPI. The packages are for the systems under [Compatibility](#compatibility). On a system that CrossLint has no build for, the gem and the package from PyPI don't install, and the command from npm stops and says so.
+
+> [!IMPORTANT]
+> **On Windows, install CrossLint from RubyGems.org or PyPI.** npm doesn't have CrossLint's package for Windows. There, `npm install` succeeds, and `crosslint` stops and says `the package crosslint-win32-x64 isn't installed`. Installing again doesn't help.
+
+#### A `Gemfile.lock` for each system your team uses
+
+`Gemfile.lock` lists the systems it is for under `PLATFORMS`. On any other, a frozen `bundle install`, as CI runs it, fails. Add the systems that your team and your CI use, here macOS, Linux, and Windows, and commit the file:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2027 setdef
+-->
+```console
+$ bundle lock --add-platform arm64-darwin x86_64-linux-gnu x64-mingw-ucrt
+```
+<!-- SPDX-SnippetEnd -->
+
+On Linux, every computer that runs Bundler in the project needs RubyGems 3.3.21 or later. `gem --version` prints yours. Debian 12 and Ubuntu 22.04 come with an older one: [how to update it](https://github.com/setdef/Fledge/blob/v0.37.7/docs/how-to/packages.md#update-rubygems-on-glibc).
+
+#### What the package from PyPI needs
+
+The gem and the npm packages contain CrossLint. The package from PyPI downloads it, so it needs:
+
+- **A connection to GitHub, the first time it runs.** `crosslint` says on standard error what it downloads and from where, then gets the archive of its version from this repository's release, 50 to 70 MB. It refuses any file but the one that the package was made for, so a lockfile that pins the package pins CrossLint too.
+- **150 to 200 MB in your [cache folder](docs/reference/deployment.md#the-cache-folder)** for each version. Every project that uses the version shares that copy.
+- **Python 3.10 or later.**
+
+If your network can't reach GitHub, install CrossLint from RubyGems.org, or on macOS or Linux from npm. [The download from PyPI's package](docs/reference/deployment.md#the-download-from-pypis-package) has the details, such as how it uses a proxy.
+
+### With mise
+
+With [mise](https://mise.jdx.dev/), `mise use 'github:setdef/CrossLint[bin_path=.,strip_components=1]'` installs the latest release that is at least a day old and puts the release's folder on the `PATH`. By default, mise [holds a newer release back](https://mise.jdx.dev/security/release-age.html), and installs one when you name its version at the end, as in `mise use 'github:setdef/CrossLint[bin_path=.,strip_components=1]@VERSION'`.
+
+### From an archive
+
 Download the archive for your computer from [the releases page](https://github.com/setdef/CrossLint/releases), with the release's `SHA256SUMS` file, and check the archive against it. Each archive is named `crosslint-VERSION-PLATFORM.tar.gz` (`.zip` on Windows), where `VERSION` is the release's version and `PLATFORM` is `macos-aarch64`, `linux-x86_64`, or `windows-x86_64`. On macOS:
 
 <!--
@@ -277,7 +326,23 @@ $ unzip -q crosslint-*-windows-x86_64.zip
 ```
 <!-- SPDX-SnippetEnd -->
 
-The archive unpacks to one folder, with `crosslint` at its top (`crosslint.exe` on Windows). Keep the folder whole, anywhere you like, since `crosslint` runs on the Ruby inside it, and put the folder on your `PATH`. The archive contains everything CrossLint needs, so you install no Ruby or other runtime. CrossLint sends no usage data anywhere, and [the deployment reference](docs/reference/deployment.md) lists the files it reads and writes, the network it reaches, and the programs it runs. Check that your shell finds it, and that it prints the version you downloaded:
+The archive unpacks to one folder, with `crosslint` at its top (`crosslint.exe` on Windows). Keep the folder whole, anywhere you like, since `crosslint` runs on the Ruby inside it, and put the folder on your `PATH`. The archive contains everything CrossLint needs, so you install no Ruby or other runtime.
+
+To check that this repository's CI workflow built a file, run `gh attestation verify` from the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) on the archive or on `SHA256SUMS`. It looks up the file's build provenance attestation and fails when none is signed by a workflow of `setdef/CrossLint`:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```console
+$ gh attestation verify crosslint-VERSION-PLATFORM.tar.gz --repo setdef/CrossLint
+```
+<!-- SPDX-SnippetEnd -->
+
+### Check the installation
+
+Check that your shell finds `crosslint`, and that it prints the version you installed. In a project that pins CrossLint, run it as the table says, such as `npx crosslint --version`:
 
 <!--
 SPDX-SnippetBegin
@@ -309,21 +374,11 @@ ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x64-mingw-ucrt]
 
 The first line is the version, with the commit the archive was built from after the `+`. The second is the platform the archive was built for, and the third is the Ruby it carries, as `ruby --version` prints it.
 
-With [mise](https://mise.jdx.dev/), `mise use 'github:setdef/CrossLint[bin_path=.,strip_components=1]'` installs the latest release that is at least a day old and puts the release's folder on the `PATH`. By default, mise [holds a newer release back](https://mise.jdx.dev/security/release-age.html), and installs one when you name its version at the end, as in `mise use 'github:setdef/CrossLint[bin_path=.,strip_components=1]@VERSION'`.
+### Uninstall
 
-To check that this repository's CI workflow built a file, run `gh attestation verify` from the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) on the archive or on `SHA256SUMS`. It looks up the file's build provenance attestation and fails when none is signed by a workflow of `setdef/CrossLint`:
+Remove CrossLint with the tool that installed it, such as `bundle remove crosslint`, `gem uninstall crosslint`, `npm uninstall crosslint`, `uv remove --dev crosslint`, or `uv tool uninstall crosslint`. For an archive, delete the unpacked folder.
 
-<!--
-SPDX-SnippetBegin
-SPDX-License-Identifier: MIT-0
-SPDX-SnippetCopyrightText: 2026 setdef
--->
-```console
-$ gh attestation verify crosslint-VERSION-PLATFORM.tar.gz --repo setdef/CrossLint
-```
-<!-- SPDX-SnippetEnd -->
-
-To uninstall CrossLint, delete the unpacked folder. If you listed a shared plugin, also delete the [cache folder](docs/reference/deployment.md#the-cache-folder) CrossLint fetched it into.
+If you installed it from PyPI, or listed a shared plugin, also delete the [cache folder](docs/reference/deployment.md#the-cache-folder). The CrossLint that the package downloaded is there, and so are the shared plugins that CrossLint fetched.
 
 ## Usage
 
@@ -377,7 +432,7 @@ CrossLint finds some violations ng-nudge misses, such as inputs ng-nudge doesn't
 
 ## Reporting problems
 
-Ask questions and report problems on the [CrossLint forum](https://forum.setdef.com/c/crosslint). Include the command you ran, its output, everything `crosslint --version` prints (the version with the commit CrossLint was built from, the platform it was built for, and the Ruby it carries), and your operating system and its version. GitHub Issues are open to the project's collaborators only.
+Ask questions and report problems on the [CrossLint forum](https://forum.setdef.com/c/crosslint). Include the command you ran, its output, everything `crosslint --version` prints (the version with the commit CrossLint was built from, the platform it was built for, and the Ruby it carries), how you installed CrossLint, and your operating system and its version. GitHub Issues are open to the project's collaborators only.
 
 Report a security problem privately, as [SECURITY.md](SECURITY.md) says, never on the forum.
 
