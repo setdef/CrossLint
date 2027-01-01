@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "read_configuration"
 require_relative "load_project/checking"
 require_relative "load_project/command_check"
 require_relative "load_project/declare_artifacts"
@@ -65,14 +66,7 @@ module CrossLint
         [root, read_configuration(root)]
       end
 
-      private def read_configuration(root)
-        # A configuration this CrossLint is too old for is never read, since
-        # its other lines may mean what this CrossLint can't know.
-        @configuration.minimum(root)&.check(@crosslint)
-        # Everything that reads a listing may print its URL in a mistake, so
-        # a URL with a secret is refused before any of it does.
-        @configuration.read(root).tap { |configuration| SharedPlugin.refuse_secrets(configuration) }
-      end
+      private def read_configuration(root) = ReadConfiguration.new(configuration: @configuration, crosslint: @crosslint).call(root)
 
       private def finder(root, configuration, fetching:)
         PluginFinder.new(root:, configuration:, manifests: @manifests, shared_plugins: @shared_plugins, built_in: @built_in, crosslint: @crosslint,

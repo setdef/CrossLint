@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "read_configuration"
 require_relative "update_plugins/compatible"
 require_relative "update_plugins/latest"
 require_relative "update_plugins/search"
@@ -88,9 +89,7 @@ module CrossLint
 
       def call(start, dry_run: false, latest: false)
         root = @configuration.find_root(start) || raise(Mistake.no_configuration(@configuration.file, start))
-        @configuration.minimum(root)&.check(@crosslint)
-        configuration = @configuration.read(root)
-        SharedPlugin.refuse_secrets(configuration)
+        configuration = ReadConfiguration.new(configuration: @configuration, crosslint: @crosslint).call(root)
         result = UpdateResult.new(updates: updates(configuration, latest ? Latest : Compatible), dry_run:, crosslint: @crosslint)
         @configuration.set_refs(root, result.refs) unless dry_run || result.changes.empty?
         @debug&.write("write") { result.written(configuration.file) }

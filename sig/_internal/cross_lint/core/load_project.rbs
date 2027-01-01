@@ -73,10 +73,7 @@ module CrossLint
       # there is none.
       def configuration_at: (String start) -> [String, Configuration]
 
-      # The configuration of `root`, once its minimum version, if it has
-      # one, is no newer than this CrossLint. Raises Mistake, without the
-      # URL, when it lists a URL that may have a secret in it
-      # (SharedPlugin.refuse_secrets).
+      # The configuration of `root`, as ReadConfiguration reads it.
       def read_configuration: (String root) -> Configuration
 
       # What finds each plugin `configuration`, of the project at `root`,

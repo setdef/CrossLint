@@ -1,0 +1,26 @@
+module CrossLint
+  module Core
+    # A project's configuration, as every use case that acts on one reads
+    # it: refused for a CrossLint too old for it, and for a plugin's URL
+    # that may hold a secret, before anything else can print the URL.
+    class ReadConfiguration < Data
+      # Where the configuration is read from.
+      attr_reader configuration: _Configuration
+
+      # The running CrossLint's version.
+      attr_reader crosslint: Version
+
+      # A reading of `configuration` by the CrossLint `crosslint`.
+      def self.new: (configuration: _Configuration, crosslint: Version) -> instance
+
+      # A reading with these fields.
+      def initialize: (configuration: _Configuration, crosslint: Version) -> void
+
+      # The configuration of the project whose root is `root`. Raises
+      # Mistake when its minimum version is newer than this CrossLint,
+      # before reading the rest, and, without the URL, when it lists a URL
+      # that may have a secret in it (SharedPlugin.refuse_secrets).
+      def call: (String root) -> Configuration
+    end
+  end
+end
