@@ -39,6 +39,12 @@ class CLITest < Minitest::Test
     assert_equal [short, "", 0], run_cli("-h")
   end
 
+  def test_crosslint_alone_reads_no_project
+    spy = Class.new(CrossLint::App) { def listing(_) = raise("read the project") }.new
+
+    assert_equal [Ferro::UsageLib::Docs::Cli.render_help(shipped_spec, shipped_spec.cmd, false), "", 0], check(app: spy)
+  end
+
   def test_help_prints_what_help_flags_print
     assert_equal run_cli("--help"), run_cli("help")
     assert_equal run_cli("run", "--help"), run_cli("help", "run")
@@ -419,6 +425,13 @@ class CLITest < Minitest::Test
 
     assert_equal ["", "crosslint: .config/crosslint/config.kdl: lists nothing\n", 2], check("debt", "update", app: app(broken: mistake))
     assert_equal ["", "crosslint: crosslint has no command chekc; did you mean check?\n", 2], check("chekc", "now", app: app(broken: mistake))
+  end
+
+  def test_a_plugins_command_takes_its_own_flags_whatever_plugins_and_commands_come_before_it
+    out, err, status = check("debt", "update", "--dry-run", app: app(debt: true, debt_later: true))
+
+    assert_equal ["lib/b.rb: no test file at test/b_test.rb (tests/has-test)\n", 0], [out, status]
+    assert_includes err, "crosslint: would write .config/crosslint/debt.tsv: 1 entry added, 0 removed\n"
   end
 
   def test_the_program_help_lists_the_commands_of_the_projects_plugins_with_its_own
@@ -1073,6 +1086,13 @@ class CLITest < Minitest::Test
     end
   end
 
+  def test_a_command_of_a_shared_plugin_not_fetched_yet_fetches_the_plugin_and_runs
+    fetched = StringIO.new
+    status = check("signatures", "list", app: app(shared: true, shared_commands: ["list"], fetch_log: fetched))[2]
+
+    assert_equal [0, "crosslint: fetching #{SHARED} at v1.0.0\n"], [status, fetched.string]
+  end
+
   class << self
     attr_accessor :origin
   end
@@ -1164,16 +1184,21 @@ class CLITest < Minitest::Test
 
   # The manifests of the built-in plugins in CrossLint's plugins folder:
   # debt has a step and its command update, and angular has neither.
-  private def built_in_manifests(flags = nil)
+  private def built_in_manifests(flags = nil, before: [])
     core = CrossLint::Core
     step = core::StepDeclaration.new(name: "track-debt", place: core::Place.new(file: "debt/plugin.kdl", line: 1))
     update = core::CommandDeclaration.new(name: "update", help: "Rewrite the debt file to list the current violations", place: core::Place.new(file: "debt/plugin.kdl", line: 2),
       flags: flags || [core::CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "List the entries update would add and remove, and write nothing", place: core::Place.new(file: "debt/plugin.kdl", line: 3))])
     {
 File.join(CrossLint::App::PLUGINS, "debt") => core::Manifest.new(file: "debt/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [],
-  step_policies: [core::StepPolicy.new(name: "has-debt", place: core::Place.new(file: "debt/plugin.kdl", line: 3))], steps: [step], commands: [update]),
+  step_policies: [core::StepPolicy.new(name: "has-debt", place: core::Place.new(file: "debt/plugin.kdl", line: 3))], steps: [step], commands: [*before.map { |name| command(name) }, update]),
 File.join(CrossLint::App::PLUGINS, "angular") => core::Manifest.new(file: "angular/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: []),
 }
+  end
+
+  # A command with no flags.
+  private def command(name)
+    CrossLint::Core::CommandDeclaration.new(name:, help: "Does #{name}", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 1))
   end
 
   # A rule that raises.
@@ -1185,7 +1210,9 @@ File.join(CrossLint::App::PLUGINS, "angular") => core::Manifest.new(file: "angul
   # test/{path}_test.rb, and only lib/a.rb has one.
   #
   # With debt, the project also lists the built-in debt plugin, and with
-  # shared, a shared plugin that isn't fetched.
+  # shared, a shared plugin that isn't fetched, which can be fetched when
+  # shared_commands gives its commands. With debt_later, debt is listed
+  # after the plugin tests, and declares the command prune before update.
 
   # A spec that raises +error+ when CrossLint reads its commands, or
   # copies it to read a line by.
@@ -1215,11 +1242,12 @@ File.join(CrossLint::App::PLUGINS, "angular") => core::Manifest.new(file: "angul
   end
 
   private def app(files: ["lib/a.rb", "lib/b.rb", "test/a_test.rb"], severity: nil, unused: false, warnings: nil, verbosity: nil, broken: nil, raises: false,
-    debt: false, shared: false, fetch_log: StringIO.new, debt_flags: nil
+    debt: false, shared: false, fetch_log: StringIO.new, debt_flags: nil,
+    shared_commands: nil, debt_later: false
   )
     core = CrossLint::Core
     listed = [core::ListedPlugin.new(name: "./.config/tests", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 1))]
-    listed.unshift(core::ListedPlugin.new(name: "debt", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 2))) if debt
+    listed.insert(debt_later ? 1 : 0, core::ListedPlugin.new(name: "debt", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 2))) if debt
     listed << core::ListedPlugin.new(name: SHARED, ref: "v1.0.0", settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 3)) if shared
     rules = unused ? [core::RuleDeclaration.new(name: "unused", ruby: "unused.rb", place: core::Place.new(file: ".config/tests/plugin.kdl", line: 3))] : []
     rules << core::RuleDeclaration.new(name: "raises", ruby: "raises.rb", place: core::Place.new(file: ".config/tests/plugin.kdl", line: 4)) if raises
@@ -1229,11 +1257,19 @@ File.join(CrossLint::App::PLUGINS, "angular") => core::Manifest.new(file: "angul
       rules: [core::PolicyRule.new(name: "piece-exists", arguments: { "piece" => "test" }, severity:, place: core::Place.new(file: ".config/tests/plugin.kdl", line: 7))] +
         (raises ? [core::PolicyRule.new(name: "raises", arguments: {}, severity: nil, place: core::Place.new(file: ".config/tests/plugin.kdl", line: 8))] : []))
     manifest = core::Manifest.new(file: ".config/tests/plugin.kdl", artifacts: [artifact], policies: [policy], rules:, helpers: [])
+    repositories = {}
+    manifests = { "#{WORK}/app/.config/tests" => manifest }.merge(built_in_manifests(debt_flags, before: debt_later ? ["prune"] : []))
+    if shared_commands
+      repositories[SHARED] = CrossLint::Adapters::MemorySharedPlugins::Repository.new(tags: { "v1.0.0" => "/cache/signatures" }, branches: [], commits: {})
+      manifests["/cache/signatures"] = core::Manifest.new(file: "signatures/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [], commands: shared_commands.map { |name| command(name) },
+        step_policies: [core::StepPolicy.new(name: "has-debt", place: core::Place.new(file: "signatures/plugin.kdl", line: 2))],
+        steps: [core::StepDeclaration.new(name: "track-debt", place: core::Place.new(file: "signatures/plugin.kdl", line: 1))])
+    end
     configuration = core::Configuration.new(file: ".config/crosslint/config.kdl", plugins: listed, policies: [], warnings:, verbosity:)
     CrossLint::App.new(configuration: CrossLint::Adapters::MemoryConfiguration.new({ "#{WORK}/app" => broken || configuration }),
-      manifests: CrossLint::Adapters::MemoryPluginManifests.new({ "#{WORK}/app/.config/tests" => manifest }.merge(built_in_manifests(debt_flags))),
+      manifests: CrossLint::Adapters::MemoryPluginManifests.new(manifests),
       debt_files: CrossLint::Adapters::MemoryDebtFiles.new,
-      shared_plugins: CrossLint::Adapters::MemorySharedPlugins.new({}, err: fetch_log),
+      shared_plugins: CrossLint::Adapters::MemorySharedPlugins.new(repositories, err: fetch_log),
       project_files: CrossLint::Adapters::MemoryProjectFiles.new({ "#{WORK}/app" => files }),
       crosslint_ruby: CrossLint::Adapters::MemoryCrossLintRuby.new({ "#{WORK}/app/.config/tests/raises.rb" => RAISES }))
   end

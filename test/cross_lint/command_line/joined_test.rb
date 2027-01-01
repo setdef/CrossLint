@@ -24,6 +24,10 @@ class CommandLineJoinedTest < Minitest::Test
     assert_equal %w[check init update], shipped_spec.cmd.subcommands.keys
   end
 
+  def test_leaves_the_text_the_help_ends_with_as_it_was_without_a_note
+    assert_nil joined(placeholders: { "signatures" => "Not fetched" }).after_help
+  end
+
   def test_adds_a_command_that_takes_any_words_and_only_says_why_for_a_placeholder
     spec = joined(placeholders: { "signatures" => "signatures isn't fetched yet" })
 
@@ -36,6 +40,19 @@ class CommandLineJoinedTest < Minitest::Test
 
     assert help(spec, "-h").end_with?("\nPlugin commands aren't shown\n")
     assert_includes help(spec, "--help"), "Plugin commands aren't shown"
+  end
+
+  def test_ends_the_help_of_a_spec_with_no_closing_text_with_the_note_alone
+    spec = CrossLint::CommandLine::Joined.spec(Ferro::UsageLib::Spec.from_str(%(bin "crosslint"\n)), note: "A note")
+
+    assert_equal ["A note", "A note"], [spec.after_help, spec.after_help_long]
+  end
+
+  def test_puts_the_note_before_the_text_the_spec_ends_its_help_with
+    ends = Ferro::UsageLib::Spec.from_str(%(bin "crosslint"\nafter_help "See the guide"\nafter_long_help "See the whole guide"\n))
+    spec = CrossLint::CommandLine::Joined.spec(ends, note: "A note")
+
+    assert_equal ["A note\n\nSee the guide", "A note\n\nSee the whole guide"], [spec.after_help, spec.after_help_long]
   end
 
   private def joined(**) = CrossLint::CommandLine::Joined.spec(shipped_spec, **)
