@@ -33,18 +33,6 @@ require_relative "crosslint_ruby"
 module TestHelper
   ROOT = File.expand_path("..", __dir__)
 
-  def fixture_spec = CrossLint::UsageSpec.load(File.join(__dir__, "fixtures", "tool.usage.kdl"))
-
-  # The shipped spec, read once, as CrossLint reads it: reading it takes
-  # longer than most tests, and tests ask for it hundreds of times. A spec
-  # is built whole and only appended to while it is built, so sharing it
-  # is safe.
-  def shipped_spec = CrossLint::UsageSpec.shipped
-
-  # What crosslint --version prints when run from this clone, which no
-  # build stamped.
-  def unstamped_version = "crosslint #{shipped_spec.version}\nno build stamped this copy with a commit or a platform\n#{RUBY_DESCRIPTION}\n"
-
   def write(base, path, text)
     full = File.join(base, path)
     FileUtils.mkdir_p(File.dirname(full))
@@ -84,21 +72,6 @@ module TestHelper
     end
   end
 
-  # A process tree of this system's kind that holds only the process it is
-  # given, so that every process that one starts has left it, as a
-  # process that leaves its group does on macOS and Linux. A job object
-  # on Windows lets no process leave.
-  def shallow_tree
-    Class.new(CrossLint::Adapters::ProcessHelpers::TREE) do
-      define_method(:initialize) { |pid| @pid = pid }
-      define_method(:kill) do
-        Process.kill("KILL", @pid)
-      rescue SystemCallError
-        nil
-      end
-    end
-  end
-
   # The code blocks of `language` in a documentation page, so a test
   # fails when the page and CrossLint disagree.
   def doc_blocks(page, language)
@@ -117,6 +90,38 @@ module TestHelper
   end
 end
 
+module CrossLint
+  # What the tests share that is made of CrossLint's classes.
+  module TestObjects
+    def fixture_spec = UsageSpec.load(File.join(__dir__, "fixtures", "tool.usage.kdl"))
+
+    # The shipped spec, read once, as CrossLint reads it: reading it takes
+    # longer than most tests, and tests ask for it hundreds of times. A spec
+    # is built whole and only appended to while it is built, so sharing it
+    # is safe.
+    def shipped_spec = UsageSpec.shipped
+
+    # What crosslint --version prints when run from this clone, which no
+    # build stamped.
+    def unstamped_version = "crosslint #{shipped_spec.version}\nno build stamped this copy with a commit or a platform\n#{RUBY_DESCRIPTION}\n"
+
+    # A process tree of this system's kind that holds only the process it is
+    # given, so that every process that one starts has left it, as a
+    # process that leaves its group does on macOS and Linux. A job object
+    # on Windows lets no process leave.
+    def shallow_tree
+      Class.new(Adapters::ProcessHelpers::TREE) do
+        define_method(:initialize) { |pid| @pid = pid }
+        define_method(:kill) do
+          Process.kill("KILL", @pid)
+        rescue SystemCallError
+          nil
+        end
+      end
+    end
+  end
+end
+
 # Fails a test that made no assertion: it passes whatever the code does,
 # as a test does whose body a defect of Poka-Yoke Mutation emptied.
 module AssertionRequired
@@ -127,6 +132,9 @@ module AssertionRequired
 end
 
 Minitest::Test.include(TestHelper)
+module CrossLint
+  Minitest::Test.include(TestObjects)
+end
 Minitest::Test.prepend(AssertionRequired)
 
 # Leaves out the flaky tests test/quarantine.yml lists, except in rake

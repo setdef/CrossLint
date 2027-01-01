@@ -2,34 +2,36 @@
 
 require "test_helper"
 
-class FileNgNudgeTest < Minitest::Test
-  include CrossLint::Testing::NgNudgeContract
+module CrossLint
+  class FileNgNudgeTest < Minitest::Test
+    include Testing::NgNudgeContract
 
-  def setup
-    @root = Dir.mktmpdir("crosslint")
-  end
+    def setup
+      @root = Dir.mktmpdir("crosslint")
+    end
 
-  def teardown
-    FileUtils.rm_rf(@root)
-  end
+    def teardown
+      FileUtils.rm_rf(@root)
+    end
 
-  def ng_nudge_root = @root
+    def ng_nudge_root = @root
 
-  def ng_nudge_port(files)
-    files.each { |path, text| write(@root, path, text) }
-    CrossLint::Adapters::FileNgNudge.new
-  end
+    def ng_nudge_port(files)
+      files.each { |path, text| write(@root, path, text) }
+      Adapters::FileNgNudge.new
+    end
 
-  def test_refuses_an_rc_json_that_is_not_utf_8
-    write(@root, ".config/ng-nudge/rc.json", "{\"srcDir\": \"\xFF\"}")
-    mistake = assert_raises(CrossLint::Core::Mistake) { CrossLint::Adapters::FileNgNudge.new.settings(@root) }
+    def test_refuses_an_rc_json_that_is_not_utf_8
+      write(@root, ".config/ng-nudge/rc.json", "{\"srcDir\": \"\xFF\"}")
+      mistake = assert_raises(Core::Mistake) { Adapters::FileNgNudge.new.settings(@root) }
 
-    assert_equal [".config/ng-nudge/rc.json", nil, "isn't valid UTF-8"], [mistake.file, mistake.line, mistake.message]
-  end
+      assert_equal [".config/ng-nudge/rc.json", nil, "isn't valid UTF-8"], [mistake.file, mistake.line, mistake.message]
+    end
 
-  def test_lists_no_folder_named_like_a_file_ng_nudge_loads
-    FileUtils.mkdir_p(File.join(@root, ".config/ng-nudge/rules/a.rule.js"))
+    def test_lists_no_folder_named_like_a_file_ng_nudge_loads
+      FileUtils.mkdir_p(File.join(@root, ".config/ng-nudge/rules/a.rule.js"))
 
-    assert_empty CrossLint::Adapters::FileNgNudge.new.extensions(@root)
+      assert_empty Adapters::FileNgNudge.new.extensions(@root)
+    end
   end
 end
