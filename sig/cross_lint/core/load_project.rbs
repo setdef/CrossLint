@@ -3,8 +3,8 @@ module CrossLint
     # Finds a project's root, reads its configuration and the manifest of
     # every plugin it lists, and checks them against each other, all before
     # CrossLint looks at any other file. It raises Mistake at the first
-    # mistake, naming the file and the line, and the nearest valid
-    # spelling where one is close.
+    # mistake, naming the file, the line where the mistake has one, and
+    # the nearest valid spelling where one is close.
     class LoadProject
       include Checking
 

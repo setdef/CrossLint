@@ -24,10 +24,11 @@ module CrossLint
     def minimum: (String root) -> Core::MinimumVersion?
 
     # The configuration of the project whose root is `root`. Raises
-    # Core::Mistake, naming the file and the line, at a mistake in it, the
-    # line that has the minimum version among them, and when the
-    # project has none. Reads that line as any other, and compares its
-    # version with no CrossLint's: the caller asks `minimum` first.
+    # Core::Mistake, naming the file, at a mistake in it, the line that
+    # has the minimum version among them, and when the project has none.
+    # The mistake names its line too, unless the port can't parse the
+    # file. Reads the minimum version's line as any other, and compares
+    # its version with no CrossLint's: the caller asks `minimum` first.
     def read: (String root) -> Core::Configuration
 
     # Whether the project whose root is `root` has a configuration there,
@@ -77,9 +78,10 @@ module CrossLint
 
     # The manifest of the plugin in `folder`, a path relative to `root`,
     # or nil when the folder has none. Raises Core::Mistake, naming the
-    # file and the line, at a mistake in it, the line that has the
-    # minimum version among them. Compares that version with no
-    # CrossLint's: the caller asks `minimum` first.
+    # file, at a mistake in it, the line that has the minimum version
+    # among them. The mistake names its line too, unless the port can't
+    # parse the file. Compares that version with no CrossLint's: the
+    # caller asks `minimum` first.
     def read: (String root, String folder) -> Core::Manifest?
   end
 
