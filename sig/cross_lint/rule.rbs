@@ -105,7 +105,7 @@ module CrossLint
     # `input` to the helper as JSON and returns the JSON it answers with.
     # The helper starts at the first call, and runs until the check ends.
     # A helper the plugin doesn't declare, or one that fails, raises
-    # an error, which stops the plugin.
+    # an error, which stops the plugin unless the rule rescues it.
     def helper: (String name) -> ^(untyped input) -> untyped
 
     # The project's files, among which CrossLint found the artifacts: the
