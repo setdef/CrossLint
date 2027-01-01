@@ -25,8 +25,9 @@
 # README's Compatibility table, packs it as
 # crosslint-VERSION-PLATFORM.tar.gz (.zip on Windows), runs `rake
 # build:check` on the app it built, and unpacks each archive on a computer
-# of the same platform, with no Ruby on PATH, to run `crosslint --version`
-# and `crosslint --help`. So a commit that breaks the build turns its own
+# of the same platform, with no Ruby on PATH, to run `crosslint --version`,
+# `crosslint --help`, and `crosslint check`, the Linux one on the oldest
+# glibc that CrossLint supports. So a commit that breaks the build turns its own
 # run red, and the build cop (build-cop.yml) can find and revert it. Those
 # jobs have no condition that leaves them out: Cutter releases nothing from
 # a run in which GitHub skipped a job, and the build cop takes a job that
@@ -363,7 +364,11 @@ jobs:
   # The macOS and Windows runners ship a Ruby, which an empty PATH hides
   # only from a lookup through PATH. The Linux job runs in a container
   # whose image has no Ruby at all, so an archive that falls back to a
-  # Ruby outside itself fails there.
+  # Ruby outside itself fails there. The image is Debian 10, whose glibc,
+  # 2.28, is the oldest CrossLint supports, and which has the Git that
+  # `crosslint check` needs. Its digest pins it, so the system changes only
+  # with a commit, and the script fails there when a file of the archive
+  # needs more than that system has.
   smoke:
     name: Smoke test (${{ matrix.platform }})
     needs: [prepare, build]
@@ -378,7 +383,7 @@ jobs:
             runner: macos-26
           - platform: linux-x86_64
             runner: ubuntu-24.04
-            container: ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+            container: buildpack-deps:buster-scm@sha256:17f1d5354613314ba0e249292483a3a3f13434bee5dea58a61e338e11f4bcacc
           - platform: windows-x86_64
             runner: windows-2025
     steps:
@@ -392,7 +397,7 @@ jobs:
           name: archive-${{ matrix.platform }}
           path: archives
 
-      - name: Run crosslint --version and --help from the archive
+      - name: Run crosslint from the archive
         timeout-minutes: 5
         run: .github/scripts/smoke-archive.sh archives/crosslint-*-"$PLATFORM".*
         env:
