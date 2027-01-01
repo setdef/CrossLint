@@ -328,7 +328,7 @@ task "build:check" do
   spec = CrossLint::UsageSpec.load
   expected = {
     "--version" => /\A#{Regexp.escape("#{spec.bin} #{spec.version}+#{head_commit}")}\nbuilt for [a-z0-9_-]+\nruby \S[^\n]*\n\z/,
-    "--help" => /\A#{Regexp.escape(CrossLint::Help.new(spec).render)}\z/,
+    "--help" => /\A#{Regexp.escape(Ferro::UsageLib::Docs::Cli.render_help(spec, spec.cmd, true))}\z/,
   }
   Dir.mktmpdir do |empty|
     Bundler.with_unbundled_env do
