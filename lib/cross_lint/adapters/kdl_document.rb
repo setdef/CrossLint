@@ -111,7 +111,7 @@ module CrossLint
       def allowed_nodes(names) = KDLDocument.allowed(nodes, names, @place)
 
       def minimum
-        line = @text.first_called(CROSSLINT)
+        line = @text.first_called(CROSSLINT, "min")
         return unless line
 
         before = @text.first_name

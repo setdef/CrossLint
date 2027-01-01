@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a project gives the `page-features` shared plugin a `page` or `feature` that isn't a path pattern, the message says so in other words, and still names the configuration's `plugin` node: `page takes a path pattern, and CrossLint refused this one: declared artifact "page" with a path pattern "src/{nam}.tsx" has unknown placeholder "{nam}", did you mean "{name}"?`.
 - A configuration or a `plugin.kdl` that isn't valid KDL stops CrossLint with the message that it isn't, even when its first line has a minimum version newer than this CrossLint. Before, CrossLint read the lines before the fault for the minimum version.
 
+### Fixed
+
+- A configuration or a `plugin.kdl` whose minimum version is newer than this CrossLint says to upgrade, even when its `crosslint` line has a type annotation, as `crosslint min="9" soft=(later)#true`. Before, CrossLint stopped at the type annotation.
+
 ## [0.7.4] - 2027-01-01
 
 ### Fixed

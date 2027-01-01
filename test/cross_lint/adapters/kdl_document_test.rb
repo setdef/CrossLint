@@ -233,6 +233,12 @@ module CrossLint
       assert_equal "2", found.text
     end
 
+    def test_reads_the_minimum_past_a_type_annotation_a_newer_crosslint_can_add_to_its_line
+      lines = [%((later)crosslint min="2"), %(crosslint (later)"x" min="2"), %(crosslint min="2" soft=(later)#true), %(crosslint min="2" {\n  (later)more\n})]
+
+      assert_equal(["2"] * lines.size, lines.map { |line| Document.new("#{line}\n", "a.kdl").minimum.text })
+    end
+
     def test_refuses_a_crosslint_line_that_is_not_first_or_is_there_twice
       assert_minimum_mistake "comes after plugin; write it before every other node, so that a CrossLint too old for the file " \
         "says so before it reads any other", "crosslint", %(plugin "a"\ncrosslint min="1.2"\n)

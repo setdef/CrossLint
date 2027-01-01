@@ -21,10 +21,10 @@ module CrossLint
         # annotation that the allowance given to `new` doesn't have.
         def nodes: () -> Array[Node]
 
-        # The first node at the top of the file called `name`, or nil when
-        # there is none. Raises Mistake at a type annotation in it, as
-        # `nodes` does, and at nothing in any other node.
-        def first_called: (String name) -> Node?
+        # The first node at the top of the file called `name`, with only its
+        # property `property`, or nil when there is none. Raises Mistake at a
+        # type annotation on that property's value, and at nothing else.
+        def first_called: (String name, String property) -> Node?
 
         # The name of the first node of a file that has one.
         def first_name: () -> String
@@ -64,6 +64,10 @@ module CrossLint
 
         # ferro-kdl's `node`, one at the top of the file, as a Node.
         def top: (Ferro::Kdl::KdlNode node) -> Node
+
+        # ferro-kdl's `node`, one at the top of the file, as a Node with its
+        # property `property` and no other entry or child.
+        def only: (Ferro::Kdl::KdlNode node, String property) -> Node
 
         # ferro-kdl's `node`, inside `holder`, as a Node, whose properties may have the type
         # annotations `allowed` gives by property name. Raises Mistake

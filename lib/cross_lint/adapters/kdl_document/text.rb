@@ -20,11 +20,11 @@ module CrossLint
 
         def nodes = @parsed.map { |node| top(node) }
 
-        def first_called(name)
-          # A file for a newer CrossLint may have nodes this one can't read,
-          # so no other node is converted.
+        def first_called(name, property)
+          # A file for a newer CrossLint may have what this one can't read, so
+          # no other node or entry is converted.
           found = @parsed.find { |node| node.name.value == name }
-          top(found) if found
+          only(found, property) if found
         end
 
         def first_name = @parsed.fetch(0).name.value
@@ -57,6 +57,14 @@ module CrossLint
         end
 
         private def top(node) = convert(node, @whole, @typed.fetch(node.name.value, NONE))
+
+        private def only(node, property)
+          place = @whole.inside(written(node))
+          entries = Entries.new(place, NONE)
+          node.entries.each { |entry| entries << entry if entry.name&.value == property }
+          Node.new(name: node.name.value, place:, arguments: entries.arguments, properties: entries.properties, children: [],
+            property_spans: entries.spans)
+        end
 
         private def convert(node, holder, allowed)
           name = node.name.value
