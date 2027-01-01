@@ -131,13 +131,19 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
       # Not shared plugins: no scheme but https is one, and CrossLint would print the name.
       "http://user:secret@example.com/o/signatures",
       "HTTPS://user:secret@example.com/o/signatures",
+      " https://user:secret@example.com/o/signatures",
+      # A name CrossLint can't take from a URL is a mistake that prints the URL.
+      "https://user:secret@example.com/o/signatures!",
 ].each do |url|
       shared = shared_plugins({})
-      mistake = assert_raises(Mistake) { load_project(plugins: [listing(url, ref: "v1.2.0", line: 2), listing(url, ref: "v1.2.0", line: 3)], shared_plugins: shared) }
+      [false, true].each do |listed|
+        plugins = [listing(url, ref: "v1.2.0", line: 2), listing(url, ref: "v1.2.0", line: 3)]
+        mistake = assert_raises(Mistake) { load_project(plugins:, shared_plugins: shared, listed:) }
 
-      assert_equal [CONFIG, 2, CREDENTIALS], [mistake.file, mistake.line, mistake.message]
-      refute_includes mistake.message, "secret"
-      assert_empty shared.fetched
+        assert_equal [CONFIG, 2, CREDENTIALS], [mistake.file, mistake.line, mistake.message]
+        refute_includes mistake.message, "secret"
+        assert_empty shared.fetched
+      end
     end
   end
 
@@ -151,13 +157,17 @@ APP => Configuration.new(file: CONFIG, plugins: [listing("./rules/tests")], poli
       "https://example.com/o/signatures?token=SECRET#SECRET",
       "https://example.com/o/signatures.git?SECRET",
       "http://example.com/o/signatures?token=SECRET",
+      " https://example.com/o/signatures?token=SECRET",
 ].each do |url|
       shared = shared_plugins({})
-      mistake = assert_raises(Mistake) { load_project(plugins: [listing(url, ref: "v1.2.0", line: 2), listing(url, ref: "v1.2.0", line: 3)], shared_plugins: shared) }
+      [false, true].each do |listed|
+        plugins = [listing(url, ref: "v1.2.0", line: 2), listing(url, ref: "v1.2.0", line: 3)]
+        mistake = assert_raises(Mistake) { load_project(plugins:, shared_plugins: shared, listed:) }
 
-      assert_equal [CONFIG, 2, QUERY_OR_FRAGMENT], [mistake.file, mistake.line, mistake.message]
-      refute_includes mistake.message, "SECRET"
-      assert_empty shared.fetched
+        assert_equal [CONFIG, 2, QUERY_OR_FRAGMENT], [mistake.file, mistake.line, mistake.message]
+        refute_includes mistake.message, "SECRET"
+        assert_empty shared.fetched
+      end
     end
   end
 

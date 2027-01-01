@@ -50,10 +50,10 @@ module CrossLint
       def self.credentials?(url)
         # Everything between the scheme and the first /, ?, or # is the
         # authority, and a user name or password comes before an @ in it.
-        url.match?(%r{\A[a-z][a-z0-9+.-]*://[^/?#]*@}i)
+        url.match?(%r{\A\s*[a-z][a-z0-9+.-]*://[^/?#]*@}i)
       end
 
-      def self.query_or_fragment?(url) = url.match?(%r{\A[a-z][a-z0-9+.-]*://[^?#]*[?#]}i)
+      def self.query_or_fragment?(url) = url.match?(%r{\A\s*[a-z][a-z0-9+.-]*://[^?#]*[?#]}i)
 
       def self.refuse_secrets(configuration)
         # Every listing is checked, since a name that is no plugin, such as

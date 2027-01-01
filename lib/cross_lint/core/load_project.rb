@@ -52,7 +52,6 @@ module CrossLint
         raise Mistake.new("lists no plugin, so no check would run; list one with plugin NAME", place: Place.new(file:)) if configuration.plugins.empty?
 
         @debug&.write("project") { "#{root}, with #{file}" }
-        SharedPlugin.refuse_secrets(configuration)
         plugins = declared(root, configuration, found(root, configuration))
         plugins.each { |plugin| PluginCheck.new(plugin:, plugins:, steps: @steps, commands: @commands).call }
         check_policy_settings(configuration, plugins)
@@ -70,7 +69,9 @@ module CrossLint
         # A configuration this CrossLint is too old for is never read, since
         # its other lines may mean what this CrossLint can't know.
         @configuration.minimum(root)&.check(@crosslint)
-        @configuration.read(root)
+        # Everything that reads a listing may print its URL in a mistake, so
+        # a URL with a secret is refused before any of it does.
+        @configuration.read(root).tap { |configuration| SharedPlugin.refuse_secrets(configuration) }
       end
 
       private def finder(root, configuration, fetching:)
