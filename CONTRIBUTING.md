@@ -16,7 +16,7 @@ Most linters can only look at one file at a time. But software quality can be im
 
 CrossLint is a linter for the rules that span files: **policies** decide when rules apply, while **rules** perform the checks.
 
-Write its name as CrossLint; the command is `crosslint`, the Ruby module `CrossLint`, and the gem and its files `cross_lint`.
+Write its name as CrossLint; the command is `crosslint`, the Ruby module `CrossLint`, the installable package `crosslint`, and the `lib/` module and its files `cross_lint`.
 
 ## Committing to the trunk
 
