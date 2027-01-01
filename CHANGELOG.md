@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `--help` and the command reference say that `--silent` also prints the line before each network request, that `--quiet` leaves out only parts of a check's output, so a command still prints what it wrote, and that color covers a violation's whole message, red for an error and yellow for a warning.
+
 ## [0.7.0] - 2027-01-01
 
 ### Changed
