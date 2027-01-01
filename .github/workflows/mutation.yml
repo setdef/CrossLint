@@ -18,6 +18,12 @@
 # Either way, the job keeps reports/mutation/, the error-proofing
 # verification log, as an artifact.
 #
+# A test runs with a defect in the code, so it can write where it otherwise
+# wouldn't. After the verification, the job fails when a tracked file
+# differs from the commit, and lists each one: such a test would leave a
+# contributor's checkout changed after `pym verify`, and has to work on a
+# copy.
+#
 # build-cop.yml watches CI and Fast alone, so a red run of this workflow
 # reverts no commit.
 
@@ -100,6 +106,11 @@ jobs:
             *) echo "::error::pym stopped with status $status before it finished the verification." ;;
           esac
           exit $status
+
+      - name: Check that the verification changed no tracked file
+        if: always()
+        run: |
+          git diff --stat --exit-code HEAD || { echo "::error::The verification changed a tracked file, listed here. A test writes in the checkout when a defect is in the code: have it work on a copy."; exit 1; }
 
       - name: Keep the error-proofing verification log
         if: always()
