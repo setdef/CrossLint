@@ -23,7 +23,7 @@ module CrossLint
 
           commands.each do |command|
             check_name(command)
-            check_flags(plugin, command)
+            check_flags(command)
           end
           name = plugin.name
           if @reserved.include?(name)
@@ -32,26 +32,25 @@ module CrossLint
           end
           return unless manifest.steps.empty?
 
-          fail_at(first, "command #{first.name.dump} has no step to do its work, and the plugin declares none; declare one with step NAME")
+          fail_at(first, "has no step to do its work, and the plugin declares none; declare one with step NAME")
         end
 
         private def check_name(command)
           name = command.name
-          fail_at(command, "command #{name.dump} has other characters than lowercase letters, digits, and -") unless name.match?(COMMAND)
+          fail_at(command, "has a name with other characters than lowercase letters, digits, and -") unless name.match?(COMMAND)
           return unless name == "help"
 
-          fail_at(command, "command \"help\" is the name of CrossLint's command help, which a plugin can't take; name the command something else")
+          fail_at(command, "has the name of CrossLint's command help, which a plugin can't take; name the command something else")
         end
 
-        private def check_flags(plugin, command)
+        private def check_flags(command)
           taken = @reserved_flags.to_h { |name| [name, "a global flag of CrossLint"] }
           taken["-h"] = taken["--help"] = "the flag that prints help"
           command.flags.each do |flag|
             names = flag.names
             clash = names.find { |name| taken.key?(name) }
             if clash
-              fail_at(flag, "plugin #{plugin.name} in #{plugin.folder} gives command #{command.name.dump} the flag #{clash}, which is " \
-                "#{taken.fetch(clash)}; name the flag another way")
+              fail_at(flag, "has #{clash}, which is #{taken.fetch(clash)}; name the flag another way")
             end
             names.each { |name| taken[name] = "the name of another flag of the command" }
           end

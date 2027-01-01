@@ -16,10 +16,10 @@ module CrossLint
       def refusal(given)
         names = given.keys
         unknown = names - arguments
-        return "#{Spelling.unknown('argument', unknown.first, arguments)} for rule #{name.dump}" unless unknown.empty?
+        return Spelling.unknown("argument", unknown.first, arguments) unless unknown.empty?
 
         missing = arguments - names
-        return "rule #{name.dump} needs #{missing.first}=NAME" unless missing.empty?
+        return "needs #{missing.first}=NAME" unless missing.empty?
 
         "piece= takes the name of a piece, as a string" unless given.fetch("piece").is_a?(String)
       end

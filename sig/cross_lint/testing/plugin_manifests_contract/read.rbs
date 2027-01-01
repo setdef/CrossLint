@@ -28,8 +28,12 @@ module CrossLint
         # read returns nil for a folder with no manifest.
         def test_reads_nothing_from_a_folder_with_no_manifest: () -> void
 
-        # read raises a mistake naming the file and the line.
-        def test_names_the_file_and_line_of_a_mistake: () -> void
+        # read raises a mistake naming the file, with no line.
+        def test_names_the_file_of_a_mistake_and_no_line: () -> void
+
+        # read places a declaration at its node, inside the nodes that hold
+        # it.
+        def test_names_the_nodes_a_declaration_is_inside_in_its_place: () -> void
 
         # read, given a repository, puts it in the place of each thing the
         # manifest declares, and leaves the manifest's file as it is.

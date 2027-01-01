@@ -30,7 +30,19 @@ policy "has-test" {
 
 A plugin's name is its folder's name, here `modules`. CrossLint names each violation by the plugin and the policy that found it: `modules/has-declaration`.
 
-CrossLint stops with exit status 2 at a line of `plugin.kdl` it can't use, before it checks anything, and the message starts with the file and the line, as `.config/crosslint/modules/plugin.kdl:2`. A `plugin.kdl` that isn't valid KDL stops it the same way, with the file and what the KDL reader found wrong, and no line.
+CrossLint stops with exit status 2 at a node of `plugin.kdl` it can't use, before it checks anything. The message starts with the file, then names the node with each node it is inside, by its name and its first argument as the file has them:
+
+<!--
+SPDX-SnippetBegin
+SPDX-License-Identifier: MIT-0
+SPDX-SnippetCopyrightText: 2026 setdef
+-->
+```text
+crosslint: .config/crosslint/modules/plugin.kdl: policy "has-test": rule "piece-exists": unknown piece "tset", did you mean "test"?
+```
+<!-- SPDX-SnippetEnd -->
+
+A `plugin.kdl` that isn't valid KDL stops it the same way, with the file and what the KDL reader found wrong.
 
 A message about a shared plugin's `plugin.kdl`, a warning included, gives the plugin's URL and `ref` before the file, which is the manifest's path in the plugin's repository, as `https://github.com/OWNER/REPO at v1.2.0: plugins/links/plugin.kdl`.
 
@@ -60,7 +72,7 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```text
-crosslint: .config/crosslint/modules/plugin.kdl:1: plugin modules needs CrossLint 1.2 or later, and this is CrossLint 1.1.0; upgrade CrossLint
+crosslint: .config/crosslint/modules/plugin.kdl: crosslint: plugin modules needs CrossLint 1.2 or later, and this is CrossLint 1.1.0; upgrade CrossLint
 ```
 <!-- SPDX-SnippetEnd -->
 
@@ -621,11 +633,11 @@ SPDX-License-Identifier: MIT-0
 SPDX-SnippetCopyrightText: 2026 setdef
 -->
 ```json
-{"settings": [{"name": "src-dir", "arguments": ["lib"], "properties": {}, "children": [], "line": 2}]}
+{"settings": [{"name": "src-dir", "arguments": ["lib"], "properties": {}, "children": []}]}
 ```
 <!-- SPDX-SnippetEnd -->
 
-Each setting has `name`, `arguments`, `properties`, `children`, and `line`, as the configuration gives them. The helper answers with the roles it declares, each with the fields in [Artifacts a helper declares](#artifacts-a-helper-declares): `{"artifacts": [{"name": "module", "primary": "lib/{path}.js", "pieces": {"declaration": "lib/{path}.d.ts"}}]}`. For a setting it can't use, it answers `{"mistake": {"message": TEXT, "line": LINE}}`, with the setting's line, and CrossLint stops with exit status 2 at that line of the configuration. CrossLint also stops with exit status 2 at an error, at an answer of any other shape, and at an artifact that isn't one, naming the plugin and the manifest's `artifacts` line.
+Each setting has `name`, `arguments`, `properties`, and `children`, as the configuration gives them. The helper answers with the roles it declares, each with the fields in [Artifacts a helper declares](#artifacts-a-helper-declares): `{"artifacts": [{"name": "module", "primary": "lib/{path}.js", "pieces": {"declaration": "lib/{path}.d.ts"}}]}`. For a setting it can't use, it answers `{"mistake": {"message": TEXT}}`, and CrossLint stops with exit status 2 and prints `TEXT` after the configuration's `plugin` node, as in `crosslint: .config/crosslint/config.kdl: plugin ".config/crosslint/modules": TEXT`. Say in `TEXT` which setting it is about. CrossLint also stops with exit status 2 at an error, at an answer of any other shape, and at an artifact that isn't one, naming the plugin and the manifest's `artifacts` node.
 
 <!--
 SPDX-SnippetBegin
@@ -639,7 +651,7 @@ import { createInterface } from 'node:readline';
 function declare(settings) {
   const given = settings.find((setting) => setting.name === 'src-dir');
   if (given && given.arguments.length !== 1) {
-    return { mistake: { message: 'src-dir takes one folder, as in src-dir "src"', line: given.line } };
+    return { mistake: { message: 'src-dir takes one folder, as in src-dir "src"' } };
   }
   const src = given ? given.arguments[0] : 'src';
   return { artifacts: [{ name: 'module', primary: `${src}/{path}.js`, pieces: { declaration: `${src}/{path}.d.ts` } }] };
@@ -678,9 +690,9 @@ end
 
 | Method | Meaning |
 | --- | --- |
-| `declare(settings)` | Called once per check, before any rule runs. Each setting has `name`, `arguments`, `properties`, `children`, and `line`, as the configuration gives them. |
+| `declare(settings)` | Called once per check, before any rule runs. Each setting has `name`, `arguments`, `properties`, and `children`, as the configuration gives them. |
 | `artifact(ROLE, primary:, pieces: {}, key: nil, optional: false, dotfiles: true)` | Declares a role, with the fields in [Artifacts a helper declares](#artifacts-a-helper-declares): the role first, and the rest as keyword arguments, with `primary`, each piece's path, and `key` as path patterns. |
-| `mistake(MESSAGE, SETTING)` | A mistake in the configuration at that setting's line, for `declare` to raise. It stops CrossLint with exit status 2, as any mistake does. |
+| `mistake(MESSAGE, SETTING)` | A mistake in that setting, for `declare` to raise. It stops CrossLint with exit status 2, as any mistake does, and names the configuration's `plugin` node, so say in `MESSAGE` which setting it is about. |
 
 Anything else `declare` raises stops CrossLint with exit status 2, naming the plugin, since no check can run without its artifacts.
 

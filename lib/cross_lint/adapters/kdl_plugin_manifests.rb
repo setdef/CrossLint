@@ -30,7 +30,7 @@ module CrossLint
 
       def minimum(root, folder, repository: nil)
         path = File.join(root, folder, FILE)
-        KDLDocument.minimum(KDLDocument.source(path), shown(folder), typed: TYPED, repository:) if File.file?(path)
+        KDLDocument.load(path, shown(folder), typed: TYPED, repository:).minimum if File.file?(path)
       end
 
       def read(root, folder, repository: nil)

@@ -14,9 +14,9 @@ module CrossLint
   # CrossLint::Rule.
   #
   # The file runs on CrossLint's Ruby, as a Ruby rule's does. A mistake from
-  # `mistake` stops CrossLint with exit status 2, naming the setting's
-  # line; anything else the file or `declare` raises stops it too,
-  # naming the plugin and the line of `artifacts` in its manifest.
+  # `mistake` stops CrossLint with exit status 2, naming the
+  # configuration's plugin node; anything else the file or `declare` raises stops it too,
+  # naming the plugin and the `artifacts` node of its manifest.
   #
   # ```ruby
   # class Artifacts < CrossLint::Artifacts
@@ -47,8 +47,9 @@ module CrossLint
     # false.
     def artifact: (untyped name, primary: untyped, ?pieces: untyped, ?key: untyped, ?optional: untyped, ?dotfiles: untyped) -> Core::ArtifactDeclaration
 
-    # The mistake to raise for `setting`, one of those `declare` is
-    # given, at the setting's place: the configuration and its line.
+    # The mistake to raise for `setting`, one of those `declare` is given,
+    # at the configuration's node for the plugin. `message` says which
+    # setting it is about.
     def mistake: (String message, Core::Setting setting) -> Core::Mistake
 
     private

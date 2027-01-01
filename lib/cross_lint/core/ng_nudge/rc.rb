@@ -25,7 +25,7 @@ module CrossLint
 
         OPTIONS = { "warnings" => %w[all none error], "verbosity" => %w[normal quiet silent] }.freeze
 
-        PLACE = Place.new(file: FILE, line: 0)
+        PLACE = Place.new(file: FILE)
 
         NONE = Hash.new.freeze
 

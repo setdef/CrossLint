@@ -20,22 +20,14 @@ module CrossLint
         # read returns the steps.
         def test_reads_the_steps_a_manifest_declares: () -> void
 
-        # read gives the policies a step reports, the settings, the
-        # commands, and the steps each a later line than the one before.
-        def test_gives_each_declaration_after_the_policies_a_later_line_than_the_one_before: () -> void
-
-        # read gives the declarations written after the policies later
-        # lines than the policies'.
-        def test_gives_the_declarations_after_the_policies_later_lines_than_the_policies: () -> void
+        # read places each policy a step reports, each setting, each command,
+        # and each step at its node.
+        def test_names_each_declarations_node_as_its_place: () -> void
 
         private
 
         # The example's manifest in "plugins/signatures".
         def steps_manifest: () -> Core::Manifest
-
-        # The policies a step reports, the settings, the commands, and the
-        # steps of `manifest`, in that order.
-        def declarations_after_the_policies: (Core::Manifest manifest) -> Array[Core::StepPolicy | Core::SettingDeclaration | Core::CommandDeclaration | Core::StepDeclaration]
       end
     end
   end

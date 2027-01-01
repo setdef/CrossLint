@@ -14,20 +14,19 @@ module CrossLint
     def find_root: (String start) -> String?
 
     # The minimum version of the configuration of the project whose root
-    # is `root`, which the configuration has on its first line, or nil
-    # when it has none. Reads that line alone, so that a
-    # configuration written for a newer CrossLint, with lines this one
-    # can't read, still gives it. Raises Core::Mistake, naming the file and
-    # the line, when that line names it twice, comes after another line, or
-    # gives no bare version (Core::Version.parse), and when the project
+    # is `root`, which the configuration has in its first node, or nil
+    # when it has none. Reads that node alone, so that a
+    # configuration written for a newer CrossLint, with nodes this one
+    # can't read, still gives it. Raises Core::Mistake, naming the file, when
+    # the port can't parse it, and naming the node too, when it comes after
+    # another node or gives no bare version (Core::Version.parse), and when the project
     # has no configuration.
     def minimum: (String root) -> Core::MinimumVersion?
 
     # The configuration of the project whose root is `root`. Raises
-    # Core::Mistake, naming the file, at a mistake in it, the line that
-    # has the minimum version among them, and when the project has none.
-    # The mistake names its line too, unless the port can't parse the
-    # file. Reads the minimum version's line as any other, and compares
+    # Core::Mistake, naming the file, at a mistake in it, and when the project has
+    # none. The mistake names the node too, unless it is about the whole
+    # file. Reads the minimum version's node as any other, and compares
     # its version with no CrossLint's: the caller asks `minimum` first.
     def read: (String root) -> Core::Configuration
 
@@ -56,7 +55,7 @@ module CrossLint
     # its URL and path (nil for a plugin with none), that is a key of
     # `refs`, to its value, and
     # changes nothing else of the configuration: with a file, every other
-    # byte stays. Raises Core::Mistake, naming the file and the line, when
+    # byte stays. Raises Core::Mistake, naming the file and the node, when
     # a plugin has no ref it can rewrite, and when the project has none.
     def set_refs: (String root, Hash[[String, String?], String] refs) -> void
   end
@@ -70,19 +69,18 @@ module CrossLint
     def file: () -> String
 
     # The minimum version of the manifest of the plugin in `folder`, a
-    # path relative to `root`, which the manifest has on its first line,
+    # path relative to `root`, which the manifest has in its first node,
     # or nil when it has none or the folder has no manifest.
-    # Reads that line alone, as _Configuration#minimum does, and raises
-    # Core::Mistake for that line as it does. With `repository`, as
+    # Reads that node alone, as _Configuration#minimum does, and raises
+    # Core::Mistake as it does. With `repository`, as
     # "URL at REF", whose folder this is, every place it gives or raises
     # at has it (Core::Place).
     def minimum: (String root, String folder, ?repository: String?) -> Core::MinimumVersion?
 
     # The manifest of the plugin in `folder`, a path relative to `root`,
     # or nil when the folder has none. Raises Core::Mistake, naming the
-    # file, at a mistake in it, the line that has the minimum version
-    # among them. The mistake names its line too, unless the port can't
-    # parse the file. Compares that version with no CrossLint's: the
+    # file, at a mistake in it. The mistake names the node too, unless it is
+    # about the whole file. Compares that version with no CrossLint's: the
     # caller asks `minimum` first. Takes `repository` as `minimum` does:
     # every place in the manifest, and of a mistake, has it.
     def read: (String root, String folder, ?repository: String?) -> Core::Manifest?

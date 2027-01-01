@@ -86,36 +86,36 @@ class SharedPluginTest < Minitest::Test
   end
 
   def test_refuses_the_first_plugin_whose_name_is_a_url_with_a_query_or_a_fragment_and_no_other
-    listing = -> (name, line) { CrossLint::Core::ListedPlugin.new(name:, ref: "v1", settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", line:)) }
+    listing = -> (name) { CrossLint::Core::ListedPlugin.new(name:, ref: "v1", settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", nodes: ["plugin #{name.dump}"])) }
     plugins = [
-      listing.call("https://example.com/o/ok", 1),
-      listing.call("./a?b", 2),
-      listing.call("https://example.com/o/r?token=SECRET", 3),
-      listing.call("https://example.com/o/r#SECRET", 4),
+      listing.call("https://example.com/o/ok"),
+      listing.call("./a?b"),
+      listing.call("https://example.com/o/r?token=SECRET"),
+      listing.call("https://example.com/o/r#SECRET"),
 ]
     configuration = CrossLint::Core::Configuration.new(file: "c.kdl", plugins:, policies: [], warnings: nil, verbosity: nil)
     mistake = assert_raises(CrossLint::Core::Mistake) { SharedPlugin.refuse_secrets(configuration) }
 
-    assert_equal ["c.kdl", 3], [mistake.file, mistake.line]
-    assert_equal 4, assert_raises(CrossLint::Core::Mistake) { SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.drop(3))) }.line
+    assert_same plugins[2].place, mistake.place
+    assert_same plugins[3].place, assert_raises(CrossLint::Core::Mistake) { SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.drop(3))) }.place
     SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.first(2)))
   end
 
   def test_refuses_the_first_plugin_whose_name_is_a_url_with_a_user_name_or_password_and_no_other
-    listing = -> (name, line, ref = nil) { CrossLint::Core::ListedPlugin.new(name:, ref:, settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", line:)) }
+    listing = -> (name, ref = nil) { CrossLint::Core::ListedPlugin.new(name:, ref:, settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", nodes: ["plugin #{name.dump}"])) }
     plugins = [
-      listing.call("./a@b", 1),
-      listing.call("https://example.com/o/ok", 2, "v1"),
-      listing.call("http://u:p@h/o", 3, "v1"),
-      listing.call("https://u:p@h/o/r", 4, "v1"),
-      listing.call("https://v@h/o/r", 5, "v1"),
+      listing.call("./a@b"),
+      listing.call("https://example.com/o/ok", "v1"),
+      listing.call("http://u:p@h/o", "v1"),
+      listing.call("https://u:p@h/o/r", "v1"),
+      listing.call("https://v@h/o/r", "v1"),
 ]
     configuration = CrossLint::Core::Configuration.new(file: "c.kdl", plugins:, policies: [], warnings: nil, verbosity: nil)
     mistake = assert_raises(CrossLint::Core::Mistake) { SharedPlugin.refuse_secrets(configuration) }
 
-    assert_equal ["c.kdl", 3], [mistake.file, mistake.line]
+    assert_same plugins[2].place, mistake.place
     SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.first(2)))
-    assert_equal 4, assert_raises(CrossLint::Core::Mistake) { SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.drop(3))) }.line
+    assert_same plugins[3].place, assert_raises(CrossLint::Core::Mistake) { SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.drop(3))) }.place
     SharedPlugin.refuse_secrets(configuration.with(plugins: []))
   end
 
@@ -149,17 +149,14 @@ class SharedPluginTest < Minitest::Test
     assert_equal problems.values, problems.keys.map { |path| SharedPlugin.path_problem(path) }
   end
 
-  def test_refuses_a_path_naming_the_url_the_ref_the_problem_and_the_path_but_not_a_missing_one_or_a_good_one
-    url = "https://example.com/o/repo"
-
-    assert_equal %(shared plugin "#{url}" at v1.2.0 has a path= that has ".."; write each folder's name, with a single / between them: "../x"),
-      SharedPlugin.path_refusal(url, "v1.2.0", "../x")
-    assert_equal [nil, nil], [SharedPlugin.path_refusal(url, "v1.2.0", nil), SharedPlugin.path_refusal(url, "v1.2.0", "plugins/a")]
+  def test_refuses_a_path_naming_the_problem_and_the_path_but_not_a_missing_one_or_a_good_one
+    assert_equal %(has a path= that has ".."; write each folder's name, with a single / between them: "../x"), SharedPlugin.path_refusal("../x")
+    assert_equal [nil, nil], [SharedPlugin.path_refusal(nil), SharedPlugin.path_refusal("plugins/a")]
   end
 
   def test_a_listed_plugin_is_named_for_its_path_or_else_its_repository_and_has_no_path_unless_given_one
-    listing = -> (path) { CrossLint::Core::ListedPlugin.new(name: "https://example.com/o/repo.git", ref: "v1", path:, settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", line: 1)) }
-    bare = CrossLint::Core::ListedPlugin.new(name: "https://example.com/o/repo.git", ref: "v1", settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", line: 1))
+    listing = -> (path) { CrossLint::Core::ListedPlugin.new(name: "https://example.com/o/repo.git", ref: "v1", path:, settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", nodes: [%(plugin "https://example.com/o/repo.git")])) }
+    bare = CrossLint::Core::ListedPlugin.new(name: "https://example.com/o/repo.git", ref: "v1", settings: [], place: CrossLint::Core::Place.new(file: "c.kdl", nodes: [%(plugin "https://example.com/o/repo.git")]))
 
     assert_equal %w[markdown-links x repo], [listing.call("plugins/markdown-links").plugin_name, listing.call("x").plugin_name, bare.plugin_name]
     assert_equal [nil, "https://example.com/o/repo.git"], [bare.path, bare.shown]

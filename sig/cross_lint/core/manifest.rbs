@@ -133,7 +133,7 @@ module CrossLint
       # `plugin`'s unless it names another plugin before a /.
       #
       # ```ruby
-      # place = CrossLint::Core::Place.new(file: "plugin.kdl", line: 4)
+      # place = CrossLint::Core::Place.new(file: "plugin.kdl")
       # CrossLint::Core::AppliesTo.new(artifact: "angular/component", place:).target("tests") # => ["angular", "component"]
       # CrossLint::Core::AppliesTo.new(artifact: "ruby-file", place:).target("tests") # => ["tests", "ruby-file"]
       # ```
@@ -153,7 +153,7 @@ module CrossLint
       # for the rule's default.
       attr_reader severity: severity?
 
-      # Where the rule line is in its manifest.
+      # Where the rule node is in its manifest.
       attr_reader place: Place
 
       # A policy's rule with these fields.

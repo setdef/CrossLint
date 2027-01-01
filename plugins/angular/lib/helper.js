@@ -9,8 +9,8 @@
 // JSON, in the project's root:
 //
 // - {"settings": [SETTING, ...]}, once, for the artifacts: it answers
-//   {"artifacts": [ARTIFACT, ...]}, or {"mistake": {"message": TEXT,
-//   "line": LINE}} for a setting it can't use.
+//   {"artifacts": [ARTIFACT, ...]}, or {"mistake": {"message": TEXT}} for a
+//   setting it can't use.
 // - {"rule": NAME, "artifact": ARTIFACT}, for each component a policy
 //   applies the rule to: it answers {"violations": [{"message": TEXT,
 //   "detail": TEXT}, ...]}.
@@ -68,7 +68,7 @@ export async function answer(request) {
   try {
     return { artifacts: declare(request.settings) };
   } catch (error) {
-    if (error instanceof Mistake) return { mistake: { message: error.message, line: error.line } };
+    if (error instanceof Mistake) return { mistake: { message: error.message } };
     throw error;
   }
 }

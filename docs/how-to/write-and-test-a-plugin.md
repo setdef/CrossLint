@@ -120,7 +120,7 @@ crosslint: debug: artifact modules/module src/money.js: piece "declaration" at s
 Each module is there once, and each piece's path is the one you meant. [The command reference](../reference/cli.md#global-flags) lists every kind of debug line, under `--debug`.
 
 > [!WARNING]
-> **A pattern with a typo passes the check.** With `primary "scr/{path}.js"`, CrossLint finds no module, so no policy reports anything, and `crosslint check` exits with 0. It warns on standard error, though: `crosslint: .config/crosslint/modules/plugin.kdl:2: warning: no file matches "scr/{path}.js", the primary pattern of role "module"`, and its summary says `checked 0 module artifacts`. Read the summary's count of artifacts whenever you change a pattern.
+> **A pattern with a typo passes the check.** With `primary "scr/{path}.js"`, CrossLint finds no module, so no policy reports anything, and `crosslint check` exits with 0. It warns on standard error, though: `crosslint: .config/crosslint/modules/plugin.kdl: artifact "module": warning: no file matches "scr/{path}.js", the primary pattern of role "module"`, and its summary says `checked 0 module artifacts`. Read the summary's count of artifacts whenever you change a pattern.
 
 ## Write a rule a helper runs
 

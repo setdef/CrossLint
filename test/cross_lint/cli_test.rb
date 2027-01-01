@@ -327,14 +327,14 @@ class CLITest < Minitest::Test
   end
 
   def test_a_plugins_flag_named_as_a_flag_of_check_is_the_plugins_own
-    json = CrossLint::Core::CommandFlag.new(short: nil, long: "json", value: nil, help: "Prints JSON", place: CrossLint::Core::Place.new(file: "debt/plugin.kdl", line: 2))
+    json = CrossLint::Core::CommandFlag.new(short: nil, long: "json", value: nil, help: "Prints JSON", place: CrossLint::Core::Place.new(file: "debt/plugin.kdl", nodes: ["flag"]))
     out, err, status = check("debt", "update", "--json", app: app(debt: true, debt_flags: [json]))
 
     assert_equal ["", 0, false], [out, status, err.start_with?("{")]
   end
 
   def test_a_plugins_flag_named_for_the_warnings_flag_of_check_takes_any_value
-    warnings = CrossLint::Core::CommandFlag.new(short: nil, long: "warnings", value: "mode", help: "Its own mode", place: CrossLint::Core::Place.new(file: "debt/plugin.kdl", line: 2))
+    warnings = CrossLint::Core::CommandFlag.new(short: nil, long: "warnings", value: "mode", help: "Its own mode", place: CrossLint::Core::Place.new(file: "debt/plugin.kdl", nodes: ["flag"]))
     project = app(debt: true, debt_flags: [warnings])
 
     assert_equal 0, check("debt", "update", "--warnings", "banana", app: project)[2]
@@ -356,11 +356,11 @@ class CLITest < Minitest::Test
   end
 
   def test_a_plugins_flag_that_takes_a_global_flags_name_stops_with_2_naming_the_plugin
-    flag = CrossLint::Core::CommandFlag.new(short: "q", long: "dry-run", value: nil, help: "Writes nothing", place: CrossLint::Core::Place.new(file: "debt/plugin.kdl", line: 9))
+    flag = CrossLint::Core::CommandFlag.new(short: "q", long: "dry-run", value: nil, help: "Writes nothing", place: CrossLint::Core::Place.new(file: "debt/plugin.kdl", nodes: ["flag"]))
     out, err, status = check("debt", "update", "--dry-run", app: app(debt: true, debt_flags: [flag]))
 
     assert_equal ["", 2], [out, status]
-    assert_match(%r{\Acrosslint: debt/plugin\.kdl:9: plugin debt in .* gives command "update" the flag -q, which is a global flag of CrossLint; name the flag another way\n\z}, err)
+    assert_match(%r{\Acrosslint: debt/plugin\.kdl: flag: has -q, which is a global flag of CrossLint; name the flag another way\n\z}, err)
   end
 
   def test_a_plugins_command_help_shows_its_flags_as_a_command_of_crosslints_own_does
@@ -451,9 +451,9 @@ class CLITest < Minitest::Test
   end
 
   def test_the_program_help_says_why_it_shows_no_plugin_commands_and_exits_with_0
-    mistake = CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl", line: 2))
+    mistake = CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl"))
     out, err, status = helping("--help", app: app(broken: mistake))
-    note = "Plugin commands aren't shown, because CrossLint couldn't read the project's plugins: .config/crosslint/config.kdl:2: lists nothing"
+    note = "Plugin commands aren't shown, because CrossLint couldn't read the project's plugins: .config/crosslint/config.kdl: lists nothing"
 
     assert_equal ["", 0, true], [err, status, out.split.join(" ").include?(note)]
     assert_equal [out, "", 0], helping("help", app: app(broken: mistake))
@@ -529,7 +529,7 @@ class CLITest < Minitest::Test
       out, err, status = Dir.chdir(project) { run_cli("go", "now") }
 
       assert_equal ["", 2], [out, status]
-      assert_match(%r{\Acrosslint: \.config/crosslint/run/plugin\.kdl:3: plugin run in .* adds commands, and run is reserved, as a command of CrossLint}, err)
+      assert_match(%r{\Acrosslint: \.config/crosslint/run/plugin\.kdl: command "go": plugin run in .* adds commands, and run is reserved, as a command of CrossLint}, err)
     end
   end
 
@@ -582,7 +582,7 @@ class CLITest < Minitest::Test
   end
 
   def test_check_warns_of_each_ruby_rule_no_policy_runs
-    warning = %(crosslint: .config/tests/plugin.kdl:3: warning: no policy runs rule "unused", so CrossLint doesn't load it\n)
+    warning = %(crosslint: .config/tests/plugin.kdl: rule "unused": warning: no policy runs it, so CrossLint doesn't load it\n)
 
     assert_equal warning, check("check", app: app(unused: true))[1].lines.first
     assert_equal warning, check("check", app: app(unused: true, verbosity: :normal))[1].lines.first
@@ -699,10 +699,10 @@ class CLITest < Minitest::Test
     end
   end
 
-  def test_check_names_the_file_and_line_of_a_mistake
-    mistake = CrossLint::Core::Mistake.new(%(unknown node "file", did you mean "files"?), place: CrossLint::Core::Place.new(file: ".config/tests/plugin.kdl", line: 2))
+  def test_check_names_the_file_of_a_mistake
+    mistake = CrossLint::Core::Mistake.new(%(unknown node "file", did you mean "files"?), place: CrossLint::Core::Place.new(file: ".config/tests/plugin.kdl"))
 
-    assert_equal ["", %(crosslint: .config/tests/plugin.kdl:2: unknown node "file", did you mean "files"?\n), 2],
+    assert_equal ["", %(crosslint: .config/tests/plugin.kdl: unknown node "file", did you mean "files"?\n), 2],
       check("check", app: app(broken: mistake))
     assert_equal "crosslint: .config/crosslint/config.kdl: lists nothing\n",
       check("check", app: app(broken: CrossLint::Core::Mistake.new("lists nothing", place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl"))))[1]
@@ -758,10 +758,10 @@ class CLITest < Minitest::Test
     assert_equal "v1.2.0", configuration.read("#{WORK}/app").plugins.first.ref
   end
 
-  def test_update_names_the_file_and_line_of_a_plugin_whose_tags_it_cant_list
+  def test_update_names_the_file_and_node_of_a_plugin_whose_tags_it_cant_list
     app, = update_app(missing: true)
 
-    assert_equal ["", "crosslint: .config/crosslint/config.kdl:2: couldn't list the tags of shared plugin #{TWO}: no repository at #{TWO}\n", 2],
+    assert_equal ["", %(crosslint: .config/crosslint/config.kdl: plugin "#{TWO}": couldn't list the tags of shared plugin #{TWO}: no repository at #{TWO}\n), 2],
       update("update", app:)
   end
 
@@ -1021,7 +1021,7 @@ class CLITest < Minitest::Test
         [run_cli("update", "-n", "-C", project, "--debug", spec: shipped_spec), run_cli("update", "-n", "-C", project, spec: shipped_spec, env: { "DEBUG" => "1" })].each do |out, err, status|
           assert_equal [plain_out, plain_status], [out, status]
           assert_equal plain_err.lines.reject { |line| line.include?("fetching") }, err.lines.grep_v(/\Acrosslint: debug: /).reject { |line| line.include?("fetching") }
-          assert_includes err.lines, "crosslint: debug: plugin #{url}: listed at v1.0.0 on line 1 of .config/crosslint/config.kdl\n"
+          assert_includes err.lines, "crosslint: debug: plugin #{url}: listed at v1.0.0 in .config/crosslint/config.kdl\n"
           assert_includes err.lines, "crosslint: debug: tag #{url}: lists v1.2.0, which is above v1.0.0 and compatible with it, so update may move to it\n"
           assert_includes err.lines, "crosslint: debug: write .config/crosslint/config.kdl: would set ref=v1.2.0 of #{url}, where it was v1.0.0\n"
         end
@@ -1116,7 +1116,7 @@ class CLITest < Minitest::Test
   # whose repositories have tags to move ONE to v1.2.0.
   private def update_app(missing: false, one: %w[v1.0.0 v1.2.0])
     core = CrossLint::Core
-    plugins = [core::ListedPlugin.new(name: ONE, ref: "v1.0.0", settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 1)), core::ListedPlugin.new(name: TWO, ref: "v3.0.0", settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 2))]
+    plugins = [core::ListedPlugin.new(name: ONE, ref: "v1.0.0", settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", nodes: ["plugin #{ONE.dump}"])), core::ListedPlugin.new(name: TWO, ref: "v3.0.0", settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", nodes: ["plugin #{TWO.dump}"]))]
     configuration = CrossLint::Adapters::MemoryConfiguration.new({
 "#{WORK}/app" => core::Configuration.new(file: ".config/crosslint/config.kdl", plugins:,
   policies: [], warnings: nil, verbosity: nil),
@@ -1186,19 +1186,19 @@ class CLITest < Minitest::Test
   # debt has a step and its command update, and angular has neither.
   private def built_in_manifests(flags = nil, before: [])
     core = CrossLint::Core
-    step = core::StepDeclaration.new(name: "track-debt", place: core::Place.new(file: "debt/plugin.kdl", line: 1))
-    update = core::CommandDeclaration.new(name: "update", help: "Rewrite the debt file to list the current violations", place: core::Place.new(file: "debt/plugin.kdl", line: 2),
-      flags: flags || [core::CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "List the entries update would add and remove, and write nothing", place: core::Place.new(file: "debt/plugin.kdl", line: 3))])
+    step = core::StepDeclaration.new(name: "track-debt", place: core::Place.new(file: "debt/plugin.kdl", nodes: [%(step "track-debt")]))
+    update = core::CommandDeclaration.new(name: "update", help: "Rewrite the debt file to list the current violations", place: core::Place.new(file: "debt/plugin.kdl", nodes: [%(command "update")]),
+      flags: flags || [core::CommandFlag.new(short: "n", long: "dry-run", value: nil, help: "List the entries update would add and remove, and write nothing", place: core::Place.new(file: "debt/plugin.kdl", nodes: ["flag"]))])
     {
 File.join(CrossLint::App::PLUGINS, "debt") => core::Manifest.new(file: "debt/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [],
-  step_policies: [core::StepPolicy.new(name: "has-debt", place: core::Place.new(file: "debt/plugin.kdl", line: 3))], steps: [step], commands: [*before.map { |name| command(name) }, update]),
+  step_policies: [core::StepPolicy.new(name: "has-debt", place: core::Place.new(file: "debt/plugin.kdl", nodes: [%(policy "has-debt")]))], steps: [step], commands: [*before.map { |name| command(name) }, update]),
 File.join(CrossLint::App::PLUGINS, "angular") => core::Manifest.new(file: "angular/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: []),
 }
   end
 
   # A command with no flags.
   private def command(name)
-    CrossLint::Core::CommandDeclaration.new(name:, help: "Does #{name}", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 1))
+    CrossLint::Core::CommandDeclaration.new(name:, help: "Does #{name}", place: CrossLint::Core::Place.new(file: "plugin.kdl", nodes: ["command #{name.dump}"]))
   end
 
   # A rule that raises.
@@ -1246,24 +1246,24 @@ File.join(CrossLint::App::PLUGINS, "angular") => core::Manifest.new(file: "angul
     shared_commands: nil, debt_later: false
   )
     core = CrossLint::Core
-    listed = [core::ListedPlugin.new(name: "./.config/tests", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 1))]
-    listed.insert(debt_later ? 1 : 0, core::ListedPlugin.new(name: "debt", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 2))) if debt
-    listed << core::ListedPlugin.new(name: SHARED, ref: "v1.0.0", settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 3)) if shared
-    rules = unused ? [core::RuleDeclaration.new(name: "unused", ruby: "unused.rb", place: core::Place.new(file: ".config/tests/plugin.kdl", line: 3))] : []
-    rules << core::RuleDeclaration.new(name: "raises", ruby: "raises.rb", place: core::Place.new(file: ".config/tests/plugin.kdl", line: 4)) if raises
-    artifact = core::ArtifactDeclaration.new(name: "ruby-file", primary: core::PathPattern.new(source: "lib/{path}.rb"), place: core::Place.new(file: ".config/tests/plugin.kdl", line: 1),
-      pieces: [core::PieceDeclaration.new(name: "test", pattern: core::PathPattern.new(source: "test/{path}_test.rb"), place: core::Place.new(file: ".config/tests/plugin.kdl", line: 2))])
-    policy = core::Policy.new(name: "has-test", applies_to: core::AppliesTo.new(artifact: "ruby-file", place: core::Place.new(file: ".config/tests/plugin.kdl", line: 6)), condition: nil, place: core::Place.new(file: ".config/tests/plugin.kdl", line: 5),
-      rules: [core::PolicyRule.new(name: "piece-exists", arguments: { "piece" => "test" }, severity:, place: core::Place.new(file: ".config/tests/plugin.kdl", line: 7))] +
-        (raises ? [core::PolicyRule.new(name: "raises", arguments: {}, severity: nil, place: core::Place.new(file: ".config/tests/plugin.kdl", line: 8))] : []))
+    listed = [core::ListedPlugin.new(name: "./.config/tests", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", nodes: [%(plugin "./.config/tests")]))]
+    listed.insert(debt_later ? 1 : 0, core::ListedPlugin.new(name: "debt", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", nodes: [%(plugin "debt")]))) if debt
+    listed << core::ListedPlugin.new(name: SHARED, ref: "v1.0.0", settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", nodes: ["plugin #{SHARED.dump}"])) if shared
+    rules = unused ? [core::RuleDeclaration.new(name: "unused", ruby: "unused.rb", place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(rule "unused")]))] : []
+    rules << core::RuleDeclaration.new(name: "raises", ruby: "raises.rb", place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(rule "raises")])) if raises
+    artifact = core::ArtifactDeclaration.new(name: "ruby-file", primary: core::PathPattern.new(source: "lib/{path}.rb"), place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(artifact "ruby-file")]),
+      pieces: [core::PieceDeclaration.new(name: "test", pattern: core::PathPattern.new(source: "test/{path}_test.rb"), place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(piece "test")]))])
+    policy = core::Policy.new(name: "has-test", applies_to: core::AppliesTo.new(artifact: "ruby-file", place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(applies-to "ruby-file")])), condition: nil, place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(policy "has-test")]),
+      rules: [core::PolicyRule.new(name: "piece-exists", arguments: { "piece" => "test" }, severity:, place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(rule "piece-exists")]))] +
+        (raises ? [core::PolicyRule.new(name: "raises", arguments: {}, severity: nil, place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(rule "raises")]))] : []))
     manifest = core::Manifest.new(file: ".config/tests/plugin.kdl", artifacts: [artifact], policies: [policy], rules:, helpers: [])
     repositories = {}
     manifests = { "#{WORK}/app/.config/tests" => manifest }.merge(built_in_manifests(debt_flags, before: debt_later ? ["prune"] : []))
     if shared_commands
       repositories[SHARED] = CrossLint::Adapters::MemorySharedPlugins::Repository.new(tags: { "v1.0.0" => "#{TOP}cache/signatures" }, branches: [], commits: {})
       manifests["#{TOP}cache/signatures"] = core::Manifest.new(file: "signatures/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [], commands: shared_commands.map { |name| command(name) },
-        step_policies: [core::StepPolicy.new(name: "has-debt", place: core::Place.new(file: "signatures/plugin.kdl", line: 2))],
-        steps: [core::StepDeclaration.new(name: "track-debt", place: core::Place.new(file: "signatures/plugin.kdl", line: 1))])
+        step_policies: [core::StepPolicy.new(name: "has-debt", place: core::Place.new(file: "signatures/plugin.kdl", nodes: [%(policy "has-debt")]))],
+        steps: [core::StepDeclaration.new(name: "track-debt", place: core::Place.new(file: "signatures/plugin.kdl", nodes: [%(step "track-debt")]))])
     end
     configuration = core::Configuration.new(file: ".config/crosslint/config.kdl", plugins: listed, policies: [], warnings:, verbosity:)
     CrossLint::App.new(configuration: CrossLint::Adapters::MemoryConfiguration.new({ "#{WORK}/app" => broken || configuration }),

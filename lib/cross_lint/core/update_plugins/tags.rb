@@ -21,6 +21,8 @@ module CrossLint
         def unreadable(url, tag, path) = unread(@shared_plugins.fetch(url, tag), path)
 
         private def unread(folder, path)
+          # No repository: the line this is said on starts with the URL and
+          # names the tag.
           minimum = @manifests.minimum(folder, path)
           minimum.requirement unless minimum.nil? || minimum.met_by?(@crosslint)
         # A tag whose manifest has a mistake that hides its minimum version

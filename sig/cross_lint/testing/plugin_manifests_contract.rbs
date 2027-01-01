@@ -26,7 +26,7 @@ module CrossLint
       # "Rewrite the debt file to list the current violations", and the step
       # "track-debt".
       #
-      # A manifest with a mistake on line 2 is in each folder of `broken`.
+      # A manifest with a mistake is in each folder of `broken`.
       # Each manifest in a folder of `minimum` has the minimum version
       # there, before its other lines.
       # Each port takes `repository:` as _PluginManifests does.

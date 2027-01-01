@@ -5,14 +5,14 @@ require "test_helper"
 class MinimumVersionTest < Minitest::Test
   Core = CrossLint::Core
 
-  def minimum(text) = Core::MinimumVersion.parse(text, place: Core::Place.new(file: "plugin.kdl", line: 1))
+  def minimum(text) = Core::MinimumVersion.parse(text, place: Core::Place.new(file: "plugin.kdl", nodes: ["crosslint"]))
 
   def version(text) = Core::Version.parse(text)
 
   def test_keeps_the_text_the_file_has_and_reads_its_version
     found = minimum("1.2")
 
-    assert_equal ["1.2", [1, 2, 0], "plugin.kdl", 1], [found.text, found.version.numbers, found.place.file, found.place.line]
+    assert_equal ["1.2", [1, 2, 0], "plugin.kdl: crosslint"], [found.text, found.version.numbers, found.place.to_s]
   end
 
   def test_reads_nothing_from_a_version_that_isnt_bare_numbers
@@ -28,8 +28,7 @@ class MinimumVersionTest < Minitest::Test
   def test_names_both_versions_and_says_to_upgrade_when_crosslint_is_older
     mistake = assert_raises(Core::Mistake) { minimum("1.2").check(version("1.1.9")) }
 
-    assert_equal ["plugin.kdl", 1, "needs CrossLint 1.2 or later, and this is CrossLint 1.1.9; upgrade CrossLint"],
-      [mistake.file, mistake.line, mistake.message]
+    assert_equal "plugin.kdl: crosslint: needs CrossLint 1.2 or later, and this is CrossLint 1.1.9; upgrade CrossLint", mistake.text
   end
 
   def test_names_what_needs_the_newer_crosslint_when_it_is_told

@@ -20,8 +20,7 @@ module CrossLint
 
         def configuration
           @document.whole_minimum
-          stray = @document.nodes.find { |node| !NODES.include?(node.name) }
-          raise stray.mistake(Core::Spelling.unknown("node", stray.name, NODES)) if stray
+          @document.allowed_nodes(NODES)
 
           Core::Configuration.new(file: @document.file, plugins: @document.nodes_called("plugin").map { |node| plugin(node) },
             policies: @document.nodes_called("policy").map { |node| policy(node) },
@@ -46,18 +45,14 @@ module CrossLint
           node.allowed_children([])
           enabled = node.boolean_property("enabled")
           severity = node.string_property("severity")
-          raise node.mistake("policy #{name.dump} changes nothing; give it enabled=#false or severity=") if enabled.nil? && severity.nil?
+          raise node.mistake("changes nothing; give it enabled=#false or severity=") if enabled.nil? && severity.nil?
 
           Core::PolicySetting.new(name:, enabled:, severity: severity && node.choice("severity", severity, SEVERITIES),
             place: node.place)
         end
 
         private def mode(name, choices)
-          found = @document.nodes_called(name)
-          again = found.at(1)
-          raise Core::Mistake.twice("#{name} is set", again:, first: found.fetch(0)) if again
-
-          node = found.first
+          node = @document.only_node(name)
           return unless node
 
           value = node.string("#{name} MODE")

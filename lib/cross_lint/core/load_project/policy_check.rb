@@ -29,8 +29,10 @@ module CrossLint
         private def check_repeats
           rules = @policy.rules
           rules.each_with_index do |rule, index|
-            first = rules.take(index).find { |other| other.name == rule.name && other.arguments == rule.arguments }
-            raise Mistake.twice("rule #{rule.name.dump}#{rule.written_arguments} is declared", again: rule, first:) if first
+            arguments = rule.arguments
+            next unless rules.take(index).any? { |other| other.name == rule.name && other.arguments == arguments }
+
+            raise Mistake.twice("is declared", again: rule, having: arguments.empty? ? nil : rule.written_arguments.lstrip)
           end
         end
 
@@ -43,7 +45,7 @@ module CrossLint
 
           named = policy.pieces.map(&:dump)
           having = named.empty? ? "declares no artifact" : "has no artifact with #{Spelling.list(named, 'and')}, the pieces it names"
-          fail_at(policy, "policy #{policy.name.dump} has no applies-to, and plugin #{@plugin.name} #{having}")
+          fail_at(policy, "has no applies-to, and plugin #{@plugin.name} #{having}")
         end
 
         private def target(applies_to)
@@ -69,7 +71,7 @@ module CrossLint
           declared = @plugin.manifest.rules.map(&:name)
           fail_at(rule, Spelling.unknown("rule", name, BuiltInRule::ALL.map(&:name) + declared)) unless declared.include?(name)
           argument = rule.arguments.keys.first
-          fail_at(rule, "rule #{name.dump} is run by a helper, and takes no #{argument}=") if argument
+          fail_at(rule, "is run by a helper, and takes no #{argument}=") if argument
         end
 
         private def check_piece(artifact, name, named_at)

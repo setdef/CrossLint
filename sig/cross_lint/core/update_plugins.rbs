@@ -75,7 +75,7 @@ module CrossLint
     #
     # ```ruby
     # listing = CrossLint::Core::ListedPlugin.new(name: "https://github.com/OWNER/REPO", ref: "v1.0.0", settings: [],
-    #   place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl", line: 1))
+    #   place: CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl"))
     # update = CrossLint::Core::Update.new(listing:, newest: "v1.2.0")
     # result = CrossLint::Core::UpdateResult.new(updates: [update], dry_run: true, crosslint: CrossLint::Core::Version.parse("1.4.0"))
     # result.lines # => ["https://github.com/OWNER/REPO: would move from v1.0.0 to v1.2.0"]
@@ -124,13 +124,13 @@ module CrossLint
     # prerelease tag or a commit SHA among them, or whose repository has
     # no such tag, stays as it is. Local and built-in plugins are left
     # alone. A tag whose manifest has a minimum version newer than this
-    # CrossLint, or whose line for it this one can't read, is skipped, and
+    # CrossLint, or whose manifest it can't read one from because of a mistake, is skipped, and
     # the plugin moves to the newest tag below it that this CrossLint
     # reads, or stays. To learn that, it fetches each tag above the ref
     # that it would move to, the highest first, and stops at the first
     # it reads, so it fetches no tag of a plugin it doesn't move, and no
     # tag below the one it moves to; the tag it moves to is then in the
-    # cache. It raises Mistake, naming the file and the line, when a
+    # cache. It raises Mistake, naming the file and the node, when a
     # shared plugin has no ref, its tags can't be listed, or a tag can't
     # be fetched, and changes nothing then.
     class UpdatePlugins

@@ -48,9 +48,9 @@ class AppTest < Minitest::Test
     write(@base, "app/.config/crosslint/config.kdl", %(plugin "tool"\n))
     plugins = File.join(@base, "plugins")
     built_in = ["tool"]
-    message = /\Aplugin tool in .* gives command "go" the flag -q, which is a global flag of CrossLint; name the flag another way\z/
+    message = "has -q, which is a global flag of CrossLint; name the flag another way"
 
-    assert_match message, assert_raises(Mistake) { App.new(plugins:, built_in:).load_project(File.join(@base, "app")) }.message
+    assert_equal message, assert_raises(Mistake) { App.new(plugins:, built_in:).load_project(File.join(@base, "app")) }.message
     assert_equal ["tool"], App.new(plugins:, built_in:, spec: fixture_spec).load_project(File.join(@base, "app")).plugins.map(&:name)
   end
 
@@ -68,7 +68,7 @@ class AppTest < Minitest::Test
     root = File.join(@base, "app")
     mistake = assert_raises(Mistake) { App.new(spec: spec_of(version: "1.1.9")).load_project(root) }
 
-    assert_equal [".config/crosslint/config.kdl:1", "needs CrossLint 1.2 or later, and this is CrossLint 1.1.9; upgrade CrossLint"],
+    assert_equal [".config/crosslint/config.kdl: crosslint", "needs CrossLint 1.2 or later, and this is CrossLint 1.1.9; upgrade CrossLint"],
       [mistake.location, mistake.message]
     assert_match(/unknown node "next-feature"/, assert_raises(Mistake) { App.new(spec: spec_of(version: "1.2.0")).load_project(root) }.message)
     assert_match(/needs CrossLint 1.2 or later/, assert_raises(Mistake) { App.new(spec: spec_of(version: "1.1.9")).update(root) }.message)
@@ -80,7 +80,7 @@ class AppTest < Minitest::Test
     root = File.join(@base, "app")
     mistake = assert_raises(Mistake) { App.new(spec: spec_of(version: "1.9.0")).load_project(root) }
 
-    assert_equal [".config/crosslint/modules/plugin.kdl:1", "plugin modules needs CrossLint 2 or later, and this is CrossLint 1.9.0; upgrade CrossLint"],
+    assert_equal [".config/crosslint/modules/plugin.kdl: crosslint", "plugin modules needs CrossLint 2 or later, and this is CrossLint 1.9.0; upgrade CrossLint"],
       [mistake.location, mistake.message]
     assert_match(/unknown node "next-feature"/, assert_raises(Mistake) { App.new(spec: spec_of(version: "2.0.0")).load_project(root) }.message)
   end
@@ -307,7 +307,7 @@ class AppTest < Minitest::Test
     mistake = assert_raises(Mistake) { app.check(@base) }
 
     assert_equal [
-      ".config/crosslint/config.kdl:1",
+      %(.config/crosslint/config.kdl: plugin "https://example.test/OWNER/shared-docs"),
       "couldn't fetch shared plugin shared-docs from #{url} at main: main is a branch, " \
         "and a ref is a tag or a full 40-character commit SHA",
 ], [mistake.location, mistake.message]
@@ -361,7 +361,7 @@ class AppTest < Minitest::Test
 
     assert_equal ["#{url}: would move from v1.0.0 to v1.2.0"], result.lines
     assert_equal [plain.lines, text], [err.string.lines.grep_v(/debug:/), File.binread(path)]
-    assert_includes err.string.lines, "crosslint: debug: plugin #{url}: listed at v1.0.0 on line 1 of .config/crosslint/config.kdl\n"
+    assert_includes err.string.lines, "crosslint: debug: plugin #{url}: listed at v1.0.0 in .config/crosslint/config.kdl\n"
     assert_includes err.string.lines, "crosslint: debug: tag #{url}: takes v1.2.0, whose manifest this CrossLint reads\n"
     assert_includes err.string.lines, "crosslint: debug: write .config/crosslint/config.kdl: would set ref=v1.2.0 of #{url}, where it was v1.0.0\n"
   end
@@ -525,13 +525,13 @@ class AppTest < Minitest::Test
   private def memory_app(files: ["a.md"], ruby: nil, helpers: nil)
     core = CrossLint::Core
     configuration = core::Configuration.new(file: ".config/crosslint/config.kdl", warnings: nil, verbosity: nil, policies: [],
-      plugins: [core::ListedPlugin.new(name: "./local", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", line: 1))])
-    artifact = core::ArtifactDeclaration.new(name: "a", primary: core::PathPattern.new(source: "{path}.md"), place: core::Place.new(file: "plugin.kdl", line: 1),
-      pieces: [core::PieceDeclaration.new(name: "c", pattern: core::PathPattern.new(source: "{path}.txt"), place: core::Place.new(file: "plugin.kdl", line: 2))])
-    policy = core::Policy.new(name: "p", applies_to: core::AppliesTo.new(artifact: "a", place: core::Place.new(file: "plugin.kdl", line: 2)), condition: nil, place: core::Place.new(file: "plugin.kdl", line: 1),
-      rules: [core::PolicyRule.new(name: "piece-exists", arguments: { "piece" => "c" }, severity: :warning, place: core::Place.new(file: "plugin.kdl", line: 3))] +
-        (ruby ? [core::PolicyRule.new(name: "says-hi", arguments: {}, severity: nil, place: core::Place.new(file: "plugin.kdl", line: 4))] : []))
-    rules = ruby ? [core::RuleDeclaration.new(name: "says-hi", ruby: "hi.rb", place: core::Place.new(file: "plugin.kdl", line: 5))] : []
+      plugins: [core::ListedPlugin.new(name: "./local", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", nodes: [%(plugin "./local")]))])
+    artifact = core::ArtifactDeclaration.new(name: "a", primary: core::PathPattern.new(source: "{path}.md"), place: core::Place.new(file: "plugin.kdl", nodes: [%(artifact "a")]),
+      pieces: [core::PieceDeclaration.new(name: "c", pattern: core::PathPattern.new(source: "{path}.txt"), place: core::Place.new(file: "plugin.kdl", nodes: [%(piece "c")]))])
+    policy = core::Policy.new(name: "p", applies_to: core::AppliesTo.new(artifact: "a", place: core::Place.new(file: "plugin.kdl", nodes: [%(applies-to "a")])), condition: nil, place: core::Place.new(file: "plugin.kdl", nodes: [%(policy "p")]),
+      rules: [core::PolicyRule.new(name: "piece-exists", arguments: { "piece" => "c" }, severity: :warning, place: core::Place.new(file: "plugin.kdl", nodes: [%(rule "piece-exists")]))] +
+        (ruby ? [core::PolicyRule.new(name: "says-hi", arguments: {}, severity: nil, place: core::Place.new(file: "plugin.kdl", nodes: [%(rule "says-hi")]))] : []))
+    rules = ruby ? [core::RuleDeclaration.new(name: "says-hi", ruby: "hi.rb", place: core::Place.new(file: "plugin.kdl", nodes: [%(rule "says-hi")]))] : []
     manifest = core::Manifest.new(file: "local/plugin.kdl", artifacts: [artifact], policies: [policy], rules:, helpers: [])
     App.new(configuration: CrossLint::Adapters::MemoryConfiguration.new({ "/app" => configuration }),
       manifests: CrossLint::Adapters::MemoryPluginManifests.new({ File.expand_path("/app/local") => manifest }),

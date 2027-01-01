@@ -38,7 +38,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_moves_each_shared_plugin_to_the_newest_version_tag_of_its_repository
-    configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, "v2.1.0", 2)], ONE => %w[v1.0.0 v1.10.0 v1.9.0], TWO => %w[v2.1.0 v2.1.1 latest])
+    configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, "v2.1.0")], ONE => %w[v1.0.0 v1.10.0 v1.9.0], TWO => %w[v2.1.0 v2.1.1 latest])
     result = update_plugins(configuration, shared).call(APP)
 
     assert_equal [["v1.10.0", false], ["v2.1.1", false]], result.updates.map { |update| [update.newest, update.current?] }
@@ -48,7 +48,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_moves_each_folder_listed_from_a_repository_by_itself_keeps_its_path_and_lists_the_tags_once
-    configuration, shared = project([listing(ONE, "v1.0.0", 1, path: "plugins/a"), listing(ONE, "v9.0.0", 2, path: "plugins/b"), listing(ONE, "v1.0.0", 3)],
+    configuration, shared = project([listing(ONE, "v1.0.0", path: "plugins/a"), listing(ONE, "v9.0.0", path: "plugins/b"), listing(ONE, "v1.0.0")],
       ONE => %w[v1.0.0 v1.2.0])
     result = update_plugins(configuration, shared).call(APP)
 
@@ -71,7 +71,7 @@ class UpdatePluginsTest < Minitest::Test
   # and a SHA or a branch name is no version: update moves none of them.
   def test_leaves_a_plugin_whose_ref_is_not_a_plain_version_tag_alone_and_says_so_without_asking_for_its_tags
     refs = ["a" * 40, "v1.0.0-rc.1", "2.0.0-beta.2", "latest", "v1.0", "main", "v1.0.0+build.5"]
-    configuration, shared = project(refs.each_with_index.map { |ref, index| listing("#{ONE}#{index}", ref, index + 1) }, {})
+    configuration, shared = project(refs.each_with_index.map { |ref, index| listing("#{ONE}#{index}", ref) }, {})
     result = update_plugins(configuration, shared).call(APP)
 
     assert_equal refs.each_with_index.map { |ref, index| "#{ONE}#{index}: is at #{ref}, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update leaves it alone" },
@@ -81,7 +81,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_moves_the_plugins_that_are_at_a_plain_version_tag_and_leaves_the_others_in_one_run
-    configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, "v2.0.0-rc.1", 2)], ONE => %w[v1.1.0 v2.0.0-rc.2], TWO => %w[v2.0.0])
+    configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, "v2.0.0-rc.1")], ONE => %w[v1.1.0 v2.0.0-rc.2], TWO => %w[v2.0.0])
     result = update_plugins(configuration, shared).call(APP)
 
     assert_equal [{ [ONE, nil] => "v1.1.0" }], configuration.set
@@ -114,7 +114,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_leaves_local_and_built_in_plugins_alone_and_asks_for_no_tags_of_them
-    configuration, shared = project([listing(".config/crosslint/tests", nil), listing("debt", nil, 2), listing(ONE, "v1.0.0", 3)], ONE => %w[v1.1.0])
+    configuration, shared = project([listing(".config/crosslint/tests", nil), listing("debt", nil), listing(ONE, "v1.0.0")], ONE => %w[v1.1.0])
     result = update_plugins(configuration, shared).call(APP)
 
     assert_equal [ONE], result.updates.map { |update| update.listing.name }
@@ -124,15 +124,14 @@ class UpdatePluginsTest < Minitest::Test
 
   def test_stops_at_the_url_of_a_shared_plugin_that_has_a_user_name_or_password_and_doesnt_print_it
     url = "https://user:secret@example.com/OWNER/one"
-    configuration, shared = project([listing(ONE, "v1.0.0"), listing(url, "v1.0.0", 3)], ONE => %w[v1.1.0])
+    configuration, shared = project([listing(ONE, "v1.0.0"), secret(url)], ONE => %w[v1.1.0])
     mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
 
     assert_equal [
-      FILE,
-      3,
+      "#{FILE}: plugin",
       "a plugin's URL has a user name or password, which would be in the configuration and on standard error; " \
         "remove it, and give Git the credentials with a Git credential helper (git help credentials)",
-], [mistake.file, mistake.line, mistake.message]
+], [mistake.location, mistake.message]
     refute_includes mistake.message, "secret"
     assert_empty @err.string
     assert_nil configuration.set
@@ -140,15 +139,14 @@ class UpdatePluginsTest < Minitest::Test
 
   def test_stops_at_the_url_of_a_shared_plugin_that_has_a_query_or_a_fragment_and_doesnt_print_it
     ["https://example.com/OWNER/one?token=SECRET", "https://example.com/OWNER/one#SECRET"].each do |url|
-      configuration, shared = project([listing(ONE, "v1.0.0"), listing(url, "v1.0.0", 3)], ONE => %w[v1.1.0])
+      configuration, shared = project([listing(ONE, "v1.0.0"), secret(url)], ONE => %w[v1.1.0])
       mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
 
       assert_equal [
-        FILE,
-        3,
+        "#{FILE}: plugin",
         "a plugin's URL has a query or a fragment, which could hold a secret that would be on standard error; " \
           "remove it, and give Git the credentials with a Git credential helper (git help credentials)",
-], [mistake.file, mistake.line, mistake.message]
+], [mistake.location, mistake.message]
       refute_includes mistake.message, "SECRET"
       assert_empty @err.string
       assert_nil configuration.set
@@ -163,19 +161,19 @@ class UpdatePluginsTest < Minitest::Test
     assert_equal ["#{url}: moved from v1.0.0 to v1.4.0"], update_plugins(configuration, shared).call(APP).lines
   end
 
-  def test_stops_at_a_shared_plugin_with_no_ref_naming_the_file_and_the_line
-    configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, nil, 5)], ONE => %w[v1.1.0], TWO => %w[v1.1.0])
+  def test_stops_at_a_shared_plugin_with_no_ref_naming_the_file_and_the_node
+    configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, nil)], ONE => %w[v1.1.0], TWO => %w[v1.1.0])
     mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
 
-    assert_equal [FILE, 5, %(shared plugin "#{TWO}" needs ref=, a tag or a full commit SHA)], [mistake.file, mistake.line, mistake.message]
+    assert_equal %(#{FILE}: plugin "#{TWO}": needs ref=, a tag or a full commit SHA), mistake.text
     assert_nil configuration.set
   end
 
   def test_stops_at_a_repository_whose_tags_it_cant_list_naming_the_plugin_and_changes_nothing
-    configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, "v1.0.0", 4)], ONE => %w[v1.1.0])
+    configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, "v1.0.0")], ONE => %w[v1.1.0])
     mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
 
-    assert_equal [FILE, 4, "couldn't list the tags of shared plugin #{TWO}: no repository at #{TWO}"], [mistake.file, mistake.line, mistake.message]
+    assert_equal %(#{FILE}: plugin "#{TWO}": couldn't list the tags of shared plugin #{TWO}: no repository at #{TWO}), mistake.text
     assert_nil configuration.set
     assert_equal ["v1.0.0", "v1.0.0"], configuration.read(APP).plugins.map(&:ref)
   end
@@ -190,7 +188,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_moves_within_the_compatible_versions_and_names_the_newer_incompatible_versions_on_the_line
-    configuration, shared = project([listing(ONE, "v1.4.0"), listing(TWO, "2.0.0", 2)], ONE => %w[v1.4.0 v1.5.2 v2.0.0 v2.1.0 v3.0.0], TWO => %w[2.0.0 v3.0.0])
+    configuration, shared = project([listing(ONE, "v1.4.0"), listing(TWO, "2.0.0")], ONE => %w[v1.4.0 v1.5.2 v2.0.0 v2.1.0 v3.0.0], TWO => %w[2.0.0 v3.0.0])
     result = update_plugins(configuration, shared).call(APP)
 
     assert_equal ["v1.5.2", "2.0.0"], configuration.read(APP).plugins.map(&:ref)
@@ -209,7 +207,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_stays_when_every_compatible_tag_is_lower_and_a_newer_incompatible_version_exists
-    configuration, shared = project([listing(ONE, "v1.4.0"), listing(TWO, "v0.0.3", 2)], ONE => %w[v1.2.0 v2.0.0], TWO => %w[v0.0.3 v0.0.4])
+    configuration, shared = project([listing(ONE, "v1.4.0"), listing(TWO, "v0.0.3")], ONE => %w[v1.2.0 v2.0.0], TWO => %w[v0.0.3 v0.0.4])
     result = update_plugins(configuration, shared).call(APP)
 
     assert_nil configuration.set
@@ -220,7 +218,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_moves_to_the_highest_version_even_when_it_isnt_compatible_with_latest
-    configuration, shared = project([listing(ONE, "v1.4.0"), listing(TWO, "v0.0.3", 2)], ONE => %w[v1.4.0 v1.5.0 v2.0.0 v3.0.0], TWO => %w[v0.0.4])
+    configuration, shared = project([listing(ONE, "v1.4.0"), listing(TWO, "v0.0.3")], ONE => %w[v1.4.0 v1.5.0 v2.0.0 v3.0.0], TWO => %w[v0.0.4])
     result = update_plugins(configuration, shared).call(APP, latest: true)
 
     assert_equal ["v3.0.0", "v0.0.4"], configuration.read(APP).plugins.map(&:ref)
@@ -228,7 +226,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_combines_latest_with_dry_run_and_leaves_pinned_refs_alone
-    configuration, shared = project([listing(ONE, "v1.4.0"), listing(TWO, "v1.0.0-rc.1", 2)], ONE => %w[v1.4.0 v2.0.0])
+    configuration, shared = project([listing(ONE, "v1.4.0"), listing(TWO, "v1.0.0-rc.1")], ONE => %w[v1.4.0 v2.0.0])
     result = update_plugins(configuration, shared).call(APP, latest: true, dry_run: true)
 
     assert_equal ["#{ONE}: would move from v1.4.0 to v2.0.0", "#{TWO}: is at v1.0.0-rc.1, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update leaves it alone"], result.lines
@@ -244,7 +242,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_says_the_incompatible_tag_it_names_may_need_a_newer_crosslint_without_fetching_it
-    configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, "v1.0.0", 2)], { ONE => %w[v1.0.0 v1.1.0 v2.0.0], TWO => %w[v1.0.0 v2.0.0] }, { "v2.0.0" => "2" })
+    configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, "v1.0.0")], { ONE => %w[v1.0.0 v1.1.0 v2.0.0], TWO => %w[v1.0.0 v2.0.0] }, { "v2.0.0" => "2" })
     result = update_plugins(configuration, shared).call(APP)
 
     hint = "crosslint update --latest moves to v2.0.0, or, when v2.0.0 needs a newer CrossLint, to the newest tag below it that this CrossLint reads"
@@ -256,12 +254,12 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_stops_before_reading_a_configuration_that_needs_a_newer_crosslint_and_makes_no_request
-    configuration = Memory::MemoryConfiguration.new({ APP => Core::Mistake.new("unknown node", place: Core::Place.new(file: FILE, line: 2)) },
-      minimums: { APP => Core::MinimumVersion.parse("2", place: Core::Place.new(file: FILE, line: 1)) })
+    configuration = Memory::MemoryConfiguration.new({ APP => Core::Mistake.new("unknown node", place: Core::Place.new(file: FILE)) },
+      minimums: { APP => Core::MinimumVersion.parse("2", place: Core::Place.new(file: FILE, nodes: ["crosslint"])) })
     _, shared = project([], ONE => %w[v1.1.0])
     mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
 
-    assert_equal ["#{FILE}:1", "needs CrossLint 2 or later, and this is CrossLint 1.4.0; upgrade CrossLint"], [mistake.location, mistake.message]
+    assert_equal ["#{FILE}: crosslint", "needs CrossLint 2 or later, and this is CrossLint 1.4.0; upgrade CrossLint"], [mistake.location, mistake.message]
     assert_empty @err.string
   end
 
@@ -278,7 +276,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_fetches_no_tag_of_a_plugin_that_is_at_its_newest_tag_or_has_none_newer
-    configuration, shared = project([listing(ONE, "v1.2.0"), listing(TWO, "v1.0.0", 2)], ONE => %w[v1.0.0 v1.2.0 v2.0.0], TWO => %w[v0.9.0])
+    configuration, shared = project([listing(ONE, "v1.2.0"), listing(TWO, "v1.0.0")], ONE => %w[v1.0.0 v1.2.0 v2.0.0], TWO => %w[v0.9.0])
     update_plugins(configuration, shared).call(APP)
 
     assert_empty shared.fetched
@@ -301,7 +299,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_reads_the_manifest_in_the_folder_a_plugin_is_listed_from
-    configuration, shared = project([listing(ONE, "v1.0.0", path: "plugins/a"), listing(ONE, "v1.0.0", 2)], { ONE => %w[v1.0.0 v1.1.0] },
+    configuration, shared = project([listing(ONE, "v1.0.0", path: "plugins/a"), listing(ONE, "v1.0.0")], { ONE => %w[v1.0.0 v1.1.0] },
       { "v1.1.0/plugins/a" => "2" })
     update_plugins(configuration, shared).call(APP)
 
@@ -309,35 +307,34 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_stops_at_a_path_no_plugin_can_have_before_it_fetches_a_tag_or_reads_a_manifest_and_changes_nothing
-    configuration, shared = project([listing(ONE, "v1.0.0", 3, path: "../..")], { ONE => %w[v1.0.0 v1.1.0] })
+    configuration, shared = project([listing(ONE, "v1.0.0", path: "../..")], { ONE => %w[v1.0.0 v1.1.0] })
     mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
 
-    assert_equal [FILE, 3, %(shared plugin #{ONE.dump} at v1.0.0 has a path= that has ".."; write each folder's name, with a single / between them: "../..")],
-      [mistake.file, mistake.line, mistake.message]
+    assert_equal %(#{FILE}: plugin "#{ONE}": has a path= that has ".."; write each folder's name, with a single / between them: "../.."), mistake.text
     assert_equal [[], nil], [shared.fetched, configuration.set]
   end
 
   def test_skips_a_tag_whose_manifest_this_crosslint_cant_read
     configuration, shared = project([listing(ONE, "v1.0.0")], ONE => %w[v1.0.0 v1.1.0 v1.2.0])
-    broken = Core::Mistake.new("crosslint is set twice; the first is on line 1", place: Core::Place.new(file: "plugin.kdl", line: 3))
+    broken = Core::Mistake.new("has no min=", place: Core::Place.new(file: "plugin.kdl", nodes: ["crosslint"]))
     @manifests = BrokenManifests.new(File.expand_path("/cache/v1.2.0") => broken)
     result = update_plugins(configuration, shared).call(APP)
 
     assert_equal [
-"#{ONE}: moved from v1.0.0 to v1.1.0; skipped v1.2.0, which has a plugin.kdl this CrossLint can't read: plugin.kdl:3: crosslint is set " \
-  "twice; the first is on line 1, as this is CrossLint 1.4.0",
+"#{ONE}: moved from v1.0.0 to v1.1.0; skipped v1.2.0, which has a plugin.kdl this CrossLint can't read: plugin.kdl: crosslint: has " \
+  "no min=, as this is CrossLint 1.4.0",
 ], result.lines
   end
 
   def test_stops_at_a_tag_it_cant_fetch_naming_the_plugin_and_the_tag_and_changes_nothing
-    configuration, = project([listing(ONE, "v1.0.0", 4)], {})
+    configuration, = project([listing(ONE, "v1.0.0")], {})
     repository = Memory::MemorySharedPlugins::Repository.new(tags: { "v1.0.0" => "/cache/v1.0.0" }, branches: ["v1.1.0"], commits: {})
     shared = Memory::MemorySharedPlugins.new({ ONE => repository }, err: StringIO.new)
     listed = Class.new(SimpleDelegator) { def tags(_url) = %w[v1.0.0 v1.1.0] }.new(shared)
     mistake = assert_raises(Core::Mistake) { update_plugins(configuration, listed).call(APP) }
 
-    assert_equal [FILE, 4, "couldn't fetch shared plugin one from #{ONE} at v1.1.0: v1.1.0 is a branch, and a ref is a tag or a full 40-character commit SHA"],
-      [mistake.file, mistake.line, mistake.message]
+    assert_equal %(#{FILE}: plugin "#{ONE}": couldn't fetch shared plugin one from #{ONE} at v1.1.0: v1.1.0 is a branch, and a ref is a tag or a full 40-character commit SHA),
+      mistake.text
     assert_nil configuration.set
   end
 
@@ -352,13 +349,13 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_says_under_debug_each_shared_plugin_it_considers_with_its_ref_and_leaves_out_the_ones_that_are_not_shared
-    configuration, shared = project([listing(ONE, "v1.0.0", 2, path: "plugins/a"), listing(TWO, "main", 3), Core::ListedPlugin.new(name: ".config/crosslint/local", ref: nil, settings: [], place: Core::Place.new(file: FILE, line: 1))],
+    configuration, shared = project([listing(ONE, "v1.0.0", path: "plugins/a"), listing(TWO, "main"), Core::ListedPlugin.new(name: ".config/crosslint/local", ref: nil, settings: [], place: Core::Place.new(file: FILE, nodes: [%(plugin ".config/crosslint/local")]))],
       ONE => %w[v1.0.0], TWO => %w[v1.0.0])
     update_plugins(configuration, shared, debug: debug = Memory::MemoryDebugOutput.new).call(APP)
 
     assert_equal [
-      "#{ONE} (plugins/a): listed at v1.0.0 on line 2 of #{FILE}",
-      "#{TWO}: listed at main on line 3 of #{FILE}, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update asks for no tags",
+      "#{ONE} (plugins/a): listed at v1.0.0 in #{FILE}",
+      "#{TWO}: listed at main in #{FILE}, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update asks for no tags",
     ], debug.written("plugin")
   end
 
@@ -395,11 +392,11 @@ class UpdatePluginsTest < Minitest::Test
 
   def test_says_under_debug_that_it_skipped_a_tag_whose_manifest_it_cant_read
     configuration, shared = project([listing(ONE, "v1.0.0")], ONE => %w[v1.0.0 v1.1.0 v1.2.0])
-    broken = Core::Mistake.new("crosslint is set twice; the first is on line 1", place: Core::Place.new(file: "plugin.kdl", line: 3))
+    broken = Core::Mistake.new("has no min=", place: Core::Place.new(file: "plugin.kdl", nodes: ["crosslint"]))
     @manifests = BrokenManifests.new(File.expand_path("/cache/v1.2.0") => broken)
     update_plugins(configuration, shared, debug: debug = Memory::MemoryDebugOutput.new).call(APP)
 
-    assert_equal ["#{ONE}: skips v1.2.0, which has a plugin.kdl this CrossLint can't read: plugin.kdl:3: crosslint is set twice; the first is on line 1, as this is CrossLint 1.4.0"],
+    assert_equal ["#{ONE}: skips v1.2.0, which has a plugin.kdl this CrossLint can't read: plugin.kdl: crosslint: has no min=, as this is CrossLint 1.4.0"],
       debug.written("tag").grep(/ skips /)
   end
 
@@ -419,7 +416,7 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_says_under_debug_what_it_would_write_with_dry_run_and_what_it_wrote_without
-    configuration, shared = project([listing(ONE, "v1.0.0", 4, path: "plugins/a"), listing(TWO, "v1.0.0", 5)], ONE => %w[v1.0.0 v1.1.0], TWO => %w[v1.0.0])
+    configuration, shared = project([listing(ONE, "v1.0.0", path: "plugins/a"), listing(TWO, "v1.0.0")], ONE => %w[v1.0.0 v1.1.0], TWO => %w[v1.0.0])
     update_plugins(configuration, shared, debug: debug = Memory::MemoryDebugOutput.new).call(APP, dry_run: true)
     update_plugins(configuration, shared, debug:).call(APP)
 
@@ -438,14 +435,14 @@ class UpdatePluginsTest < Minitest::Test
   end
 
   def test_says_no_plugin_or_tag_under_debug_for_a_project_that_lists_no_shared_plugin
-    configuration, shared = project([Core::ListedPlugin.new(name: ".config/crosslint/local", ref: nil, settings: [], place: Core::Place.new(file: FILE, line: 1))], {})
+    configuration, shared = project([Core::ListedPlugin.new(name: ".config/crosslint/local", ref: nil, settings: [], place: Core::Place.new(file: FILE, nodes: [%(plugin ".config/crosslint/local")]))], {})
     update_plugins(configuration, shared, debug: debug = Memory::MemoryDebugOutput.new).call(APP)
 
     assert_equal [["write", "#{FILE}: left it as it is, since no plugin moves"]], debug.lines
   end
 
   def test_gives_the_same_result_and_requests_with_debug_as_without
-    plugins = [listing(ONE, "v1.0.0"), listing(TWO, "main", 2)]
+    plugins = [listing(ONE, "v1.0.0"), listing(TWO, "main")]
     tags = { ONE => %w[v1.0.0 v1.1.0 v2.0.0], TWO => %w[v1.0.0] }
     plain_configuration, plain_shared = project(plugins, tags)
     plain = update_plugins(plain_configuration, plain_shared).call(APP)
@@ -474,7 +471,7 @@ class UpdatePluginsTest < Minitest::Test
   # Each tag's manifest, in its folder of the cache or in the folder of
   # that given after it, names the CrossLint in `minimums`, by tag.
   private def project(plugins, tags, minimums = {})
-    held = minimums.to_h { |folder, text| [File.expand_path("/cache/#{folder}"), Core::MinimumVersion.parse(text, place: Core::Place.new(file: "plugin.kdl", line: 1))] }
+    held = minimums.to_h { |folder, text| [File.expand_path("/cache/#{folder}"), Core::MinimumVersion.parse(text, place: Core::Place.new(file: "plugin.kdl", nodes: ["crosslint"]))] }
     @manifests = Memory::MemoryPluginManifests.new({}, minimums: held)
     configuration = Core::Configuration.new(file: FILE, plugins:, policies: [], warnings: nil, verbosity: nil)
     @err = StringIO.new
@@ -484,5 +481,8 @@ class UpdatePluginsTest < Minitest::Test
 
   private def repository(names) = Memory::MemorySharedPlugins::Repository.new(tags: names.to_h { |name| [name, "/cache/#{name}"] }, branches: [], commits: {})
 
-  private def listing(name, ref, line = 1, path: nil) = Core::ListedPlugin.new(name:, ref:, path:, settings: [], place: Core::Place.new(file: FILE, line:))
+  # A shared plugin's listing as a file gives it, whose place leaves out a URL that may have a secret.
+  private def secret(url) = listing(url, "v1.0.0").with(place: Core::Place.new(file: FILE, nodes: ["plugin"]))
+
+  private def listing(name, ref, path: nil) = Core::ListedPlugin.new(name:, ref:, path:, settings: [], place: Core::Place.new(file: FILE, nodes: ["plugin #{name.dump}"]))
 end

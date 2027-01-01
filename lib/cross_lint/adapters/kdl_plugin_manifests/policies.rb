@@ -17,7 +17,7 @@ module CrossLint
           applies_to = node.optional_child("applies-to")&.then { |child| applies_to(child) }
           condition = node.optional_child("when")
           rules = node.children.select { |child| child.name == "rule" }
-          raise node.mistake("policy #{name.dump} has no rule") if rules.empty?
+          raise node.mistake("has no rule") if rules.empty?
 
           Core::Policy.new(name:, applies_to:, condition: condition && @conditions.stated(condition), rules: rules.map { |rule| rule(rule) },
             place: node.place)

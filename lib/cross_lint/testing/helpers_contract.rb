@@ -23,7 +23,7 @@ module CrossLint
         plugin = helper_plugin(command: "crosslint-no-such-command")
         mistake = assert_raises(Core::Mistake) { helpers_port.start(helper_root, [plugin]) }
 
-        assert_equal ["tests/plugin.kdl:4", %(plugin tests needs crosslint-no-such-command on the PATH for its helper "echo", and there is none)],
+        assert_equal [%(tests/plugin.kdl: helper "echo"), %(plugin tests needs crosslint-no-such-command on the PATH for its helper "echo", and there is none)],
           [mistake.location, mistake.message]
       end
     end

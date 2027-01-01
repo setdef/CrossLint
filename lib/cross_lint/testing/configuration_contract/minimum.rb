@@ -18,17 +18,15 @@ module CrossLint
           assert_equal port.file, minimum_of(port).place.file
         end
 
-        def test_reads_the_minimum_version_of_a_configuration_before_its_other_lines
-          port = minimum_port
-
-          assert_operator minimum_of(port).place.line, :<, port.read(folder("app")).plugins.first.place.line
+        def test_names_the_node_of_the_minimum_version_of_a_configuration_as_its_place
+          assert_equal ["crosslint"], minimum_of(minimum_port).place.nodes
         end
 
         def test_reads_no_minimum_version_from_a_configuration_that_has_none
           assert_nil configuration_port({ "app" => ["one"] }).minimum(folder("app"))
         end
 
-        def test_reads_the_minimum_version_without_reading_the_other_lines
+        def test_reads_the_minimum_version_without_reading_the_other_nodes
           assert_equal "9", minimum_of(broken_port).text
         end
 

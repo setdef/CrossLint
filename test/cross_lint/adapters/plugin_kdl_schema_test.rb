@@ -32,7 +32,7 @@ class PluginKDLSchemaTest < Minitest::Test
   KNOWN = [
     Known.new("when's first value is a condition, and a second value follows only piece-exists; one value node checks every value alike",
       /unknown condition|has 1 argument; write it as (?:all|any|not) \{/),
-    Known.new("not holds one condition, and KDL Schema counts each name of node apart", /not has \d+ conditions/),
+    Known.new("not holds one condition, and KDL Schema counts each name of node apart", /has \d+ conditions; write it as not/),
     Known.new("a regex= is one Ruby reads, with none of what PCRE or JavaScript reads another way, which no pattern can state",
       /regex ".*" (?:has (?!unknown placeholder)|isn't one Ruby reads)|regex captures \(\?</),
     Known.new("a placeholder is one the primary pattern has or its regex captures, a rule between nodes",

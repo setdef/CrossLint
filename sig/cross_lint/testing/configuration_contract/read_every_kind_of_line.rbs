@@ -39,8 +39,11 @@ module CrossLint
         # read returns each policy line's severity, or nil when it has none.
         def test_reads_the_severity_a_policy_line_gives: () -> void
 
-        # read gives each policy line a later line than the one before it.
-        def test_gives_each_policy_line_its_line_in_order: () -> void
+        # read places a setting at its node, inside the nodes that hold it.
+        def test_names_the_nodes_a_setting_is_inside_in_its_place: () -> void
+
+        # read places each policy setting at its node.
+        def test_names_each_policys_node_as_its_place: () -> void
 
         # read returns the warnings mode.
         def test_reads_the_warnings_mode: () -> void

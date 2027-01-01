@@ -6,13 +6,13 @@ module CrossLint
       def report_port: () -> _Report
 
       # What the port wrote: each violation as its path, message, plugin,
-      # policy, and severity; each notice as its file, line, and message;
+      # policy, and severity; each notice as its place and message;
       # each fault as its plugin, rule, artifact, and message; each paid-off
       # entry, one whose message is "is paid off", as its artifact, message,
       # plugin, and policy; each line a step wrote; and the summary line
       # without "crosslint: ", or nil for none.
       def reported: () -> {findings: Array[[String, String, String, String, Core::severity]],
-                           notices: Array[[String, Integer, String]], faults: Array[[String, String, String?, String]],
+                           notices: Array[[String, String]], faults: Array[[String, String, String?, String]],
                            paid_off: Array[[String, String, String, String]], wrote: Array[String], summary: String?}
     end
 

@@ -111,11 +111,11 @@ class ExeTest < Minitest::Test
   end
 
   # The mistake is the plugin with the typo the tutorial's message
-  # names, so the message's file and line are checked against the page.
+  # names, so the message's file and node are checked against the page.
   def test_stops_at_the_mistake_the_tutorial_shows
     message = File.read(File.join(ROOT, TUTORIAL))[/If instead you see `(crosslint: [^`]+)`/, 1]
     path = message[/\Acrosslint: ([^:]+):/, 1]
-    typo, meant = message.scan(/"(\w+)"/).flatten
+    typo, meant = message.match(/unknown node "(\w+)", did you mean "(\w+)"/).captures
     plugin = doc_block(TUTORIAL, "kdl", %r{\A// #{Regexp.escape(path)}\n})
     configuration = doc_block(TUTORIAL, "kdl", %r{\A// \.config/crosslint/config\.kdl\n})
     Dir.mktmpdir("crosslint") do |project|

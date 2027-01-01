@@ -2,9 +2,7 @@
 
 module CrossLint
   module Core
-    class Setting < Data.define(:name, :arguments, :properties, :children, :place)
-      def line = place.line
-    end
+    class Setting < Data.define(:name, :arguments, :properties, :children, :place); end
 
     class ListedPlugin < Data.define(:name, :ref, :path, :settings, :place)
       def initialize(name:, ref:, settings:, place:, path: nil) = super

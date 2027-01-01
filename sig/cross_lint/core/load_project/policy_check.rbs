@@ -15,7 +15,7 @@ module CrossLint
         # and has the arguments it takes, that the artifact the policy
         # applies to exists and has each piece the policy names, and that
         # a policy with no applies-to has an artifact to apply to. Raises
-        # Mistake at the first line that breaks one.
+        # Mistake at the first node that breaks one.
         def call: () -> void
 
         private
@@ -47,7 +47,7 @@ module CrossLint
         def check_helpers_rule: (PolicyRule rule) -> void
 
         # Checks that `artifact` has a piece called `name`, named on the
-        # line of `named_at`.
+        # node `named_at`.
         def check_piece: (ArtifactDeclaration artifact, String name, _Declared named_at) -> void
       end
     end

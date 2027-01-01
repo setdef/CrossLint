@@ -12,12 +12,12 @@ module CrossLint
         def counted_arguments(usage, count)
           return arguments if arguments.size == count
 
-          raise mistake("#{name} has #{arguments.size} #{(arguments.size == 1) ? 'argument' : 'arguments'}; write it as #{usage}")
+          raise mistake("has #{arguments.size} #{(arguments.size == 1) ? 'argument' : 'arguments'}; write it as #{usage}")
         end
 
         def strings(usage, count)
           counted_arguments(usage, count).each do |value|
-            raise mistake("#{name} has #{value.inspect} where a string goes; write it as #{usage}") unless value.is_a?(String)
+            raise mistake("has #{value.inspect} where a string goes; write it as #{usage}") unless value.is_a?(String)
           end
         end
 
@@ -34,11 +34,7 @@ module CrossLint
         end
 
         def allowed_children(allowed)
-          children.each do |child|
-            next if allowed.include?(child.name)
-
-            raise child.mistake(Core::Spelling.unknown("node", child.name, allowed, none: "#{name} takes no children"))
-          end
+          KDLDocument.allowed(children, allowed, place, none: "#{name} takes no children")
         end
 
         def string_property(property)
@@ -65,16 +61,10 @@ module CrossLint
           raise mistake(Core::Spelling.unknown(property, value, choices))
         end
 
-        def optional_child(child_name)
-          found = children.select { |child| child.name == child_name }
-          again = found.at(1)
-          raise Core::Mistake.twice("#{name} has #{child_name}", again:, first: found.fetch(0)) if again
-
-          found.first
-        end
+        def optional_child(child_name) = KDLDocument.only(children, child_name, place)
 
         def required_child(child_name)
-          optional_child(child_name) || raise(mistake("#{name} #{arguments.first.dump} has no #{child_name}"))
+          optional_child(child_name) || raise(mistake("has no #{child_name}"))
         end
       end
 
@@ -84,72 +74,64 @@ module CrossLint
 
       CROSSLINT_USAGE = %(crosslint min="1.2")
 
-      attr_reader :file, :nodes
+      def self.allowed(nodes, names, holder, none: "there are none")
+        stray = nodes.find { |node| !names.include?(node.name) }
+        raise Core::Mistake.new(Core::Spelling.unknown("node", stray.name, names, none:), place: holder) if stray
+      end
+
+      def self.only(nodes, name, holder)
+        first, again = nodes.select { |node| node.name == name }
+        raise Core::Mistake.new("has #{name} twice; keep one", place: holder) if again
+
+        first
+      end
+
+      attr_reader :file
 
       def self.source(path) = File.binread(path).force_encoding(Encoding::UTF_8)
 
       def self.load(path, file, typed: {}, repository: nil) = new(source(path), file, typed:, repository:)
 
-      def self.minimum(source, file, typed: {}, repository: nil)
-        new(source, file, typed:, repository:).minimum
-      rescue Core::Mistake => mistake
-        before = lines_before(source, mistake)
-        first = (1..(before.size)).lazy.filter_map { |count| first_nodes(before.take(count).join, file, typed, repository) }.first
-        first&.minimum || raise(mistake)
-      end
-
-      def self.lines_before(source, mistake)
-        return source.lines.take((mistake.line || 1) - 1) unless mistake.is_a?(Text::Unread)
-
-        # Only a line that ends before the parser stopped is before the mistake.
-        source.byteslice(0, mistake.stopped).to_s.lines.grep(/\n\z/)
-      end
-      private_class_method :lines_before
-
-      def self.first_nodes(source, file, typed, repository)
-        document = new(source, file, typed:, repository:)
-        document unless document.nodes.empty?
-      rescue Core::Mistake
-        nil
-      end
-      private_class_method :first_nodes
-
       def initialize(source, file, typed: {}, repository: nil)
         @file = file
-        whole = Core::Place.new(file:, repository:)
-        raise Core::Mistake.new("isn't valid UTF-8", place: whole) unless source.valid_encoding?
+        @place = Core::Place.new(file:, repository:)
+        raise Core::Mistake.new("isn't valid UTF-8", place: @place) unless source.valid_encoding?
 
-        @text = Text.new(source, whole, typed)
-        @nodes = @text.nodes
+        @text = Text.new(source, @place, typed)
       end
+
+      def nodes = @nodes ||= @text.nodes
 
       def plain_string(node, name) = @text.plain_string(node, name)
 
       def nodes_called(name) = nodes.select { |node| node.name == name }
 
+      def only_node(name) = KDLDocument.only(nodes, name, @place)
+
+      def allowed_nodes(names) = KDLDocument.allowed(nodes, names, @place)
+
       def minimum
-        first, again = nodes_called(CROSSLINT)
-        return unless first
-        raise Core::Mistake.twice("crosslint is set", again:, first:) if again
+        line = @text.first_called(CROSSLINT)
+        return unless line
 
-        top = nodes.fetch(0)
-        unless top.equal?(first)
-          raise first.mistake("crosslint comes after #{top.name} on line #{top.place.line}; write it as the first line, so that a CrossLint too old " \
-            "for the file says so before it reads any other")
+        before = @text.first_name
+        unless before == CROSSLINT
+          raise line.mistake("comes after #{before}; write it before every other node, so that a CrossLint too old for the file says so " \
+            "before it reads any other")
         end
-        raise first.mistake("crosslint has no min=; write it as #{CROSSLINT_USAGE}") unless first.properties.key?("min")
+        raise line.mistake("has no min=; write it as #{CROSSLINT_USAGE}") unless line.properties.key?("min")
 
-        text = first.properties.fetch("min")
-        found = Core::MinimumVersion.parse(text, place: first.place) if text.is_a?(String)
-        found || raise(first.mistake("crosslint min= takes a version of one to three numbers in a string, with no operator or pre-release part, " \
+        text = line.properties.fetch("min")
+        found = Core::MinimumVersion.parse(text, place: line.place) if text.is_a?(String)
+        found || raise(line.mistake("min= takes a version of one to three numbers in a string, with no operator or pre-release part, " \
           "such as min=\"1.2\", not #{text.inspect}"))
       end
 
       def whole_minimum
         found = minimum
-        return unless found
+        line = only_node(CROSSLINT)
+        return unless line
 
-        line = nodes.fetch(0)
         line.counted_arguments(CROSSLINT_USAGE, 0)
         line.allowed_properties(["min"])
         line.allowed_children([])

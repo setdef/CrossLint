@@ -26,16 +26,13 @@ module CrossLint
       # A setting with these fields.
       def initialize: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Setting],
                        place: Place) -> void
-
-      # The line the setting is on, as a helper is given it.
-      def line: () -> Integer?
     end
 
     # A plugin the configuration lists: its name as listed, the ref of a
     # shared plugin, and its settings.
     #
     # ```ruby
-    # place = CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl", line: 1)
+    # place = CrossLint::Core::Place.new(file: ".config/crosslint/config.kdl").inside("plugin \".config/crosslint/tests\"")
     # listing = CrossLint::Core::ListedPlugin.new(name: ".config/crosslint/tests", ref: nil, settings: [], place:)
     # listing.kind # => :local
     # listing.with(name: "debt").kind # => :built_in

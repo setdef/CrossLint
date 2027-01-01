@@ -37,7 +37,7 @@ module CrossLint
         # Checks that no flag of the plugin's `command` is written as a
         # global flag of CrossLint is, or as --help or -h, or as another flag
         # of the command is. Raises Mistake, naming the plugin, at the first.
-        def check_flags: (Plugin plugin, CommandDeclaration command) -> void
+        def check_flags: (CommandDeclaration command) -> void
       end
     end
   end

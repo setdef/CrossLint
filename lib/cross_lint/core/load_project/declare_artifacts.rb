@@ -21,9 +21,9 @@ module CrossLint
           declarer
         end
 
-        def initialize(root:, file:, crosslint_ruby:, helpers:, debug: nil)
+        def initialize(root:, crosslint_ruby:, helpers:, debug: nil)
           @in_ruby = InRuby.new(crosslint_ruby:)
-          @by_helper = ByHelper.new(root:, file:, helpers:, debug:)
+          @by_helper = ByHelper.new(root:, helpers:, debug:)
         end
 
         def call(plugin)

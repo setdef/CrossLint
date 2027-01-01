@@ -3,7 +3,7 @@ module CrossLint
     # Finds a project's root, reads its configuration and the manifest of
     # every plugin it lists, and checks them against each other, all before
     # CrossLint looks at any other file. It raises Mistake at the first
-    # mistake, naming the file, the line where the mistake has one, and
+    # mistake, naming the file, the node where the mistake has one, and
     # the nearest valid spelling where one is close.
     class LoadProject
       include Checking
@@ -24,7 +24,7 @@ module CrossLint
       # which no flag of a plugin's command can be. `crosslint` is the
       # version of the CrossLint that loads the project: a configuration
       # whose minimum version is newer stops the load with a Mistake that
-      # names both versions, before any other line of it is read.
+      # names both versions, before any other node of it is read.
       # With `debug`, `call` says on it what it does at each step.
       def initialize: (configuration: _Configuration, manifests: _PluginManifests, crosslint_ruby: _CrossLintRuby, shared_plugins: _SharedPlugins,
                        helpers: _Helpers, crosslint: Version, ?built_in: Hash[String, String], ?steps: Hash[String, _Step], ?reserved: Array[String],
@@ -92,7 +92,7 @@ module CrossLint
       # `plugins`, each with the artifacts its helper declares from its
       # settings, once each setting is checked to be one its manifest
       # declares.
-      def declared: (String root, Configuration configuration, Array[Plugin] plugins) -> Array[Plugin]
+      def declared: (String root, Array[Plugin] plugins) -> Array[Plugin]
 
       # Checks that each setting in a plugin's block in the configuration
       # is one its manifest declares.

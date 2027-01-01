@@ -18,7 +18,7 @@ module CrossLint
           @excused = accepted.size
           @shown = (@left + steps.added(project.configuration)).select { |violation| output.shows?(violation) }
           @notices = project.unused_rules.map do |_plugin, rule|
-            Notice.new(place: rule.place, message: "no policy runs rule #{rule.name.dump}, so CrossLint doesn't load it")
+            Notice.new(place: rule.place, message: "no policy runs it, so CrossLint doesn't load it")
           end + project.plugins.sum([]) { |plugin| found.unmatched(plugin) }
         end
 

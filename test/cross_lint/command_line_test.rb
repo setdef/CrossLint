@@ -3,7 +3,7 @@
 require "test_helper"
 
 class CommandLineTest < Minitest::Test
-  PLACE = CrossLint::Core::Place.new(file: "plugin.kdl", line: 1)
+  PLACE = CrossLint::Core::Place.new(file: "plugin.kdl")
 
   UPDATE = CrossLint::Core::CommandDeclaration.new(name: "update", help: "Rewrite the debt file", place: PLACE, flags: [
     CrossLint::Core::CommandFlag.new(short: "s", long: "since", value: "rev", help: "From a revision", place: PLACE),

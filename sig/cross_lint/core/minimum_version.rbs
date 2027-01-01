@@ -1,13 +1,13 @@
 module CrossLint
   module Core
     # The minimum version of a manifest or a configuration: the oldest
-    # CrossLint that reads it, as the file gives it on its first line, and
+    # CrossLint that reads it, as the file gives it in its first node, and
     # where: in KDL, `crosslint min="1.2"`. A CrossLint older than that stops before it
-    # reads any other line of the file, with a mistake that names both
+    # reads any other node of the file, with a mistake that names both
     # versions.
     #
     # ```ruby
-    # minimum = CrossLint::Core::MinimumVersion.parse("1.2", place: CrossLint::Core::Place.new(file: "plugin.kdl", line: 1))
+    # minimum = CrossLint::Core::MinimumVersion.parse("1.2", place: CrossLint::Core::Place.new(file: "plugin.kdl"))
     # minimum.met_by?(CrossLint::Core::Version.parse("1.4.0")) # => true
     # minimum.met_by?(CrossLint::Core::Version.parse("1.1.0")) # => false
     # minimum.requirement # => "needs CrossLint 1.2 or later"

@@ -49,10 +49,13 @@ module CrossLint
           assert_equal [:error, :warning, nil], example_configuration.policies.map(&:severity)
         end
 
-        def test_gives_each_policy_line_its_line_in_order
-          lines = example_configuration.policies.map { |policy| policy.place.line }
+        def test_names_the_nodes_a_setting_is_inside_in_its_place
+          assert_equal [%(plugin "angular"), %(role "store"), %(expects "spec")], role_setting.children.fetch(0).place.nodes
+        end
 
-          assert_equal lines.sort, lines.uniq
+        def test_names_each_policys_node_as_its_place
+          assert_equal [[%(policy "angular/prefer-css-over-scss")], [%(policy "angular/spec-exists")], [%(policy "signatures/has-test")]],
+            example_configuration.policies.map { |policy| policy.place.nodes }
         end
 
         def test_reads_the_warnings_mode

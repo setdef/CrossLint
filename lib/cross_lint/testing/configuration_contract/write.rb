@@ -85,7 +85,7 @@ module CrossLint
         end
 
         private def written_configuration(file)
-          place = Core::Place.new(file:, line: 0)
+          place = Core::Place.new(file:)
           plugin = -> (name, ref, settings) { Core::ListedPlugin.new(name:, ref:, settings:, place:) }
           setting = -> (name, arguments, properties, children) { Core::Setting.new(name:, arguments:, properties:, children:, place:) }
           angular = plugin.call("angular", nil, [

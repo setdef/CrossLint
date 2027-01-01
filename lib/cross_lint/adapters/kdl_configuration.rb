@@ -53,7 +53,7 @@ module CrossLint
         folder
       end
 
-      def minimum(root) = KDLDocument.minimum(KDLDocument.source(existing(root)), FILE)
+      def minimum(root) = KDLDocument.load(existing(root), FILE).minimum
 
       def read(root) = Reader.new(KDLDocument.load(existing(root), FILE)).configuration
 
@@ -93,7 +93,7 @@ module CrossLint
 
       private def ref_bytes(document, node)
         unless node.properties["ref"].is_a?(String)
-          raise Core::Mistake.new("plugin #{node.arguments.first.dump} has no ref= with a string to rewrite", place: node.place)
+          raise node.mistake("has no ref= with a string to rewrite")
         end
 
         document.plain_string(node, "ref")

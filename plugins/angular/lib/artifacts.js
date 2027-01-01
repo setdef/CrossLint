@@ -19,7 +19,6 @@
  * @property {unknown[]} arguments
  * @property {Record<string, unknown>} properties
  * @property {Setting[]} children
- * @property {number} line
  */
 
 /**
@@ -37,7 +36,7 @@
  * @property {string} files
  * @property {unknown[]} expects
  * @property {boolean} optional
- * @property {number} [line]
+ * @property {boolean} [given]
  */
 
 export const ROLES = ['component', 'directive', 'pipe', 'service', 'guard', 'resolver', 'interceptor'];
@@ -51,20 +50,9 @@ const COMPONENT = { stub: '.stub.ts', interface: '.i.d.ts', css: '.css', scss: '
 /** @type {unknown[]} */
 const EXPECTED = ['spec'];
 
-// A mistake in one of the plugin's settings, on the setting's line.
-export class Mistake extends Error {
-  /** @type {number} */
-  line;
-
-  /**
-   * @param {string} message
-   * @param {Setting} setting
-   */
-  constructor(message, setting) {
-    super(message);
-    this.line = setting.line;
-  }
-}
+// A mistake in one of the plugin's settings. CrossLint names the plugin's
+// node in the configuration, so the message says which setting it is about.
+export class Mistake extends Error {}
 
 // The artifacts the settings declare, as CrossLint takes them from a
 // helper. Throws Mistake at the first setting it can't use.
@@ -100,8 +88,7 @@ function once(settings) {
   /** @type {Map<string, Setting>} */
   const found = new Map();
   for (const setting of settings.filter((each) => each.name !== 'role')) {
-    const first = found.get(setting.name);
-    if (first) throw new Mistake(`${setting.name} is set twice; the first is on line ${first.line}`, setting);
+    if (found.has(setting.name)) throw new Mistake(`${setting.name} is set twice; keep one`);
     found.set(setting.name, setting);
   }
   return found;
@@ -127,14 +114,14 @@ function folder(setting, name, fallback) {
 
   const [path] = setting.arguments;
   if (setting.arguments.length !== 1 || typeof path !== 'string' || Object.keys(setting.properties).length > 0 || setting.children.length > 0) {
-    throw new Mistake(`${name} takes one path and nothing else, as in ${name} ${dump(fallback)}`, setting);
+    throw new Mistake(`${name} takes one path and nothing else, as in ${name} ${dump(fallback)}`);
   }
 
   const segments = path.split('/').filter((segment) => segment !== '' && segment !== '.');
   if (path.startsWith('/') || /^[A-Za-z]:/.test(path) || segments.includes('..') || path.includes('\\') || /[{}]/.test(path)) {
-    throw new Mistake(`${name} takes a path inside the project, relative to its root, with / between folders, not ${dump(path)}`, setting);
+    throw new Mistake(`${name} takes a path inside the project, relative to its root, with / between folders, not ${dump(path)}`);
   }
-  if (segments.length === 0 && name === 'tsconfig') throw new Mistake(`${name} takes a file's path, not ${dump(path)}`, setting);
+  if (segments.length === 0 && name === 'tsconfig') throw new Mistake(`${name} takes a file's path, not ${dump(path)}`);
 
   return segments.join('/');
 }
@@ -146,20 +133,19 @@ function folder(setting, name, fallback) {
 function role(roles, setting) {
   const [name] = setting.arguments;
   if (setting.arguments.length !== 1 || typeof name !== 'string' || !/^[A-Za-z0-9_-]+$/.test(name)) {
-    throw new Mistake('role takes one name of letters, digits, - and _, as in role "store" files="{path}.store.ts"', setting);
+    throw new Mistake('role takes one name of letters, digits, - and _, as in role "store" files="{path}.store.ts"');
   }
-  const first = roles.get(name)?.line;
-  if (first) throw new Mistake(`role ${dump(name)} is set twice; the first is on line ${first}`, setting);
+  if (roles.get(name)?.given) throw new Mistake(`role ${dump(name)} is set twice; keep one`);
 
   const unknown = Object.keys(setting.properties).filter((key) => key !== 'files');
-  if (unknown.length > 0) throw new Mistake(`role takes files= and nothing else, not ${unknown[0]}=`, setting);
+  if (unknown.length > 0) throw new Mistake(`role ${dump(name)} takes files= and nothing else, not ${unknown[0]}=`);
 
   const { files } = setting.properties;
   if (files !== undefined && !isPattern(files)) {
-    throw new Mistake(`role ${dump(name)} takes files= as a path pattern ending in .ts, relative to src-dir`, setting);
+    throw new Mistake(`role ${dump(name)} takes files= as a path pattern ending in .ts, relative to src-dir`);
   }
 
-  roles.set(name, { files: files ?? `{path}.${name}.ts`, expects: expects(name, setting), optional: files === undefined && roles.has(name), line: setting.line });
+  roles.set(name, { files: files ?? `{path}.${name}.ts`, expects: expects(name, setting), optional: files === undefined && roles.has(name), given: true });
 }
 
 // Whether files is a path pattern ending in .ts inside src-dir, by the
@@ -189,11 +175,11 @@ function expects(name, setting) {
 
   const [child] = children;
   if (children.length !== 1 || child.name !== 'expects' || Object.keys(child.properties).length > 0 || child.children.length > 0) {
-    throw new Mistake(`role ${dump(name)} takes one thing in its block, expects PIECE ...`, children.find((each) => each.name !== 'expects') ?? /** @type {Setting} */ (children.at(-1)));
+    throw new Mistake(`role ${dump(name)} takes one thing in its block, expects PIECE ...`);
   }
 
   const unknown = child.arguments.find((piece) => !EXPECTED.includes(piece));
-  if (unknown !== undefined) throw new Mistake(`role ${dump(name)} expects ${shown(unknown)}, and a role can expect only "spec"`, child);
+  if (unknown !== undefined) throw new Mistake(`role ${dump(name)} expects ${shown(unknown)}, and a role can expect only "spec"`);
 
   return child.arguments;
 }

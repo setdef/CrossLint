@@ -5,16 +5,16 @@ module CrossLint
     # it has one.
     #
     # ```ruby
-    # place = CrossLint::Core::Place.new(file: "plugin.kdl", line: 2)
+    # place = CrossLint::Core::Place.new(file: "plugin.kdl")
     # mistake = CrossLint::Core::Mistake.new("unknown node \"file\"", place:)
-    # mistake.location # => "plugin.kdl:2"
-    # mistake.text # => "plugin.kdl:2: unknown node \"file\""
+    # mistake.location # => "plugin.kdl"
+    # mistake.text # => "plugin.kdl: unknown node \"file\""
     # ```
     class Mistake < StandardError
-      # A line of a configuration or a manifest, or what was read from
+      # A node of a configuration or a manifest, or what was read from
       # one, at its place.
       interface _Placed
-        # Where the line is.
+        # Where it is.
         def place: () -> Place
       end
 
@@ -27,7 +27,7 @@ module CrossLint
       # The file the mistake is in, relative to its project's root, or nil.
       def file: () -> String?
 
-      # The line the mistake is on, from 1, or nil.
+      # The line the mistake is on, from 1, or nil where its place has none.
       def line: () -> Integer?
 
       # Each mistake this one stands for: itself alone. Mistakes stands
@@ -38,19 +38,18 @@ module CrossLint
       # or any folder above it.
       def self.no_configuration: (String file, String start) -> Mistake
 
-      # The mistake for `again`, a line that repeats `first`, at the place
-      # of `again`: `said`, which names what is repeated and how, as
-      # "policy \"debt/has-debt\" is set", then that it is there twice and
-      # the line of `first`.
+      # The mistake for `again`, which repeats another node, at its place:
+      # `done`, what it is, as "is declared", then that it is so twice, with
+      # `having`, what tells the two from other nodes of their name, and that
+      # one of them has to go.
       #
       # ```ruby
-      # first = CrossLint::Core::Setting.new(name: "file", arguments: [], properties: {}, children: [],
-      #   place: CrossLint::Core::Place.new(file: "config.kdl", line: 2))
-      # again = first.with(place: CrossLint::Core::Place.new(file: "config.kdl", line: 5))
-      # CrossLint::Core::Mistake.twice("file is set", again:, first:).text
-      # # => "config.kdl:5: file is set twice; the first is on line 2"
+      # place = CrossLint::Core::Place.new(file: "config.kdl").inside("policy \"debt/has-debt\"")
+      # again = CrossLint::Core::PolicySetting.new(name: "debt/has-debt", enabled: false, severity: nil, place:)
+      # CrossLint::Core::Mistake.twice("is set", again:).text
+      # # => "config.kdl: policy \"debt/has-debt\": is set twice; keep one"
       # ```
-      def self.twice: (String said, again: _Placed, first: _Placed) -> Mistake
+      def self.twice: (String done, again: _Placed, ?having: String?) -> Mistake
 
       # The mistake for a plugin's URL, listed at `place`, that has a
       # user name or password. Its message names no part of the URL, so
@@ -66,7 +65,7 @@ module CrossLint
       def location: () -> String
 
       # The mistake as a line says it: its place, where it has one, then
-      # its message, as "plugin.kdl:2: unknown node \"file\"".
+      # its message, as "plugin.kdl: artifact \"a\": has no primary".
       def text: () -> String
     end
   end

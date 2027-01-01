@@ -6,21 +6,38 @@ class KDLDocumentTest < Minitest::Test
   Document = CrossLint::Adapters::KDLDocument
   Mistake = CrossLint::Core::Mistake
 
-  def test_gives_each_node_the_line_its_name_is_on
+  def test_names_each_node_by_its_name_and_first_argument_as_written_after_the_nodes_it_is_inside
     document = Document.new(<<~KDL, "a.kdl")
       // a comment
-      top "x" {
+      top "x" "y" {
+        when piece-exists "z" {
+          "quoted name" a=1 #"raw"# 2
+        }
         /- skipped "y"
-        inner \\
-          "z"
-        "quoted name" 1
+        inner b="c"
+        number 5
       }
-      last; after
+      last
     KDL
+    first, last = document.nodes
+    within = first.children
 
-    assert_equal [["top", 2], ["last", 8], ["after", 8]], document.nodes.map { |node| [node.name, node.place.line] }
-    assert_equal [["inner", 4, ["z"]], ["quoted name", 6, [1]]],
-      document.nodes.first.children.map { |node| [node.name, node.place.line, node.arguments] }
+    assert_equal ['a.kdl: top "x"', "a.kdl: last"], [first, last].map { |node| node.place.to_s }
+    assert_equal ['a.kdl: top "x": when piece-exists', 'a.kdl: top "x": inner', 'a.kdl: top "x": number 5'], within.map { |node| node.place.to_s }
+    assert_equal 'a.kdl: top "x": when piece-exists: "quoted name" #"raw"#', within.first.children.first.place.to_s
+  end
+
+  def test_names_a_node_on_one_line_when_its_first_argument_is_on_several
+    node = Document.new(%(n """\n  a\n  b\n  """\n), "a.kdl").nodes.first
+
+    assert_equal 'a.kdl: n "a\\nb"', node.place.to_s
+  end
+
+  def test_leaves_a_url_that_may_have_a_secret_out_of_the_name_of_its_node
+    %w[https://u:SECRET@h/o https://h/o?token=SECRET https://h/o#SECRET].each do |url|
+      assert_equal "a.kdl: plugin", Document.new(%(plugin "#{url}" ref="v1"), "a.kdl").nodes.first.place.to_s
+    end
+    assert_equal 'a.kdl: plugin "https://h/o"', Document.new(%(plugin "https://h/o" ref="v1"), "a.kdl").nodes.first.place.to_s
   end
 
   def test_finds_the_bytes_of_a_property_string_written_as_plain_text_between_quotes
@@ -30,18 +47,18 @@ class KDLDocumentTest < Minitest::Test
     assert_equal %w[v1 v2 v4], document.nodes.map { |node| source.byteslice(document.plain_string(node, "ref")) }
   end
 
-  def test_refuses_a_property_string_with_text_other_than_its_value_at_the_line_of_the_property
+  def test_refuses_a_property_string_with_text_other_than_its_value
     [
-      [%(n x="a\\"b"), 1, %(x="a\\"b")],
-      [%(n x="v\\u{31}"), 1, %(x="v1")],
-      [%(n x=v1), 1, %(x="v1")],
-      [%(n \\\n  x="""\n  a\n  """\n), 2, %(x="a")],
-    ].each do |source, line, shown|
+      [%(n x="a\\"b"), %(x="a\\"b")],
+      [%(n x="v\\u{31}"), %(x="v1")],
+      [%(n x=v1), %(x="v1")],
+      [%(n \\\n  x="""\n  a\n  """\n), %(x="a")],
+    ].each do |source, shown|
       document = Document.new(source, "a.kdl")
       mistake = assert_raises(Mistake, source) { document.plain_string(document.nodes.first, "x") }
 
-      assert_equal ["can't rewrite #{shown}, which isn't written as plain text between quotes on one line; write it as #{shown}", line],
-        [mistake.message, mistake.line]
+      assert_equal ["can't rewrite #{shown}, which isn't written as plain text between quotes on one line; write it as #{shown}", "a.kdl: n"],
+        [mistake.message, mistake.location]
     end
   end
 
@@ -57,10 +74,10 @@ class KDLDocumentTest < Minitest::Test
   end
 
   def test_names_the_file_alone_for_a_syntax_error_with_the_parsers_first_diagnostic
-    assert_mistake "isn't valid KDL: No closing '}' for child block", "a.kdl", nil, %(a 1\nb {\n)
-    assert_mistake "isn't valid KDL: Expected identifier string", "a.kdl", nil, %(a 1\nb true\n)
-    assert_mistake "isn't valid KDL: Expected end of document", "a.kdl", nil, %(n {\n} "late"\n)
-    assert_mistake "isn't valid KDL: Unexpected newline in single-line quoted string", "a.kdl", nil, %(n "a\n)
+    assert_mistake "isn't valid KDL: No closing '}' for child block", nil, %(a 1\nb {\n)
+    assert_mistake "isn't valid KDL: Expected identifier string", nil, %(a 1\nb true\n)
+    assert_mistake "isn't valid KDL: Expected end of document", nil, %(n {\n} "late"\n)
+    assert_mistake "isn't valid KDL: Unexpected newline in single-line quoted string", nil, %(n "a\n)
   end
 
   # ferro-kdl's KdlError can hold no diagnostic, where the crate's parser
@@ -75,38 +92,32 @@ class KDLDocumentTest < Minitest::Test
   Ferro::Kdl::KdlDocument.singleton_class.prepend(ErrorWithNoDiagnostic)
 
   def test_names_the_file_alone_for_a_parse_error_with_no_diagnostic
-    assert_mistake "isn't valid KDL: Failed to parse KDL document", "a.kdl", nil, "no diagnostic"
+    assert_mistake "isn't valid KDL: Failed to parse KDL document", nil, "no diagnostic"
   end
 
   def test_refuses_a_comment_that_is_never_closed_and_does_not_hang
-    assert_mistake "isn't valid KDL: Expected closing of multi-line comment", "a.kdl", nil, %(plugin "debt"\n/* never closed\n\n)
+    assert_mistake "isn't valid KDL: Expected closing of multi-line comment", nil, %(plugin "debt"\n/* never closed\n\n)
   end
 
   def test_refuses_a_string_that_a_backslash_ends
     message = "isn't valid KDL: Expected quoted string"
 
-    assert_mistake message, "a.kdl", nil, %(plugin "debt"\nnode "abc\\)
-    mistake = assert_raises(Mistake) { Document.minimum(%(plugin "debt"\nnode "abc\\), "a.kdl") }
+    assert_mistake message, nil, %(plugin "debt"\nnode "abc\\)
+    mistake = assert_raises(Mistake) { Document.new(%(crosslint min="1.2"\nnode "abc\\), "a.kdl") }
 
-    assert_equal [message, "a.kdl", nil], [mistake.message, mistake.file, mistake.line]
-  end
-
-  def test_reads_no_minimum_version_from_the_line_the_parser_stopped_on
-    mistake = assert_raises(Mistake) { Document.minimum(%(crosslint min="9" }\n), "a.kdl") }
-
-    assert_equal ["isn't valid KDL: Expected end of document", nil], [mistake.message, mistake.line]
+    assert_equal "a.kdl: #{message}", mistake.text
   end
 
   def test_reads_a_space_or_a_comment_after_a_closing_brace
-    { %(plugin "a" {\n  x 1\n} // note\nnext\n) => 4, %(plugin "a" {\n}  \nnext\n) => 3, %(plugin "a" {\n} /* note */\nnext\n) => 3 }.each do |source, line|
-      assert_equal [["plugin", 1], ["next", line]], Document.new(source, "a.kdl").nodes.map { |node| [node.name, node.place.line] }, source
+    [%(plugin "a" {\n  x 1\n} // note\nnext\n), %(plugin "a" {\n}  \nnext\n), %(plugin "a" {\n} /* note */\nnext\n)].each do |source|
+      assert_equal %w[plugin next], Document.new(source, "a.kdl").nodes.map(&:name), source
     end
   end
 
   def test_refuses_a_type_annotation
-    assert_mistake "n has the type annotation (t), which CrossLint doesn't read", "a.kdl", 1, %((t)n)
-    assert_mistake "n has the type annotation (t), which CrossLint doesn't read", "a.kdl", 2, %(m\nn x=(t)1)
-    assert_mistake "n has the type annotation (date), which CrossLint doesn't read", "a.kdl", 1, %(n (date)"nope")
+    assert_mistake "has the type annotation (t), which CrossLint doesn't read", "n", %((t)n)
+    assert_mistake "has the type annotation (t), which CrossLint doesn't read", "n", %(m\nn x=(t)1)
+    assert_mistake "has the type annotation (date), which CrossLint doesn't read", %(n (date)"nope"), %(n (date)"nope")
   end
 
   def test_reads_a_type_annotation_it_is_told_a_property_at_the_top_may_have
@@ -121,12 +132,12 @@ class KDLDocumentTest < Minitest::Test
       %(helper (crosslint)"x"),
       %(a {\n  helper command=(crosslint)"ruby"\n}\n),
 ].each do |source|
-      assert_raises(Mistake, source) { Document.new(source, "a.kdl", typed:) }
+      assert_raises(Mistake, source) { Document.new(source, "a.kdl", typed:).nodes }
     end
   end
 
   def test_refuses_what_is_not_utf_8
-    assert_mistake "isn't valid UTF-8", "a.kdl", nil, %(n "\xFF")
+    assert_mistake "isn't valid UTF-8", nil, %(n "\xFF")
   end
 
   def test_loads_a_file_as_utf_8
@@ -147,12 +158,12 @@ class KDLDocumentTest < Minitest::Test
     assert_equal "a", one.string("one NAME")
     assert_equal ["a", 2], two.counted_arguments("two NAME N", 2)
     assert_equal [], none.counted_arguments("none", 0)
-    assert_refuses "two has 2 arguments; write it as two NAME", document, two, -> { two.string("two NAME") }
-    assert_refuses "one has 1 argument; write it as one A B", document, one, -> { one.counted_arguments("one A B", 2) }
-    assert_refuses "two has 2 where a string goes; write it as two A B", document, two, -> { two.strings("two A B", 2) }
+    assert_refuses "has 2 arguments; write it as two NAME", document, two, -> { two.string("two NAME") }
+    assert_refuses "has 1 argument; write it as one A B", document, one, -> { one.counted_arguments("one A B", 2) }
+    assert_refuses "has 2 where a string goes; write it as two A B", document, two, -> { two.strings("two A B", 2) }
     null = Document.new(%(n #null), "a.kdl").nodes.first
 
-    assert_refuses "n has nil where a string goes; write it as n NAME", document, null, -> { null.string("n NAME") }
+    assert_refuses "has nil where a string goes; write it as n NAME", document, null, -> { null.string("n NAME") }
   end
 
   def test_takes_the_properties_and_children_it_allows
@@ -162,8 +173,8 @@ class KDLDocumentTest < Minitest::Test
     assert_equal({ "a" => 1 }, node.allowed_properties(["a"]))
     node.allowed_children(%w[c d e])
     assert_refuses %(unknown property "a"; n takes none), document, node, -> { node.allowed_properties([]) }
-    assert_refuses %(unknown node "d"; expected "c"), document, node.children.last, -> { node.allowed_children(["c"]) }
-    assert_refuses %(unknown node "c"; n takes no children), document, node.children.first, -> { node.allowed_children([]) }
+    assert_refuses %(unknown node "d"; expected "c"), document, node, -> { node.allowed_children(["c"]) }
+    assert_refuses %(unknown node "c"; n takes no children), document, node, -> { node.allowed_children([]) }
   end
 
   def test_reads_a_string_or_boolean_property
@@ -197,8 +208,8 @@ class KDLDocumentTest < Minitest::Test
 
     assert_equal [[1], nil], [node.optional_child("a").arguments, node.optional_child("c")]
     assert_equal [1], node.required_child("a").arguments
-    assert_refuses %(p "x" has no c), document, node, -> { node.required_child("c") }
-    assert_refuses "p has b twice; the first is on line 3", document, node.children.last, -> { node.optional_child("b") }
+    assert_refuses "has no c", document, node, -> { node.required_child("c") }
+    assert_refuses "has b twice; keep one", document, node, -> { node.optional_child("b") }
   end
 
   def test_finds_the_nodes_at_the_top_called_a_name_in_the_order_they_are_written
@@ -208,78 +219,60 @@ class KDLDocumentTest < Minitest::Test
     assert_equal [], document.nodes_called("c")
   end
 
-  def test_reads_the_minimum_version_on_the_first_line
+  def test_reads_the_minimum_version_in_the_first_node
     found = Document.new(%(// for CrossLint 1.2\ncrosslint min="1.2"\nplugin "a"\n), "a.kdl").minimum
 
-    assert_equal ["1.2", [1, 2, 0], "a.kdl", 2], [found.text, found.version.numbers, found.place.file, found.place.line]
+    assert_equal ["1.2", [1, 2, 0], "a.kdl: crosslint"], [found.text, found.version.numbers, found.place.to_s]
     assert_nil Document.new(%(plugin "a"\n), "a.kdl").minimum
     assert_nil Document.new("", "a.kdl").minimum
   end
 
-  def test_reads_only_the_minimum_of_the_crosslint_line_so_a_newer_crosslint_can_add_to_it
-    found = Document.new(%(crosslint "x" min="2" soft=#true {\n  more\n}\nunknown-node\n), "a.kdl").minimum
+  def test_reads_only_the_minimum_so_a_newer_crosslint_can_add_to_it
+    found = Document.new(%(crosslint "x" min="2" soft=#true {\n  more\n}\nunknown-node\n(later)other a=(later)1\ncrosslint\n), "a.kdl").minimum
 
     assert_equal "2", found.text
   end
 
   def test_refuses_a_crosslint_line_that_is_not_first_or_is_there_twice
-    assert_minimum_mistake "crosslint comes after plugin on line 1; write it as the first line, so that a CrossLint too old for the file " \
-      "says so before it reads any other", 2, %(plugin "a"\ncrosslint min="1.2"\n)
-    assert_minimum_mistake "crosslint is set twice; the first is on line 1", 3, %(crosslint min="1.2"\nplugin "a"\ncrosslint min="1.3"\n)
+    assert_minimum_mistake "comes after plugin; write it before every other node, so that a CrossLint too old for the file " \
+      "says so before it reads any other", "crosslint", %(plugin "a"\ncrosslint min="1.2"\n)
+    assert_minimum_mistake "has crosslint twice; keep one", nil, %(crosslint min="1.2"\nplugin "a"\ncrosslint min="1.3"\n), whole: true
   end
 
   def test_refuses_a_crosslint_line_with_no_bare_version
-    assert_minimum_mistake %(crosslint has no min=; write it as crosslint min="1.2"), 1, %(crosslint "1.2"\n)
+    assert_minimum_mistake %(has no min=; write it as crosslint min="1.2"), %(crosslint "1.2"), %(crosslint "1.2"\n)
     [%(">=1.2"), %("1.2.0-rc.1"), %("v1.2"), %("1.2.3.4"), "1.2", "#null"].each do |value|
       shown = Document.new("n x=#{value}", "a.kdl").nodes.first.properties.fetch("x").inspect
-      assert_minimum_mistake "crosslint min= takes a version of one to three numbers in a string, with no operator or pre-release part, " \
-        "such as min=\"1.2\", not #{shown}", 1, %(crosslint min=#{value}\n)
+      assert_minimum_mistake "min= takes a version of one to three numbers in a string, with no operator or pre-release part, " \
+        "such as min=\"1.2\", not #{shown}", "crosslint", %(crosslint min=#{value}\n)
     end
   end
 
   def test_refuses_anything_but_min_on_the_crosslint_line_once_the_minimum_is_read
-    assert_minimum_mistake %(crosslint has 1 argument; write it as crosslint min="1.2"), 1, %(crosslint "x" min="1.2"\n), whole: true
-    assert_minimum_mistake %(unknown property "soft"; expected "min"), 1, %(crosslint min="1.2" soft=#true\n), whole: true
-    assert_minimum_mistake %(unknown node "more"; crosslint takes no children), 2, %(crosslint min="1.2" {\n  more\n}\n), whole: true
+    assert_minimum_mistake %(has 1 argument; write it as crosslint min="1.2"), %(crosslint "x"), %(crosslint "x" min="1.2"\n), whole: true
+    assert_minimum_mistake %(unknown property "soft"; expected "min"), "crosslint", %(crosslint min="1.2" soft=#true\n), whole: true
+    assert_minimum_mistake %(unknown node "more"; crosslint takes no children), "crosslint", %(crosslint min="1.2" {\n  more\n}\n), whole: true
     assert_equal "1.2", Document.new(%(crosslint min="1.2"\n), "a.kdl").whole_minimum.text
     assert_nil Document.new(%(plugin "a"\n), "a.kdl").whole_minimum
   end
 
-  def test_reads_the_minimum_version_from_the_lines_before_one_it_cant_parse
-    found = Document.minimum(%(crosslint min="9"\nplugin "a"\nnew-syntax "a\n), "a.kdl")
-    typed = Document.minimum(%(crosslint min="9"\nhelper command=(crosslint)"node"\n), "a.kdl", typed: { "helper" => { "command" => ["crosslint"] } })
-
-    commented = Document.minimum(%(// for CrossLint 9\n\ncrosslint min="9"\nnew-syntax "a\n), "a.kdl")
-
-    assert_equal [["9", 1], ["9", 1], ["9", 3]], [found, typed, commented].map { |each| [each.text, each.place.line] }
-    assert_equal "1.2", Document.minimum(%(crosslint min="1.2"\nplugin "a"\n), "a.kdl").text
-  end
-
-  def test_raises_the_files_own_mistake_when_no_line_before_it_has_the_minimum_version
-    [%(plugin "a"\nnew-syntax "a\n), %(new-syntax "a\n), %(plugin {\ncrosslint min="9"\nnew-syntax "a\n), "\xFF"].each do |source|
-      expected = assert_raises(Mistake) { Document.new(source.dup.force_encoding(Encoding::UTF_8), "a.kdl") }
-      mistake = assert_raises(Mistake) { Document.minimum(source.dup.force_encoding(Encoding::UTF_8), "a.kdl") }
-
-      assert_equal [expected.message, expected.line], [mistake.message, mistake.line]
-    end
-  end
-
-  private def assert_minimum_mistake(message, line, source, whole: false)
+  # `node` is the node the mistake is at, or nil for the whole file.
+  private def assert_minimum_mistake(message, node, source, whole: false)
     document = Document.new(source, "a.kdl")
     mistake = assert_raises(Mistake) { whole ? document.whole_minimum : document.minimum }
 
-    assert_equal [message, "a.kdl", line], [mistake.message, mistake.file, mistake.line]
+    assert_equal ["a.kdl", node, message].compact.join(": "), mistake.text
   end
 
-  private def assert_mistake(message, file, line, source)
-    mistake = assert_raises(Mistake) { Document.new(source, file) }
+  private def assert_mistake(message, node, source)
+    mistake = assert_raises(Mistake) { Document.new(source, "a.kdl").nodes }
 
-    assert_equal [message, file, line], [mistake.message, mistake.file, mistake.line]
+    assert_equal ["a.kdl", node, message].compact.join(": "), mistake.text
   end
 
   private def assert_refuses(message, document, node, call)
     mistake = assert_raises(Mistake, &call)
 
-    assert_equal [message, document.file, node.place.line], [mistake.message, mistake.file, mistake.line]
+    assert_equal [message, document.file, node.place], [mistake.message, mistake.file, mistake.place]
   end
 end

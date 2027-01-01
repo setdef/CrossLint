@@ -38,11 +38,11 @@ module CrossLint
         end
       end
 
-      def self.path_refusal(url, ref, path)
+      def self.path_refusal(path)
         return unless path
 
         problem = path_problem(path)
-        "shared plugin #{url.dump} at #{ref} has a path= that #{problem}: #{path.dump}" if problem
+        "has a path= that #{problem}: #{path.dump}" if problem
       end
 
       def self.sha?(ref) = ref.match?(SHA)
@@ -54,6 +54,8 @@ module CrossLint
       end
 
       def self.query_or_fragment?(url) = url.match?(%r{\A\s*[a-z][a-z0-9+.-]*://[^?#]*[?#]}i)
+
+      def self.secret?(text) = credentials?(text) || query_or_fragment?(text)
 
       def self.refuse_secrets(configuration)
         # Every listing is checked, since a name that is no plugin, such as

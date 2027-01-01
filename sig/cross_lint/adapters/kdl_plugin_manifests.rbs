@@ -31,7 +31,7 @@ module CrossLint
       HELPER: String
 
       # What a mistake says about the old ruby= form, with `%s` for the
-      # line it is on.
+      # node it is on.
       GONE: String
 
       private

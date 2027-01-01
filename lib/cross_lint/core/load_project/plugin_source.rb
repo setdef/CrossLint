@@ -62,10 +62,10 @@ module CrossLint
 
         def base_and_folder
           url, path = listing.name, listing.path
-          ref = listing.ref || fail_at("shared plugin #{url.dump} needs ref=, a tag or a full commit SHA")
-          refusal = SharedPlugin.path_refusal(url, ref, path)
+          ref = listing.ref || fail_at("needs ref=, a tag or a full commit SHA")
+          refusal = SharedPlugin.path_refusal(path)
           fail_at(refusal) if refusal
-          SharedPlugin.plugin_name(url) || fail_at("can't name a plugin from #{url.dump}, whose last path segment has other characters " \
+          SharedPlugin.plugin_name(url) || fail_at("can't name a plugin from this URL, whose last path segment has other characters " \
             "than letters, digits, and . _ -; a plugin's name is its repository's name")
 
           folder = begin

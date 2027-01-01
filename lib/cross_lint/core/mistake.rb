@@ -22,7 +22,7 @@ module CrossLint
         new("no #{file} in #{start} or any folder above it; run crosslint init in the project's root to write one")
       end
 
-      def self.twice(said, again:, first:) = new("#{said} twice; the first is on line #{first.place.line}", place: again.place)
+      def self.twice(done, again:, having: nil) = new("#{done} twice#{" with #{having}" if having}; keep one", place: again.place)
 
       def self.credentials(place)
         new("a plugin's URL has a user name or password, which would be in the configuration and on standard error; " \

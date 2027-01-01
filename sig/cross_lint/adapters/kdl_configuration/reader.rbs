@@ -2,7 +2,7 @@ module CrossLint
   module Adapters
     class KDLConfiguration
       # Reads a configuration's document into a Core::Configuration,
-      # raising Core::Mistake at the first line it can't read.
+      # raising Core::Mistake at the first node it can't read.
       class Reader
         # The nodes the configuration can have at its top.
         NODES: Array[String]

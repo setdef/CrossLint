@@ -5,7 +5,7 @@ module CrossLint
     class LoadProject
       class DeclareArtifacts
         class ByHelper
-          ANSWER = %(answered neither {"artifacts": [...]} nor {"mistake": {"message": TEXT, "line": LINE}})
+          ANSWER = %(answered neither {"artifacts": [...]} nor {"mistake": {"message": TEXT}})
           ARTIFACT = %(declared an artifact that isn't {"name": NAME, "primary": PATTERN, ...})
 
           FIELDS = %w[name primary pieces key optional dotfiles].freeze
@@ -16,13 +16,11 @@ module CrossLint
 "arguments" => setting.arguments,
 "properties" => setting.properties,
 "children" => setting.children.map { |child| described(child) },
-"line" => setting.line,
 }
           end
 
-          def initialize(root:, file:, helpers:, debug:)
+          def initialize(root:, helpers:, debug:)
             @root = root
-            @file = file
             @helpers = helpers
             @debug = debug
           end
@@ -31,10 +29,10 @@ module CrossLint
             name = declaration.helper
             place = declaration.place
             unless plugin.manifest.helper?(name)
-              raise Mistake.new("artifacts are declared by helper #{name.dump}, which plugin #{plugin.name} doesn't declare", place:)
+              raise Mistake.new("are declared by helper #{name.dump}, which plugin #{plugin.name} doesn't declare", place:)
             end
 
-            from_answer(answer(plugin, name), name, place)
+            from_answer(answer(plugin, name), name, plugin.listing, place)
           rescue PluginError => error
             raise Mistake.new("fault in plugin #{plugin.name}: #{error.message}", place:)
           end
@@ -46,22 +44,21 @@ module CrossLint
             end
           end
 
-          private def from_answer(answer, name, place)
-            found = answered(answer, name) if answer.is_a?(Hash)
+          private def from_answer(answer, name, listing, place)
+            found = answered(answer, name, listing) if answer.is_a?(Hash)
             raise PluginError, "helper #{name.dump} #{ANSWER}" unless found.is_a?(Array)
 
             declarer = DeclareArtifacts.declarer(Artifacts, place)
             found.map { |artifact| artifact(declarer, artifact, name) }
           end
 
-          private def answered(answer, name)
+          private def answered(answer, name, listing)
             error = answer["error"]
             raise PluginError, "helper #{name.dump} failed: #{error}" if error.is_a?(String)
 
             mistake = answer["mistake"]
-            if mistake.is_a?(Hash) && mistake["message"].is_a?(String) && mistake["line"].is_a?(Integer)
-              raise Mistake.new(mistake.fetch("message"), place: Place.new(file: @file, line: mistake.fetch("line")))
-            end
+            message = mistake["message"] if mistake.is_a?(Hash)
+            raise Mistake.new(message, place: listing.place) if message.is_a?(String)
 
             answer["artifacts"]
           end

@@ -18,7 +18,7 @@ module CrossLint
       # load keeps classes of one name in two plugins apart.
       def test_keeps_two_plugins_classes_of_one_name_apart: () -> void
 
-      # load raises a mistake naming the manifest and the line for a file
+      # load raises a mistake naming the manifest and the node for a file
       # that isn't there.
       def test_stops_at_a_file_the_plugins_folder_lacks: () -> void
 
@@ -27,8 +27,8 @@ module CrossLint
 
       private
 
-      # The place on `line` of the manifest of the plugin named `name`.
-      def manifest_place: (String name, Integer line) -> Core::Place
+      # The place of a rule in the manifest of the plugin named `name`.
+      def manifest_place: (String name) -> Core::Place
 
       # A local plugin named `name`, in that folder of plugin_base.
       def ruby_plugin: (String name) -> Core::Plugin

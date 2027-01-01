@@ -5,7 +5,7 @@ require "test_helper"
 class CommandLineFlagsTest < Minitest::Test
   Flags = CrossLint::CommandLine::Flags
 
-  PLACE = CrossLint::Core::Place.new(file: "plugin.kdl", line: 1)
+  PLACE = CrossLint::Core::Place.new(file: "plugin.kdl")
 
   def test_a_flag_a_plugins_command_declares_is_a_flag_of_the_spec
     flag = Flags.of(CrossLint::Core::CommandFlag.new(short: "s", long: "since", value: "rev", help: "From a revision", place: PLACE))

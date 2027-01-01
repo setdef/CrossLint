@@ -63,12 +63,11 @@ class KDLConfigurationTest < Minitest::Test
     configuration = read(doc_block("docs/reference/configuration.md", "kdl", /^plugin "angular"/))
     angular, debt, modules = configuration.plugins
 
-    assert_equal [["angular", nil, 1], ["debt", nil, 4], [".config/crosslint/modules", nil, 7]],
-      configuration.plugins.map { |plugin| [plugin.name, plugin.ref, plugin.place.line] }
-    assert_equal [setting("src-dir", ["src"], {}, 2)], angular.settings
-    assert_equal [setting("report-entries", [], { "commented" => "warning" }, 5)], debt.settings
+    assert_equal [["angular", nil], ["debt", nil], [".config/crosslint/modules", nil]], configuration.plugins.map { |plugin| [plugin.name, plugin.ref] }
+    assert_equal [setting("src-dir", ["src"], {}, [%(plugin "angular"), %(src-dir "src")])], angular.settings
+    assert_equal [setting("report-entries", [], { "commented" => "warning" }, [%(plugin "debt"), "report-entries"])], debt.settings
     assert_empty modules.settings
-    assert_equal [policy("angular/prefer-css-over-scss", nil, :error, 9), policy("modules/has-test", false, nil, 10)],
+    assert_equal [policy("angular/prefer-css-over-scss", nil, :error), policy("modules/has-test", false, nil)],
       configuration.policies
     assert_equal [:all, nil], [configuration.warnings, configuration.verbosity]
   end
@@ -92,7 +91,7 @@ class KDLConfigurationTest < Minitest::Test
   end
 
   def test_refuses_a_path_that_is_not_a_string
-    assert_refuses 1, "path= takes a string, not 1", %(plugin "#{URL}" ref="v1" path=1)
+    assert_refuses %(plugin "#{URL}"), "path= takes a string, not 1", %(plugin "#{URL}" ref="v1" path=1)
   end
 
   def test_sets_the_ref_of_the_plugin_with_the_path_it_is_given_and_leaves_the_path_and_the_others_as_they_were
@@ -107,7 +106,8 @@ class KDLConfigurationTest < Minitest::Test
 
     assert_equal [
 CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" },
-  children: [setting("expects", ["spec"], {}, 3)], place: CrossLint::Core::Place.new(file: FILE, line: 2)),
+  children: [setting("expects", ["spec"], {}, [%(plugin "angular"), %(role "store"), %(expects "spec")])],
+  place: CrossLint::Core::Place.new(file: FILE, nodes: [%(plugin "angular"), %(role "store")])),
 ], plugin.settings
   end
 
@@ -117,13 +117,13 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def test_reads_a_policy_setting_with_either_property
-    assert_equal [policy("a/b", true, nil, 1), policy("a/c", nil, :warning, 2), policy("a/d", false, :error, 3)],
+    assert_equal [policy("a/b", true, nil), policy("a/c", nil, :warning), policy("a/d", false, :error)],
       read(%(policy "a/b" enabled=#true\npolicy "a/c" severity="warning"\npolicy "a/d" enabled=#false severity="error")).policies
   end
 
   def test_refuses_a_node_it_does_not_know
-    assert_refuses 2, %(unknown node "plugn", did you mean "plugin"?), %(plugin "a"\nplugn "b")
-    assert_refuses 1, %(unknown node "zzz"; expected "plugin", "policy", "warnings", "verbosity", or "crosslint"), %(zzz)
+    assert_refuses nil, %(unknown node "plugn", did you mean "plugin"?), %(plugin "a"\nplugn "b")
+    assert_refuses nil, %(unknown node "zzz"; expected "plugin", "policy", "warnings", "verbosity", or "crosslint"), %(zzz)
   end
 
   def test_reads_the_example_of_the_minimum_version_in_the_configuration_reference
@@ -132,52 +132,51 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     root = File.join(@base, "project")
     found = port.minimum(root)
 
-    assert_equal [["1.2", 1], ["debt"]], [[found&.text, found&.place&.line], port.read(root).plugins.map(&:name)]
+    assert_equal [["1.2", "#{FILE}: crosslint"], ["debt"]], [[found&.text, found&.place.to_s], port.read(root).plugins.map(&:name)]
   end
 
-  def test_reads_a_configuration_whose_first_line_is_its_minimum_version
-    assert_equal [["a", 2]], read(%(crosslint min="1.2"\nplugin "a"\n)).plugins.map { |plugin| [plugin.name, plugin.place.line] }
+  def test_reads_a_configuration_whose_first_node_is_its_minimum_version
+    assert_equal ["a"], read(%(crosslint min="1.2"\nplugin "a"\n)).plugins.map(&:name)
   end
 
   def test_refuses_a_crosslint_line_that_is_not_first_or_has_more_than_min
-    assert_refuses 2, "crosslint comes after plugin on line 1; write it as the first line, so that a CrossLint too old for the file " \
+    assert_refuses "crosslint", "comes after plugin; write it before every other node, so that a CrossLint too old for the file " \
       "says so before it reads any other", %(plugin "a"\ncrosslint min="1.2"\n)
-    assert_refuses 1, %(unknown property "soft"; expected "min"), %(crosslint min="1.2" soft=#true\nplugin "a"\n)
+    assert_refuses "crosslint", %(unknown property "soft"; expected "min"), %(crosslint min="1.2" soft=#true\nplugin "a"\n)
   end
 
-  def test_reads_the_minimum_version_from_a_configuration_this_crosslint_cant_parse
-    write(@base, "project/#{FILE}", %(crosslint min="9"\nplugin "a" {\n  new-syntax "x\n}\n))
-    port = CrossLint::Adapters::KDLConfiguration.new
+  def test_reads_the_minimum_version_from_a_configuration_with_nodes_it_cant_read
+    write(@base, "project/#{FILE}", %(crosslint min="9"\n(later)plugin "a"\nlater-node\ncrosslint later=1\n))
 
-    assert_equal ["9", 1], port.minimum(File.join(@base, "project")).then { |found| [found&.text, found&.place&.line] }
+    assert_equal "9", CrossLint::Adapters::KDLConfiguration.new.minimum(File.join(@base, "project"))&.text
   end
 
   def test_refuses_a_plugin_written_wrong
-    assert_refuses 1, "plugin has 0 arguments; write it as plugin NAME { ... }", %(plugin)
-    assert_refuses 1, "plugin has 2 arguments; write it as plugin NAME { ... }", %(plugin "a" "b")
-    assert_refuses 1, "plugin has 3 where a string goes; write it as plugin NAME { ... }", %(plugin 3)
-    assert_refuses 1, %(unknown property "rev", did you mean "ref"?), %(plugin "https://x" rev="v1")
-    assert_refuses 1, "ref= takes a string, not 1", %(plugin "https://x" ref=1)
+    assert_refuses "plugin", "has 0 arguments; write it as plugin NAME { ... }", %(plugin)
+    assert_refuses %(plugin "a"), "has 2 arguments; write it as plugin NAME { ... }", %(plugin "a" "b")
+    assert_refuses "plugin 3", "has 3 where a string goes; write it as plugin NAME { ... }", %(plugin 3)
+    assert_refuses %(plugin "https://x"), %(unknown property "rev", did you mean "ref"?), %(plugin "https://x" rev="v1")
+    assert_refuses %(plugin "https://x"), "ref= takes a string, not 1", %(plugin "https://x" ref=1)
   end
 
   def test_refuses_a_policy_setting_written_wrong
-    assert_refuses 1, "policy has 0 arguments; write it as policy PLUGIN/POLICY enabled=#false", %(policy enabled=#false)
-    assert_refuses 1, %(unknown property "enable", did you mean "enabled"?), %(policy "a/b" enable=#false)
-    assert_refuses 1, %(enabled= takes #true or #false, not "no"), %(policy "a/b" enabled="no")
-    assert_refuses 1, %(unknown severity "err", did you mean "error"?), %(policy "a/b" severity="err")
-    assert_refuses 1, "severity= takes a string, not true", %(policy "a/b" severity=#true)
-    assert_refuses 2, %(unknown node "x"; policy takes no children), %(policy "a/b" enabled=#false {\n  x\n}\n)
-    assert_refuses 1, %(policy "a/b" changes nothing; give it enabled=#false or severity=), %(policy "a/b")
+    assert_refuses "policy", "has 0 arguments; write it as policy PLUGIN/POLICY enabled=#false", %(policy enabled=#false)
+    assert_refuses %(policy "a/b"), %(unknown property "enable", did you mean "enabled"?), %(policy "a/b" enable=#false)
+    assert_refuses %(policy "a/b"), %(enabled= takes #true or #false, not "no"), %(policy "a/b" enabled="no")
+    assert_refuses %(policy "a/b"), %(unknown severity "err", did you mean "error"?), %(policy "a/b" severity="err")
+    assert_refuses %(policy "a/b"), "severity= takes a string, not true", %(policy "a/b" severity=#true)
+    assert_refuses %(policy "a/b"), %(unknown node "x"; policy takes no children), %(policy "a/b" enabled=#false {\n  x\n}\n)
+    assert_refuses %(policy "a/b"), %(changes nothing; give it enabled=#false or severity=), %(policy "a/b")
   end
 
   def test_refuses_a_mode_written_wrong
-    assert_refuses 2, %(unknown warnings "some"; expected "all", "none", or "error"), %(plugin "a"\nwarnings "some")
-    assert_refuses 1, %(unknown verbosity "quite", did you mean "quiet"?), %(verbosity "quite")
-    assert_refuses 3, "warnings is set twice; the first is on line 2", %(plugin "a"\nwarnings "all"\nwarnings "none")
-    assert_refuses 2, "verbosity is set twice; the first is on line 1", %(verbosity "quiet"\nverbosity "quiet")
-    assert_refuses 1, "warnings has 2 arguments; write it as warnings MODE", %(warnings "none" "error")
-    assert_refuses 1, %(unknown property "x"; warnings takes none), %(warnings "all" x=1)
-    assert_refuses 1, %(unknown node "y"; verbosity takes no children), %(verbosity "quiet" { y; })
+    assert_refuses %(warnings "some"), %(unknown warnings "some"; expected "all", "none", or "error"), %(plugin "a"\nwarnings "some")
+    assert_refuses %(verbosity "quite"), %(unknown verbosity "quite", did you mean "quiet"?), %(verbosity "quite")
+    assert_refuses nil, "has warnings twice; keep one", %(plugin "a"\nwarnings "all"\nwarnings "none")
+    assert_refuses nil, "has verbosity twice; keep one", %(verbosity "quiet"\nverbosity "quiet")
+    assert_refuses %(warnings "none"), "has 2 arguments; write it as warnings MODE", %(warnings "none" "error")
+    assert_refuses %(warnings "all"), %(unknown property "x"; warnings takes none), %(warnings "all" x=1)
+    assert_refuses %(verbosity "quiet"), %(unknown node "y"; verbosity takes no children), %(verbosity "quiet" { y; })
   end
 
   def test_names_the_file_alone_for_a_syntax_error
@@ -199,9 +198,9 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def test_refuses_a_type_annotation
-    assert_refuses 1, "plugin has the type annotation (local), which CrossLint doesn't read", %((local)plugin "a")
-    assert_refuses 1, "plugin has the type annotation (path), which CrossLint doesn't read", %(plugin (path)"a")
-    assert_refuses 1, "plugin has the type annotation (u8), which CrossLint doesn't read", %(plugin "a" ref=(u8)1)
+    assert_refuses %(plugin "a"), "has the type annotation (local), which CrossLint doesn't read", %((local)plugin "a")
+    assert_refuses %(plugin (path)"a"), "has the type annotation (path), which CrossLint doesn't read", %(plugin (path)"a")
+    assert_refuses %(plugin "a"), "has the type annotation (u8), which CrossLint doesn't read", %(plugin "a" ref=(u8)1)
   end
 
   def test_finds_no_root_from_a_folder_that_does_not_exist
@@ -246,9 +245,9 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def test_refuses_a_null_where_a_value_goes
-    assert_refuses 1, "ref= takes a string, not nil", %(plugin "https://x" ref=#null)
-    assert_refuses 1, "enabled= takes #true or #false, not nil", %(policy "a/b" enabled=#null)
-    assert_refuses 1, "warnings has nil where a string goes; write it as warnings MODE", %(warnings #null)
+    assert_refuses %(plugin "https://x"), "ref= takes a string, not nil", %(plugin "https://x" ref=#null)
+    assert_refuses %(policy "a/b"), "enabled= takes #true or #false, not nil", %(policy "a/b" enabled=#null)
+    assert_refuses "warnings #null", "has nil where a string goes; write it as warnings MODE", %(warnings #null)
   end
 
   def test_finds_no_root_above_the_top_folder
@@ -349,16 +348,16 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   def test_writes_the_configuration_as_kdl_with_a_blank_line_between_its_kinds
     core = CrossLint::Core
     plugins = [
-      core::ListedPlugin.new(name: URL, ref: "v1", settings: [], place: core::Place.new(file: FILE, line: 0)),
-      core::ListedPlugin.new(name: URL, ref: "v1", path: "plugins/a", settings: [], place: core::Place.new(file: FILE, line: 0)),
-      core::ListedPlugin.new(name: "angular", ref: nil, place: core::Place.new(file: FILE, line: 0), settings: [
-        core::Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" }, place: core::Place.new(file: FILE, line: 0),
-          children: [core::Setting.new(name: "expects", arguments: [], properties: {}, children: [], place: core::Place.new(file: FILE, line: 0))]),
+      core::ListedPlugin.new(name: URL, ref: "v1", settings: [], place: core::Place.new(file: FILE, nodes: ["plugin #{URL.dump}"])),
+      core::ListedPlugin.new(name: URL, ref: "v1", path: "plugins/a", settings: [], place: core::Place.new(file: FILE, nodes: ["plugin #{URL.dump}"])),
+      core::ListedPlugin.new(name: "angular", ref: nil, place: core::Place.new(file: FILE, nodes: [%(plugin "angular")]), settings: [
+        core::Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" }, place: core::Place.new(file: FILE, nodes: ["role"]),
+          children: [core::Setting.new(name: "expects", arguments: [], properties: {}, children: [], place: core::Place.new(file: FILE, nodes: ["expects"]))]),
       ]),
 ]
     policies = [
-      core::PolicySetting.new(name: "angular/spec-exists", enabled: false, severity: :warning, place: core::Place.new(file: FILE, line: 0)),
-      core::PolicySetting.new(name: "angular/stub-exists", enabled: nil, severity: nil, place: core::Place.new(file: FILE, line: 0)),
+      core::PolicySetting.new(name: "angular/spec-exists", enabled: false, severity: :warning, place: core::Place.new(file: FILE, nodes: [%(policy "angular/spec-exists")])),
+      core::PolicySetting.new(name: "angular/stub-exists", enabled: nil, severity: nil, place: core::Place.new(file: FILE, nodes: [%(policy "angular/stub-exists")])),
 ]
     CrossLint::Adapters::KDLConfiguration.new.write(folder("project"), core::Configuration.new(file: FILE, plugins:, policies:, warnings: :all, verbosity: nil))
 
@@ -379,8 +378,8 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def test_writes_a_string_with_the_short_escape_kdl_has_for_each_character_that_has_one_and_u_for_the_rest
-    setting = CrossLint::Core::Setting.new(name: "text", arguments: ["a\"b\\c\nd\te\rf\u0001g\u007fh\u0085i j k é"], properties: {}, children: [], place: CrossLint::Core::Place.new(file: FILE, line: 0))
-    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: CrossLint::Core::Place.new(file: FILE, line: 0))
+    setting = CrossLint::Core::Setting.new(name: "text", arguments: ["a\"b\\c\nd\te\rf\u0001g\u007fh\u0085i j k é"], properties: {}, children: [], place: CrossLint::Core::Place.new(file: FILE, nodes: ["text"]))
+    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: CrossLint::Core::Place.new(file: FILE, nodes: [%(plugin "a")]))
     CrossLint::Adapters::KDLConfiguration.new.write(folder("project"),
       CrossLint::Core::Configuration.new(file: FILE, plugins: [plugin], policies: [], warnings: nil, verbosity: nil))
 
@@ -388,8 +387,8 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def test_writes_a_value_that_is_not_a_string_as_kdl_does
-    setting = CrossLint::Core::Setting.new(name: "limit", arguments: [nil, true], properties: { "on" => false }, children: [], place: CrossLint::Core::Place.new(file: FILE, line: 0))
-    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: CrossLint::Core::Place.new(file: FILE, line: 0))
+    setting = CrossLint::Core::Setting.new(name: "limit", arguments: [nil, true], properties: { "on" => false }, children: [], place: CrossLint::Core::Place.new(file: FILE, nodes: ["limit"]))
+    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: CrossLint::Core::Place.new(file: FILE, nodes: [%(plugin "a")]))
     CrossLint::Adapters::KDLConfiguration.new.write(folder("project"),
       CrossLint::Core::Configuration.new(file: FILE, plugins: [plugin], policies: [], warnings: nil, verbosity: nil))
 
@@ -397,8 +396,8 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def test_refuses_to_write_a_value_that_kdl_has_no_use_for_here_and_writes_nothing
-    setting = CrossLint::Core::Setting.new(name: "limit", arguments: [:three], properties: {}, children: [], place: CrossLint::Core::Place.new(file: FILE, line: 0))
-    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: CrossLint::Core::Place.new(file: FILE, line: 0))
+    setting = CrossLint::Core::Setting.new(name: "limit", arguments: [:three], properties: {}, children: [], place: CrossLint::Core::Place.new(file: FILE, nodes: ["limit"]))
+    plugin = CrossLint::Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: CrossLint::Core::Place.new(file: FILE, nodes: [%(plugin "a")]))
     configuration = CrossLint::Core::Configuration.new(file: FILE, plugins: [plugin], policies: [], warnings: nil, verbosity: nil)
     error = assert_raises(ArgumentError) { CrossLint::Adapters::KDLConfiguration.new.write(folder("project"), configuration) }
 
@@ -483,15 +482,15 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
   end
 
   def test_refuses_to_set_the_ref_of_a_plugin_that_has_none_or_one_it_cant_rewrite
-    assert_refuses_to_set 2, %(plugin "#{URL}" has no ref= with a string to rewrite), %(warnings "all"\nplugin "#{URL}"\n)
-    assert_refuses_to_set 1, %(plugin "#{URL}" has no ref= with a string to rewrite), %(plugin "#{URL}" ref=#null\n)
-    assert_refuses_to_set 1, %(plugin "#{URL}" has no ref= with a string to rewrite), %(plugin "#{URL}" ref=1\n)
-    assert_refuses_to_set 3, %(can't rewrite ref="v1\\nx", which isn't written as plain text between quotes on one line; write it as ref="v1\\nx"),
+    assert_refuses_to_set %(has no ref= with a string to rewrite), %(warnings "all"\nplugin "#{URL}"\n)
+    assert_refuses_to_set %(has no ref= with a string to rewrite), %(plugin "#{URL}" ref=#null\n)
+    assert_refuses_to_set %(has no ref= with a string to rewrite), %(plugin "#{URL}" ref=1\n)
+    assert_refuses_to_set %(can't rewrite ref="v1\\nx", which isn't written as plain text between quotes on one line; write it as ref="v1\\nx"),
       %(warnings "all"\nplugin "#{URL}" \\\n  ref="""\n  v1\n  x\n  """\n)
-    assert_refuses_to_set 1, %(can't rewrite ref="v1\\"x", which isn't written as plain text between quotes on one line; write it as ref="v1\\"x"),
+    assert_refuses_to_set %(can't rewrite ref="v1\\"x", which isn't written as plain text between quotes on one line; write it as ref="v1\\"x"),
       %(plugin "#{URL}" ref="v1\\"x"\n)
-    assert_refuses_to_set 1, %(can't rewrite ref="v1", which isn't written as plain text between quotes on one line; write it as ref="v1"), %(plugin "#{URL}" ref=v1\n)
-    assert_refuses_to_set 1, %(can't rewrite ref="v1.0.0", which isn't written as plain text between quotes on one line; write it as ref="v1.0.0"),
+    assert_refuses_to_set %(can't rewrite ref="v1", which isn't written as plain text between quotes on one line; write it as ref="v1"), %(plugin "#{URL}" ref=v1\n)
+    assert_refuses_to_set %(can't rewrite ref="v1.0.0", which isn't written as plain text between quotes on one line; write it as ref="v1.0.0"),
       %(plugin "#{URL}" ref="v\\u{31}.0.0"\n)
   end
 
@@ -525,11 +524,11 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
 
   private def set_refs_in(project, refs) = CrossLint::Adapters::KDLConfiguration.new.set_refs(File.join(@base, project), refs)
 
-  private def assert_refuses_to_set(line, message, text)
+  private def assert_refuses_to_set(message, text)
     write(@base, "project/#{FILE}", text)
     mistake = assert_raises(Mistake) { set_refs_in("project", [URL, nil] => "v2") }
 
-    assert_equal [FILE, line, message], [mistake.file, mistake.line, mistake.message]
+    assert_equal %(#{FILE}: plugin "#{URL}": #{message}), mistake.text
     assert_equal text, File.binread(File.join(@base, "project", FILE)), "the file changed"
   end
 
@@ -538,15 +537,17 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     CrossLint::Adapters::KDLConfiguration.new.read(File.join(@base, "project"))
   end
 
-  private def assert_refuses(line, message, text)
+  # `node` is the node the mistake is at, after each node it is inside, or nil
+  # for the whole file.
+  private def assert_refuses(node, message, text)
     mistake = assert_raises(Mistake) { read(text) }
 
-    assert_equal [FILE, line, message], [mistake.file, mistake.line, mistake.message]
+    assert_equal [FILE, node, message].compact.join(": "), mistake.text
   end
 
-  private def setting(name, arguments, properties, line)
-    CrossLint::Core::Setting.new(name:, arguments:, properties:, children: [], place: CrossLint::Core::Place.new(file: FILE, line:))
+  private def setting(name, arguments, properties, nodes)
+    CrossLint::Core::Setting.new(name:, arguments:, properties:, children: [], place: CrossLint::Core::Place.new(file: FILE, nodes:))
   end
 
-  private def policy(name, enabled, severity, line) = CrossLint::Core::PolicySetting.new(name:, enabled:, severity:, place: CrossLint::Core::Place.new(file: FILE, line:))
+  private def policy(name, enabled, severity) = CrossLint::Core::PolicySetting.new(name:, enabled:, severity:, place: CrossLint::Core::Place.new(file: FILE, nodes: ["policy #{name.dump}"]))
 end

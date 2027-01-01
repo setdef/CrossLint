@@ -24,23 +24,17 @@ module CrossLint
           assert_equal ["track-debt"], steps_manifest.steps.map(&:name)
         end
 
-        def test_gives_each_declaration_after_the_policies_a_later_line_than_the_one_before
-          lines = declarations_after_the_policies(steps_manifest).map { |declaration| declaration.place.line }
-
-          assert_equal lines.sort, lines.uniq
-        end
-
-        def test_gives_the_declarations_after_the_policies_later_lines_than_the_policies
+        def test_names_each_declarations_node_as_its_place
           manifest = steps_manifest
+          declared = [*manifest.step_policies, *manifest.settings, *manifest.commands, *manifest.steps]
 
-          assert_operator declarations_after_the_policies(manifest).fetch(0).place.line, :>, manifest.policies.fetch(-1).place.line
+          assert_equal [[%(policy "has-debt")], [%(setting "file")], [%(setting "report-entries")], [%(command "update")], [%(step "track-debt")]],
+            declared.map { |declaration| declaration.place.nodes }
         end
 
         private def steps_manifest
           manifests_port(example: ["plugins/signatures"]).read(base, "plugins/signatures") || raise(Minitest::Assertion, "plugins/signatures has no manifest")
         end
-
-        private def declarations_after_the_policies(manifest) = [*manifest.step_policies, *manifest.settings, *manifest.commands, *manifest.steps]
       end
     end
   end

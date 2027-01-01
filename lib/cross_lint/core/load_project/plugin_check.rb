@@ -12,7 +12,7 @@ module CrossLint
       class PluginCheck
         include Checking
 
-        PRIMARY_NAME = "piece %s has the name of the artifact's primary piece, which is always called \"primary\"; name the piece something else"
+        PRIMARY_NAME = "has the name of the artifact's primary piece, which is always called \"primary\"; name the piece something else"
 
         def initialize(plugin:, plugins:, steps:, commands:)
           @plugin = plugin
@@ -26,11 +26,11 @@ module CrossLint
           manifest = @manifest
           check_artifacts
           check_rules
-          once(manifest.helpers, "helper")
+          once(manifest.helpers)
           check_policies
-          once(manifest.settings, "setting")
-          once(manifest.commands, "command")
-          once(manifest.steps, "step")
+          once(manifest.settings)
+          once(manifest.commands)
+          once(manifest.steps)
           check_steps
           @commands.call(@plugin)
           check_settings
@@ -38,40 +38,39 @@ module CrossLint
 
         private def check_artifacts
           artifacts = @manifest.artifacts
-          once(artifacts, "artifact")
+          once(artifacts)
           artifacts.each { |artifact| check_artifact(artifact) }
         end
 
         private def check_artifact(artifact)
           pieces = artifact.pieces
-          once(pieces, "piece")
+          once(pieces)
           pieces.each do |piece|
             name = piece.name
-            fail_at(piece, PRIMARY_NAME % name.dump) if name == Piece::PRIMARY
+            fail_at(piece, PRIMARY_NAME) if name == Piece::PRIMARY
             extra = piece.pattern.placeholders - artifact.placeholders
-            fail_at(piece, "piece #{name.dump} #{artifact.lacking(extra.first)}") unless extra.empty?
+            fail_at(piece, artifact.lacking(extra.first)) unless extra.empty?
           end
         end
 
         private def check_rules
           rules = @manifest.rules
-          once(rules, "rule")
+          once(rules)
           rules.each { |rule| check_rule(rule) }
         end
 
         private def check_rule(rule)
-          name = rule.name.dump
-          fail_at(rule, "rule #{name} has the name of a built-in rule; name it something else") if BuiltInRule.named(rule.name)
+          fail_at(rule, "has the name of a built-in rule; name it something else") if BuiltInRule.named(rule.name)
           helper = rule.helper
           return if helper.nil? || @manifest.helper?(helper)
 
-          fail_at(rule, "rule #{name} is run by helper #{helper.dump}, which plugin #{@plugin.name} doesn't declare")
+          fail_at(rule, "is run by helper #{helper.dump}, which plugin #{@plugin.name} doesn't declare")
         end
 
         private def check_policies
           manifest = @manifest
           policies = manifest.policies
-          once(policies + manifest.step_policies, "policy")
+          once(policies + manifest.step_policies)
           policies.each { |policy| PolicyCheck.new(plugin: @plugin, plugins: @plugins, policy:).call }
         end
 
@@ -81,7 +80,7 @@ module CrossLint
           reported = @manifest.steps.flat_map { |step| reported(step, declared) }
           step_policies.each do |policy|
             name = policy.name
-            fail_at(policy, "policy #{name.dump} has no applies-to, and no step of the plugin reports it") unless reported.include?(name)
+            fail_at(policy, "has no applies-to, and no step of the plugin reports it") unless reported.include?(name)
           end
         end
 
@@ -91,7 +90,7 @@ module CrossLint
           step.policies.each do |policy|
             next if declared.include?(policy)
 
-            fail_at(declaration, "step #{name.dump} reports policy #{policy.dump}; declare it as policy #{policy.dump}, with no block")
+            fail_at(declaration, "reports policy #{policy.dump}; declare it as policy #{policy.dump}, with no block")
           end
         end
 

@@ -96,23 +96,23 @@ class PageFeaturesTest < Minitest::Test
   def test_refuses_a_setting_that_isnt_one_path_pattern_inside_the_project
     inside = "takes a path pattern inside the project, relative to its root, not"
     {
-%(page "a/{path}.tsx"\n  page "b/{path}.tsx") => [3, "page is set twice; the first is on line 2"],
-%(page "a" "b") => [2, %(page takes one path pattern and nothing else, as in page "src/pages/{path}.tsx")],
-%(feature 1) => [2, %(feature takes one path pattern and nothing else, as in feature "features/{path}.feature")],
-%(page "a" x=1) => [2, %(page takes one path pattern and nothing else, as in page "src/pages/{path}.tsx")],
-%(page "a" { b; }) => [2, %(page takes one path pattern and nothing else, as in page "src/pages/{path}.tsx")],
-%(page "") => [2, %(page #{inside} "")],
-%(page "/src/{path}.tsx") => [2, %(page #{inside} "/src/{path}.tsx")],
-%(page "C:/src/{path}.tsx") => [2, %(page #{inside} "C:/src/{path}.tsx")],
-%(feature "../features/{path}.feature") => [2, %(feature #{inside} "../features/{path}.feature")],
-%(page "src/{nam}.tsx") => [2, %(page takes a path pattern, and path pattern "src/{nam}.tsx" has unknown placeholder "{nam}", did you mean "{name}"?)],
-%(page "src/{name}.tsx") => [2, %(feature has {path}, which page "src/{name}.tsx" doesn't, so a page gives it no value)],
+%(page "a/{path}.tsx"\n  page "b/{path}.tsx") => "page is set twice; keep one",
+%(page "a" "b") => %(page takes one path pattern and nothing else, as in page "src/pages/{path}.tsx"),
+%(feature 1) => %(feature takes one path pattern and nothing else, as in feature "features/{path}.feature"),
+%(page "a" x=1) => %(page takes one path pattern and nothing else, as in page "src/pages/{path}.tsx"),
+%(page "a" { b; }) => %(page takes one path pattern and nothing else, as in page "src/pages/{path}.tsx"),
+%(page "") => %(page #{inside} ""),
+%(page "/src/{path}.tsx") => %(page #{inside} "/src/{path}.tsx"),
+%(page "C:/src/{path}.tsx") => %(page #{inside} "C:/src/{path}.tsx"),
+%(feature "../features/{path}.feature") => %(feature #{inside} "../features/{path}.feature"),
+%(page "src/{nam}.tsx") => %(page takes a path pattern, and path pattern "src/{nam}.tsx" has unknown placeholder "{nam}", did you mean "{name}"?),
+%(page "src/{name}.tsx") => %(feature has {path}, which page "src/{name}.tsx" doesn't, so a page gives it no value),
 %(page "src/{name}.tsx"\n  feature "f/{path}/{name}.feature") =>
-       [3, %(feature has {path}, which page "src/{name}.tsx" doesn't, so a page gives it no value)],
-}.each do |settings, (line, message)|
+       %(feature has {path}, which page "src/{name}.tsx" doesn't, so a page gives it no value),
+}.each do |settings, message|
       mistake = assert_raises(CrossLint::Core::Mistake, settings) { check(settings) }
 
-      assert_equal [".config/crosslint/config.kdl", line, message], [mistake.file, mistake.line, mistake.message], settings
+      assert_equal %(.config/crosslint/config.kdl: plugin "#{URL}": #{message}), mistake.text, settings
     end
   end
 

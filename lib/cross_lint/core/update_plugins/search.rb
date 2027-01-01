@@ -29,8 +29,8 @@ module CrossLint
 
         private def listed_ref
           listing = @listing
-          ref = listing.ref || raise(mistake("shared plugin #{listing.shown.dump} needs ref=, a tag or a full commit SHA"))
-          refusal = SharedPlugin.path_refusal(listing.name, ref, listing.path)
+          ref = listing.ref || raise(mistake("needs ref=, a tag or a full commit SHA"))
+          refusal = SharedPlugin.path_refusal(listing.path)
           raise mistake(refusal) if refusal
 
           ref
@@ -38,8 +38,7 @@ module CrossLint
 
         private def considered(ref, current)
           listing = @listing
-          place = listing.place
-          line = "#{listing.shown}: listed at #{ref} on line #{place.line} of #{place.file}"
+          line = "#{listing.shown}: listed at #{ref} in #{listing.place.file}"
           current ? line : "#{line}, which isn't a plain version tag, vX.Y.Z or X.Y.Z, so update asks for no tags"
         end
 

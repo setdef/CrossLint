@@ -8,14 +8,14 @@ module CrossLint
           name = node.string("command NAME help=TEXT")
           node.allowed_properties(["help"])
           node.allowed_children(["flag"])
-          Core::CommandDeclaration.new(name:, help: help(node, "command #{name.dump}"), place: node.place, flags: node.children.map { |child| flag(child) })
+          Core::CommandDeclaration.new(name:, help: help(node), place: node.place, flags: node.children.map { |child| flag(child) })
         end
 
         private def flag(node)
           words = node.string("flag NAMES help=TEXT")
           node.allowed_properties(["help"])
           node.allowed_children([])
-          help = help(node, "flag #{words.dump}")
+          help = help(node)
           short, long, value = flag_names(words, node)
           Core::CommandFlag.new(short:, long:, value:, help:, place: node.place)
         end
@@ -26,19 +26,19 @@ module CrossLint
             when /\A-([A-Za-z0-9])\z/ then [:short, $1]
             when /\A--([a-z0-9][a-z0-9-]*)\z/ then [:long, $1]
             when /\A<([a-z][a-z0-9_-]*)>\z/ then [:value, $1]
-            else raise node.mistake("flag #{words.dump} has #{word.dump}, which CrossLint doesn't read")
+            else raise node.mistake("has #{word.dump}, which CrossLint doesn't read")
             end
           end
-          long = names.fetch(:long) { raise node.mistake("flag #{words.dump} has no long name") }
+          long = names.fetch(:long) { raise node.mistake("has no long name") }
 
           [names[:short], long, names[:value]]
         end
 
-        private def help(node, shown)
+        private def help(node)
           help = node.string_property("help")
           # An empty help= would leave the command's line in --help blank, so
           # it is refused as a missing one is.
-          raise node.mistake("#{shown} has no help=, its line in --help") if help.nil? || help.empty?
+          raise node.mistake("has no help=, its line in --help") if help.nil? || help.empty?
 
           help
         end

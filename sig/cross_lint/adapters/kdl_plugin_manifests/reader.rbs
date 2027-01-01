@@ -2,7 +2,7 @@ module CrossLint
   module Adapters
     class KDLPluginManifests
       # Reads one manifest's document into a Core::Manifest, raising
-      # Core::Mistake at the first line it can't read.
+      # Core::Mistake at the first node it can't read.
       class Reader
         # A reader of `document`.
         def initialize: (KDLDocument document) -> void

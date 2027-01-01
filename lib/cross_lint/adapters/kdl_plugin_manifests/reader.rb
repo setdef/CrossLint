@@ -34,12 +34,10 @@ module CrossLint
         end
 
         private def check_nodes
-          @document.nodes.each do |node|
-            next if NODES.include?(node.name)
-            raise node.mistake(FLAG_MISTAKE) if node.name == "flag"
+          flag = @document.nodes_called("flag").first
+          raise flag.mistake(FLAG_MISTAKE) if flag
 
-            raise node.mistake(Core::Spelling.unknown("node", node.name, NODES))
-          end
+          @document.allowed_nodes(NODES)
         end
 
         private def named_nodes(name)
@@ -60,24 +58,23 @@ module CrossLint
           node.allowed_properties(%w[helper])
           no_children(node)
           helper = node.string_property("helper")
-          raise node.mistake("rule #{name.dump} has no helper=, the helper that runs it") unless helper
+          raise node.mistake("has no helper=, the helper that runs it") unless helper
 
           helpers.rule(name, helper, node.place)
         end
 
         private def artifacts(helpers)
-          first, again = @document.nodes_called("artifacts")
-          return {} unless first
-          raise Core::Mistake.twice("artifacts is declared", again:, first:) if again
-          raise first.mistake(format(GONE, "artifacts")) if first.properties.key?("ruby")
+          node = @document.only_node("artifacts")
+          return {} unless node
+          raise node.mistake(format(GONE, "artifacts")) if node.properties.key?("ruby")
 
-          first.counted_arguments("artifacts helper=HELPER", 0)
-          first.allowed_properties(%w[helper])
-          no_children(first)
-          helper = first.string_property("helper")
-          raise first.mistake("artifacts has no helper=, the helper that declares them") unless helper
+          node.counted_arguments("artifacts helper=HELPER", 0)
+          node.allowed_properties(%w[helper])
+          no_children(node)
+          helper = node.string_property("helper")
+          raise node.mistake("has no helper=, the helper that declares them") unless helper
 
-          helpers.artifacts(helper, first.place)
+          helpers.artifacts(helper, node.place)
         end
 
         private def no_children(node) = node.allowed_children([])

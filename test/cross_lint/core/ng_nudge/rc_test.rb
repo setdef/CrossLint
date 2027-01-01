@@ -412,15 +412,6 @@ class NgNudgeRcTest < Minitest::Test
     assert_equal ["src-dir", "role"], result.configuration.plugins.first.settings.map(&:name)
   end
 
-  def test_gives_every_plugin_setting_and_policy_line_the_line_number_a_configuration_not_read_from_a_file_has
-    result = convert({ "srcDir" => "app", "artifacts" => { "store" => { "expects" => [] } }, "rules" => { "has-debt" => { "severity" => "warning", "withComment" => true } } })
-    lines = result.configuration.plugins.flat_map { |plugin| [plugin.place.line, *lines_of(plugin.settings)] } + result.configuration.policies.map { |policy| policy.place.line }
-
-    assert_equal [0] * 7, lines
-  end
-
-  private def lines_of(settings) = settings.flat_map { |setting| [setting.place.line, *lines_of(setting.children)] }
-
   private def convert(data) = Core::NgNudge::Rc.new(JSON.generate(data)).call
 
   private def with_comment(value) = { "rules" => { "has-debt" => { "withComment" => value } } }

@@ -139,21 +139,21 @@ class DecisionLogTest < Minitest::Test
 
   def test_refuses_a_setting_that_isnt_one_path_inside_the_project
     {
-%(folder "a"\n  folder "b") => [3, "folder is set twice; the first is on line 2"],
-%(folder "a" "b") => [2, %(folder takes one path and nothing else, as in folder "docs/decisions")],
-%(index 1) => [2, %(index takes one path and nothing else, as in index "docs/decisions/README.md")],
-%(folder "a" x=1) => [2, %(folder takes one path and nothing else, as in folder "docs/decisions")],
-%(folder "a" { b; }) => [2, %(folder takes one path and nothing else, as in folder "docs/decisions")],
-%(folder "/a") => [2, %(folder takes a path inside the project, relative to its root, with / between folders, not "/a")],
-%(folder "C:/a") => [2, %(folder takes a path inside the project, relative to its root, with / between folders, not "C:/a")],
-%(folder "a\\\\b") => [2, %(folder takes a path inside the project, relative to its root, with / between folders, not "a\\\\b")],
-%(folder "a/{name}") => [2, %(folder takes a path inside the project, relative to its root, with / between folders, not "a/{name}")],
-%(folder "a/../..") => [2, %(folder takes a path inside the project, relative to its root, with / between folders, not "a/../..")],
-%(index "./") => [2, %(index takes a path inside the project, relative to its root, with / between folders, not "./")],
-}.each do |settings, (line, message)|
+%(folder "a"\n  folder "b") => "folder is set twice; keep one",
+%(folder "a" "b") => %(folder takes one path and nothing else, as in folder "docs/decisions"),
+%(index 1) => %(index takes one path and nothing else, as in index "docs/decisions/README.md"),
+%(folder "a" x=1) => %(folder takes one path and nothing else, as in folder "docs/decisions"),
+%(folder "a" { b; }) => %(folder takes one path and nothing else, as in folder "docs/decisions"),
+%(folder "/a") => %(folder takes a path inside the project, relative to its root, with / between folders, not "/a"),
+%(folder "C:/a") => %(folder takes a path inside the project, relative to its root, with / between folders, not "C:/a"),
+%(folder "a\\\\b") => %(folder takes a path inside the project, relative to its root, with / between folders, not "a\\\\b"),
+%(folder "a/{name}") => %(folder takes a path inside the project, relative to its root, with / between folders, not "a/{name}"),
+%(folder "a/../..") => %(folder takes a path inside the project, relative to its root, with / between folders, not "a/../.."),
+%(index "./") => %(index takes a path inside the project, relative to its root, with / between folders, not "./"),
+}.each do |settings, message|
       mistake = assert_raises(CrossLint::Core::Mistake, settings) { check({}, settings:) }
 
-      assert_equal [".config/crosslint/config.kdl", line, message], [mistake.file, mistake.line, mistake.message], settings
+      assert_equal %(.config/crosslint/config.kdl: plugin "#{URL}": #{message}), mistake.text, settings
     end
   end
 

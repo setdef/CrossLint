@@ -4,7 +4,7 @@ module CrossLint
       # Reads a manifest's `artifact` nodes: each role's primary pattern and
       # its regex, its name, and its pieces, whose patterns and regexes may
       # use only the placeholders the primary gives them. Raises
-      # Core::Mistake at the first line it can't read.
+      # Core::Mistake at the first node it can't read.
       class ArtifactDeclarations
         # The role the `artifact` node `node` declares.
         def declared: (KDLDocument::Node node) -> Core::ArtifactDeclaration

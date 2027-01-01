@@ -17,7 +17,7 @@ module CrossLint
         # Checks that the manifest declares each name once, and agrees with
         # itself and with the other plugins, and that each of the plugin's
         # steps can read the settings in its block in the configuration.
-        # Raises Mistake at the first line that breaks one.
+        # Raises Mistake at the first node that breaks one.
         def call: () -> void
 
         private

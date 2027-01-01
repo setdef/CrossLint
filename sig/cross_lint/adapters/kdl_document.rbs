@@ -4,7 +4,7 @@ module CrossLint
     #
     # ```ruby
     # document = CrossLint::Adapters::KDLDocument.new("primary \"lib/{path}.rb\"\n", "plugin.kdl")
-    # document.nodes.first.place.to_s # => "plugin.kdl:1"
+    # document.nodes.first.place.to_s # => "plugin.kdl: primary \"lib/{path}.rb\""
     # document.nodes.first.strings("primary PATTERN", 1) # => ["lib/{path}.rb"]
     # ```
     class KDLDocument
@@ -32,7 +32,8 @@ module CrossLint
         # The node's name.
         attr_reader name: String
 
-        # Where the node is: the file, and the line its name is on.
+        # Where the node is: the file, the nodes it is inside, and the node,
+        # by its name and its first argument, as the file has them.
         attr_reader place: Core::Place
 
         # The node's arguments: strings, numbers, true, false, or nil.
@@ -79,7 +80,8 @@ module CrossLint
         def allowed_properties: (Array[String] allowed) -> Hash[String, untyped]
 
         # Checks that each of the node's children is named one of `allowed`.
-        # Raises the mistake at the place of the first child that isn't.
+        # Otherwise raises the mistake that names the first child that isn't,
+        # and the one nearest it in `allowed`.
         def allowed_children: (Array[String] allowed) -> void
 
         # The node's property `property` when it is a string, or nil when
@@ -96,8 +98,7 @@ module CrossLint
         def choice: (String property, String value, Array[String] choices) -> untyped
 
         # The node's child called `child_name`, or nil when it has none.
-        # Raises the mistake at the place of the second child by that name
-        # when it has more than one.
+        # Raises the mistake when it has more than one.
         def optional_child: (String child_name) -> Node?
 
         # The node's child called `child_name`, which it has once exactly.
@@ -114,8 +115,19 @@ module CrossLint
       # The file's path, as messages name it.
       attr_reader file: String
 
-      # The nodes at the top of the file.
-      attr_reader nodes: Array[Node]
+      # Checks that each of `nodes`, all inside `holder`, is named one of
+      # `names`. Otherwise raises Core::Mistake at `holder`, naming the first
+      # that isn't, and the one nearest it in `names`, or `none` when
+      # `names` is empty.
+      def self.allowed: (Array[Node] nodes, Array[String] names, Core::Place holder, ?none: String) -> void
+
+      # The one of `nodes`, all inside `holder`, that is called `name`, or nil
+      # when none is. Raises Core::Mistake at `holder` when several are.
+      def self.only: (Array[Node] nodes, String name, Core::Place holder) -> Node?
+
+      # The nodes at the top of the file. Raises Core::Mistake at a type
+      # annotation that `typed` doesn't allow.
+      def nodes: () -> Array[Node]
 
       # The bytes of the file at `path`, as UTF-8, whatever the system's
       # default encoding.
@@ -124,27 +136,19 @@ module CrossLint
       # Reads the file at `path`, as UTF-8, and parses it as for `new`.
       def self.load: (String path, String file, ?typed: Hash[String, Hash[String, Array[String]]], ?repository: String?) -> KDLDocument
 
-      # The minimum version of `source`, from `file`, as `minimum` gives it,
-      # parsed as for `new`. When `source` doesn't parse, as a file written
-      # for a newer CrossLint may not, it is the minimum version of the
-      # fewest lines before the mistake that parse into a node; when those
-      # name none, or there are none, it raises the mistake `new` raises.
-      def self.minimum: (String source, String file, ?typed: Hash[String, Hash[String, Array[String]]],
-                         ?repository: String?) -> Core::MinimumVersion?
-
       # Parses `source`, from `file`. Raises Core::Mistake when it isn't
-      # valid KDL or UTF-8, or has a type annotation that `typed` doesn't
-      # allow. `typed` gives, by the name of a node at the top of the file
+      # valid KDL or UTF-8. `typed` gives, by the name of a node at the top of the file
       # and the name of its property, the annotations that property may
       # have, as `{"helper" => {"command" => ["crosslint"]}}`; such a
-      # property's value is a Typed. Each place has `repository`, whose
+      # property's value is a Typed, and every other type annotation is a
+      # mistake, which whatever first reads its node raises. Each place has `repository`, whose
       # file this is, when it has one (Core::Place).
       def initialize: (String source, String file, ?typed: Hash[String, Hash[String, Array[String]]], ?repository: String?) -> void
 
       # The bytes of the source that hold the text of the node's string
       # property `name`, when the string is written as plain text between
       # quotes on one line, so that other text can take its place. Raises
-      # Core::Mistake at the property's line when the string is written
+      # Core::Mistake at the node's place when the string is written
       # any other way, such as with an escape, on several lines, or with no
       # quotes.
       def plain_string: (Node node, String name) -> Range[Integer]
@@ -153,27 +157,34 @@ module CrossLint
       # are written.
       def nodes_called: (String name) -> Array[Node]
 
+      # The node at the top of the file called `name`, or nil when there is
+      # none. Raises Core::Mistake when there are several.
+      def only_node: (String name) -> Node?
+
+      # Checks that each node at the top of the file is named one of `names`,
+      # as Node#allowed_children checks a node's children.
+      def allowed_nodes: (Array[String] names) -> void
+
       # The minimum version of the file, which a `crosslint` node at its
       # top holds as its `min=`, or nil when it has no such node. Reads the
-      # node's `min=` and nothing else of it, so that a newer CrossLint's
-      # line, with more on it, still gives its version.
-      # Raises Core::Mistake at that node when it isn't the first node, is
-      # there twice, or has no `min=` that is a bare version, a string of
+      # node's `min=` and nothing else of the file, so that a file written
+      # for a newer CrossLint still gives its version.
+      # Raises Core::Mistake at that node when it isn't the first node, or
+      # has no `min=` that is a bare version, a string of
       # one to three numbers (Core::Version.parse).
       def minimum: () -> Core::MinimumVersion?
 
       # The minimum version, as `minimum` gives it, with the rest of its node
-      # checked: no argument, no property but `min=`, and no children.
+      # checked: it is there once, with no argument, no property but `min=`,
+      # and no children.
       def whole_minimum: () -> Core::MinimumVersion?
 
       private
 
-      # The lines of `source` that end before `mistake`.
-      def self.lines_before: (String source, Core::Mistake mistake) -> Array[String]
+      # The place of the whole file.
+      @place: Core::Place
 
-      # The document `source` parses into, from `file`, when it parses and
-      # has a node at its top, or nil.
-      def self.first_nodes: (String source, String file, Hash[String, Hash[String, Array[String]]] typed, String? repository) -> KDLDocument?
+      @nodes: Array[Node]?
 
       @text: Text
     end

@@ -11,29 +11,29 @@ module CrossLint
         NONE = {} #: Hash[String, Array[String]]
         NONE.freeze
 
-        class Unread < Core::Mistake
-          attr_reader :stopped
-
-          def initialize(message, place:, stopped:)
-            super(message, place:)
-            @stopped = stopped
-          end
-        end
-
-        attr_reader :nodes
-
         def initialize(source, whole, typed)
           @source = source
           @whole = whole
-          @places = Places.new(source, whole)
-          @nodes = parse.nodes.map { |node| convert(node, typed.fetch(node.name.value, NONE)) }
+          @typed = typed
+          @parsed = parse.nodes
         end
+
+        def nodes = @parsed.map { |node| top(node) }
+
+        def first_called(name)
+          # A file for a newer CrossLint may have nodes this one can't read,
+          # so no other node is converted.
+          found = @parsed.find { |node| node.name.value == name }
+          top(found) if found
+        end
+
+        def first_name = @parsed.fetch(0).name.value
 
         def plain_string(node, name)
           span = node.property_spans.fetch(name)
           value = node.properties.fetch(name)
           found = PLAIN.match(@source.byteslice(span))
-          return unwritable(name, value, span) unless found && found[2] == value
+          return unwritable(node, name, value) unless found && found[2] == value
 
           quoted = found.bytebegin(2) #: Integer
           start = span.begin + quoted
@@ -42,10 +42,9 @@ module CrossLint
 
         def self.plain(value) = value.as_string || value.as_integer || value.as_float || value.as_bool
 
-        private def unwritable(name, value, span)
+        private def unwritable(node, name, value)
           shown = "#{name}=#{value.dump}"
-          raise Core::Mistake.new("can't rewrite #{shown}, which isn't written as plain text between quotes on one line; write it as #{shown}",
-            place: @places.at(span.begin))
+          raise node.mistake("can't rewrite #{shown}, which isn't written as plain text between quotes on one line; write it as #{shown}")
         end
 
         private def parse
@@ -54,47 +53,46 @@ module CrossLint
           # A parse can find several faults, and later ones can follow from
           # the first, so only the first is said.
           diagnostic = error.diagnostics.first
-          raise Unread.new("isn't valid KDL: #{diagnostic || error.message}", place: @whole,
-            stopped: diagnostic&.span&.begin || 0)
+          raise Core::Mistake.new("isn't valid KDL: #{diagnostic || error.message}", place: @whole)
         end
 
-        private def convert(node, allowed)
-          identifier = node.name
-          name = identifier.value
-          place = @places.at(identifier.span.begin)
-          entries = Entries.new(name, place, allowed)
+        private def top(node) = convert(node, @whole, @typed.fetch(node.name.value, NONE))
+
+        private def convert(node, holder, allowed)
+          name = node.name.value
+          place = holder.inside(written(node))
+          entries = Entries.new(place, allowed)
           entries.untyped(node.ty)
           node.entries.each { |entry| entries << entry }
           # Only a node at the top of the file is allowed type annotations, so
           # its children are converted with none.
           Node.new(name:, place:, arguments: entries.arguments, properties: entries.properties,
-            children: node.children&.nodes.to_a.map { |child| convert(child, NONE) }, property_spans: entries.spans)
+            children: node.children&.nodes.to_a.map { |child| convert(child, place, NONE) }, property_spans: entries.spans)
         end
 
-        class Places
-          NEWLINE = /\r\n|[\n\r\u0085\u000B\u000C\u2028\u2029]/
+        private def written(node)
+          # As the file has them, so that a search of the file finds the node.
+          identifier = node.name
+          name = on_one_line(identifier.span, identifier.value)
+          argument = node.entries.find { |entry| entry.name.nil? }
+          return name unless argument
 
-          def initialize(source, whole)
-            @whole = whole
-            # ferro-kdl gives where each part of a document is as byte
-            # offsets, and a place names a line, so the starts of the lines
-            # are found once for each document.
-            @starts = [0]
-            source.scan(NEWLINE) do
-              ending = Regexp.last_match #: MatchData
-              start = ending.byteend(0) #: Integer
-              @starts << start
-            end
-          end
+          value = Text.plain(argument.value)
+          # A message prints the name, and a plugin's URL may have a password.
+          return name if value.is_a?(String) && Core::SharedPlugin.secret?(value)
 
-          def at(offset) = @whole.with(line: @starts.bsearch_index { |start| start > offset } || @starts.size)
+          "#{name} #{on_one_line(argument.span, value)}"
+        end
+
+        private def on_one_line(span, value)
+          text = @source.byteslice(span).to_s
+          text.match?(/\R/) ? value.to_s.dump : text
         end
 
         class Entries
           attr_reader :arguments, :properties, :spans
 
-          def initialize(node, place, allowed)
-            @node = node
+          def initialize(place, allowed)
             @place = place
             @allowed = allowed
             @arguments = []
@@ -112,7 +110,7 @@ module CrossLint
           end
 
           def untyped(type)
-            raise Core::Mistake.new("#{@node} has the type annotation (#{type.value}), which CrossLint doesn't read", place: @place) if type
+            raise Core::Mistake.new("has the type annotation (#{type.value}), which CrossLint doesn't read", place: @place) if type
           end
 
           private def argument(entry)

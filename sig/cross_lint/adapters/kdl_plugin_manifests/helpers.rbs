@@ -45,7 +45,7 @@ module CrossLint
 
         # Checks that no two of `helpers` have one name, as a rule or the
         # artifacts line names a helper by it. Raises Core::Mistake at the
-        # second, naming the line of the first.
+        # second of two with one name.
         def once: (Array[Core::HelperDeclaration | Carried] helpers) -> void
 
         # A helper on CrossLint's Ruby, whose file the rules and

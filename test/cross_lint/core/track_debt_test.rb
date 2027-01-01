@@ -513,7 +513,7 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
     assert_equal ["has-debt"], track.policies
     mistake = assert_raises(Mistake) { track.check_settings([setting("file", "/abs.tsv")]) }
 
-    assert_equal [CONFIG, 2], [mistake.file, mistake.line]
+    assert_equal "#{CONFIG}: file", mistake.location
   end
 
   def test_reads_the_settings
@@ -538,23 +538,23 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
     assert_equal path, TrackDebt::Settings.read([setting("file", path)]).file
   end
 
-  def test_stops_at_a_setting_it_cant_use_naming_the_line
+  def test_stops_at_a_setting_it_cant_use_naming_it
     {
-      [setting("file", "a.tsv"), setting("file", "b.tsv", line: 3)] => "file is set twice; the first is on line 2",
-      [setting("file", "a.tsv").with(children: [setting("x")])] => "file takes no settings inside it",
-      [setting("file")] => %(file takes one path and nothing else, as in file "#{FILE}"),
-      [setting("file", "a", "b")] => %(file takes one path and nothing else, as in file "#{FILE}"),
-      [setting("file", 1)] => %(file takes one path and nothing else, as in file "#{FILE}"),
-      [setting("file", "a", x: "y")] => %(file takes one path and nothing else, as in file "#{FILE}"),
-      [setting("file", "")] => %(file takes a path relative to the project's root, not ""),
-      [setting("file", "/tmp/debt.tsv")] => %(file takes a path relative to the project's root, not "/tmp/debt.tsv"),
-      [setting("file", "C:/abs.tsv")] => %(file takes a path relative to the project's root, not "C:/abs.tsv"),
-      [setting("file", "\\abs.tsv")] => %(file takes a path relative to the project's root, not "\\\\abs.tsv"),
-      [setting("file", "../debt.tsv")] => %(file takes a path relative to the project's root, not "../debt.tsv"),
-      [setting("file", "a/../../debt.tsv")] => %(file takes a path relative to the project's root, not "a/../../debt.tsv"),
-      [setting("file", "a\\..\\debt.tsv")] => %(file takes a path relative to the project's root, not "a\\\\..\\\\debt.tsv"),
-      [setting("report-entries", "x")] => "report-entries takes no arguments, only commented= and matching=",
-      [setting("report-entries", comented: "none", maching: "x")] => %(unknown property "comented", did you mean "commented"? for report-entries),
+      [setting("file", "a.tsv"), setting("file", "b.tsv")] => "is set twice; keep one",
+      [setting("file", "a.tsv").with(children: [setting("x")])] => "takes no settings inside it",
+      [setting("file")] => %(takes one path and nothing else, as in file "#{FILE}"),
+      [setting("file", "a", "b")] => %(takes one path and nothing else, as in file "#{FILE}"),
+      [setting("file", 1)] => %(takes one path and nothing else, as in file "#{FILE}"),
+      [setting("file", "a", x: "y")] => %(takes one path and nothing else, as in file "#{FILE}"),
+      [setting("file", "")] => %(takes a path relative to the project's root, not ""),
+      [setting("file", "/tmp/debt.tsv")] => %(takes a path relative to the project's root, not "/tmp/debt.tsv"),
+      [setting("file", "C:/abs.tsv")] => %(takes a path relative to the project's root, not "C:/abs.tsv"),
+      [setting("file", "\\abs.tsv")] => %(takes a path relative to the project's root, not "\\\\abs.tsv"),
+      [setting("file", "../debt.tsv")] => %(takes a path relative to the project's root, not "../debt.tsv"),
+      [setting("file", "a/../../debt.tsv")] => %(takes a path relative to the project's root, not "a/../../debt.tsv"),
+      [setting("file", "a\\..\\debt.tsv")] => %(takes a path relative to the project's root, not "a\\\\..\\\\debt.tsv"),
+      [setting("report-entries", "x")] => "takes no arguments, only commented= and matching=",
+      [setting("report-entries", comented: "none", maching: "x")] => %(unknown property "comented", did you mean "commented"?),
       [setting("report-entries", commented: "warn")] => %(commented= takes "error", "warning", or "none", not "warn"),
       [setting("report-entries", commented: true)] => %(commented= takes "error", "warning", or "none", not true),
       [setting("report-entries", matching: 1)] => "matching= takes a regular expression, as a string",
@@ -562,7 +562,7 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
     }.each do |settings, message|
       mistake = assert_raises(Mistake) { TrackDebt::Settings.read(settings) }
 
-      assert_equal [CONFIG, settings.last.line, message], [mistake.file, mistake.line, mistake.message]
+      assert_equal "#{CONFIG}: #{settings.last.name}: #{message}", mistake.text
     end
   end
 
@@ -575,7 +575,7 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
 
   def test_checks_an_entry_whatever_the_configuration_says_of_other_policies
     entries = [entry("gone/has-test", "lib/a.rb"), entry("tests/has-test", "lib/a.rb")]
-    result = step([], entries, disabled: ["tests/has-signature"], extra: [PolicySetting.new(name: "tests/has-test", enabled: nil, severity: :warning, place: Place.new(file: CONFIG, line: 7))])
+    result = step([], entries, disabled: ["tests/has-signature"], extra: [PolicySetting.new(name: "tests/has-test", enabled: nil, severity: :warning, place: Place.new(file: CONFIG, nodes: [%(policy "tests/has-test")]))])
 
     assert_equal [3], result.paid_off.map(&:line)
   end
@@ -598,7 +598,7 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
   end
 
   def test_reads_the_severity_of_has_debt_among_the_configurations_other_policy_lines
-    extra = [PolicySetting.new(name: "tests/has-test", enabled: nil, severity: :error, place: Place.new(file: CONFIG, line: 7))]
+    extra = [PolicySetting.new(name: "tests/has-test", enabled: nil, severity: :error, place: Place.new(file: CONFIG, nodes: [%(policy "tests/has-test")]))]
     result = step([], [entry("tests/has-test", "lib/a.rb")], settings: [setting("report-entries")], disabled: ["tests/has-signature"],
       severity: :warning, extra:)
 
@@ -608,7 +608,7 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
   def test_stops_at_settings_it_cant_use_when_it_runs
     mistake = assert_raises(Mistake) { step([], nil, settings: [setting("file", "/abs.tsv")]) }
 
-    assert_equal [CONFIG, 2], [mistake.file, mistake.line]
+    assert_equal "#{CONFIG}: file", mistake.location
   end
 
   private def violation(artifact, plugin: "tests", policy: "has-test", role: "ruby-file", detail: nil, severity: :error, key: nil, built_in: false)
@@ -629,17 +629,17 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
     DebtEntry.new(rule:, artifact:, comment:, detail:, line:, source: "src#{line}")
   end
 
-  private def setting(name, *arguments, line: 2, **properties)
-    Setting.new(name:, arguments:, properties: properties.transform_keys(&:to_s), children: [], place: Place.new(file: CONFIG, line:))
+  private def setting(name, *arguments, **properties)
+    Setting.new(name:, arguments:, properties: properties.transform_keys(&:to_s), children: [], place: Place.new(file: CONFIG, nodes: [name]))
   end
 
   private def written = @files.read(ROOT, FILE).entries
 
   private def plugin(name, policies)
     manifest = Manifest.new(file: "#{name}/plugin.kdl", artifacts: [], rules: [], helpers: [], policies: policies.map do |policy|
-      Policy.new(name: policy, applies_to: AppliesTo.new(artifact: "ruby-file", place: Place.new(file: "debt/plugin.kdl", line: 2)), condition: nil, rules: [], place: Place.new(file: "debt/plugin.kdl", line: 1))
+      Policy.new(name: policy, applies_to: AppliesTo.new(artifact: "ruby-file", place: Place.new(file: "debt/plugin.kdl", nodes: [%(applies-to "ruby-file")])), condition: nil, rules: [], place: Place.new(file: "debt/plugin.kdl", nodes: ["policy #{policy.dump}"]))
     end)
-    Plugin.new(name:, folder: "#{ROOT}/#{name}", manifest:, listing: ListedPlugin.new(name: "./#{name}", ref: nil, settings: [], place: Place.new(file: CONFIG, line: 1)))
+    Plugin.new(name:, folder: "#{ROOT}/#{name}", manifest:, listing: ListedPlugin.new(name: "./#{name}", ref: nil, settings: [], place: Place.new(file: CONFIG, nodes: [%(plugin "./#      ")])))
   end
 
   private def step(violations, entries, plugins: %w[tests], settings: [], disabled: [], faulted: [], update: false, command: nil, severity: nil, extra: [], dry_run: false,
@@ -648,8 +648,8 @@ Notice.new(place: Place.new(file: FILE, line: 2), message: "the entry for tests/
     @files.write(ROOT, FILE, DebtFile.new(file: FILE, entries:, header: nil)) if entries
     debt = plugin("debt", []).then { |found| found.with(listing: found.listing.with(name: "debt", settings:)) }
     listed = { "tests" => %w[has-test has-signature], "other" => %w[has-test names-class] }.slice(*plugins).map { |name, owned| plugin(name, owned) }
-    policies = disabled.map { |name| PolicySetting.new(name:, enabled: false, severity: nil, place: Place.new(file: CONFIG, line: 5)) }
-    policies << PolicySetting.new(name: "debt/has-debt", enabled: nil, severity:, place: Place.new(file: CONFIG, line: 6)) if severity
+    policies = disabled.map { |name| PolicySetting.new(name:, enabled: false, severity: nil, place: Place.new(file: CONFIG, nodes: ["policy #{name.dump}"])) }
+    policies << PolicySetting.new(name: "debt/has-debt", enabled: nil, severity:, place: Place.new(file: CONFIG, nodes: [%(policy "debt/has-debt")])) if severity
     policies.concat(extra)
     configuration = Configuration.new(file: CONFIG, plugins: [debt, *listed].map(&:listing), policies:, warnings: nil, verbosity: nil)
     project = Project.new(root: ROOT, configuration:, plugins: [debt, *listed])

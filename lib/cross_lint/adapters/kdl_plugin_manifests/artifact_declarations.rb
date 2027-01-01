@@ -44,7 +44,7 @@ module CrossLint
           extra = named.placeholders - declared.placeholders
           return named if extra.empty?
 
-          raise node.mistake("name #{named.source.dump} #{declared.lacking(extra.first)}")
+          raise node.mistake(declared.lacking(extra.first))
         end
 
         private def regex(node, known)

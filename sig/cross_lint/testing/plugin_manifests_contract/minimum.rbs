@@ -17,9 +17,8 @@ module CrossLint
         # version.
         def test_names_the_repository_it_is_given_in_the_place_of_the_minimum_version: () -> void
 
-        # minimum places the minimum version on a line before the
-        # artifacts'.
-        def test_reads_the_minimum_version_of_a_manifest_before_its_other_lines: () -> void
+        # minimum places the minimum version at its node.
+        def test_names_the_node_of_the_minimum_version_of_a_manifest_as_its_place: () -> void
 
         # minimum returns nil for a manifest with no minimum version.
         def test_reads_no_minimum_version_from_a_manifest_that_has_none: () -> void
@@ -28,11 +27,11 @@ module CrossLint
         def test_reads_no_minimum_version_from_a_folder_with_no_manifest: () -> void
 
         # minimum returns the minimum version of a manifest whose other
-        # lines read raises a mistake at.
-        def test_reads_the_minimum_version_of_a_manifest_without_reading_the_other_lines: () -> void
+        # nodes read raises a mistake at.
+        def test_reads_the_minimum_version_of_a_manifest_without_reading_the_other_nodes: () -> void
 
         # read raises a mistake at a manifest with a minimum version and a
-        # mistake on a later line.
+        # mistake in a later node.
         def test_still_refuses_a_manifest_whose_minimum_version_it_reads: () -> void
 
         private
@@ -42,7 +41,7 @@ module CrossLint
         def minimum_port: () -> _PluginManifests
 
         # A port whose manifest in "plugins/broken" has the minimum version
-        # "9" and a mistake on line 2.
+        # "9" and a mistake after it.
         def broken_port: () -> _PluginManifests
 
         # The minimum version `port` reads in "plugins/signatures", which

@@ -1,16 +1,19 @@
 module CrossLint
   module Core
-    # Where in a file a line of a configuration or a manifest is, or a
-    # mistake: the file, the line where there is one, and, for a file of
-    # a plugin's repository, that repository and its ref. The adapter
-    # that reads the file makes it, and a message says it as `to_s` gives
-    # it.
+    # Where a mistake is, or what was read from a file: the file, and, for a
+    # file of a plugin's repository, that repository and its ref. In a KDL
+    # file, such as a configuration or a manifest, it has the node, with the
+    # nodes it is inside; in any other file, the line where there is one.
+    # The adapter that reads the file makes it, and a message says it as
+    # `to_s` gives it.
     #
     # ```ruby
-    # CrossLint::Core::Place.new(file: "plugin.kdl", line: 2).to_s # => "plugin.kdl:2"
-    # CrossLint::Core::Place.new(file: "plugin.kdl").to_s # => "plugin.kdl"
-    # repository = "https://example.com/o/links at v1.0.0"
-    # CrossLint::Core::Place.new(file: "plugin.kdl", repository:).to_s
+    # CrossLint::Core::Place.new(file: ".config/crosslint/debt.tsv", line: 2).to_s # => ".config/crosslint/debt.tsv:2"
+    # manifest = CrossLint::Core::Place.new(file: "plugin.kdl")
+    # manifest.to_s # => "plugin.kdl"
+    # manifest.inside("policy \"has-test\"").inside("when piece-exists").to_s
+    # # => "plugin.kdl: policy \"has-test\": when piece-exists"
+    # manifest.with(repository: "https://example.com/o/links at v1.0.0").to_s
     # # => "https://example.com/o/links at v1.0.0: plugin.kdl"
     # ```
     class Place < Data
@@ -18,21 +21,33 @@ module CrossLint
       # to the repository's root.
       attr_reader file: String
 
-      # The line, from 1, or nil for the whole file.
+      # The line, from 1, or nil in a KDL file or for the whole file.
       attr_reader line: Integer?
+
+      # The node and those it is inside, outermost first, each as its name
+      # and its first argument, as the file has them. Empty for the whole
+      # file, and in a file that isn't KDL.
+      attr_reader nodes: Array[String]
 
       # Whose file it is, as "URL at REF", or nil for a file of the
       # project or of a built-in plugin.
       attr_reader repository: String?
 
-      # The place on `line` of `file`, or the whole of `file`.
-      def self.new: (file: String, ?line: Integer?, ?repository: String?) -> instance
+      # A place with these fields, or the whole of `file` with none.
+      def self.new: (file: String, ?line: Integer?, ?nodes: Array[String], ?repository: String?) -> instance
 
-      # The place on `line` of `file`, or the whole of `file`.
-      def initialize: (file: String, ?line: Integer?, ?repository: String?) -> void
+      # A place with these fields, or the whole of `file` with none.
+      def initialize: (file: String, ?line: Integer?, ?nodes: Array[String], ?repository: String?) -> void
 
-      # The place as a message says it: "FILE:LINE", or "FILE", with
-      # "URL at REF: " before it for a file of that repository.
+      # The place of `node`, a node inside this place's.
+      def inside: (String node) -> Place
+
+      # The place of the node at the top of the file that this place is in.
+      def outermost: () -> Place
+
+      # The place as a message says it: "FILE", "FILE:LINE", or
+      # "FILE: NODE: NODE", with "URL at REF: " before it for a file of
+      # that repository.
       def to_s: () -> String
     end
   end

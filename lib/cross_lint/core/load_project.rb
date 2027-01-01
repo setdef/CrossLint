@@ -40,7 +40,7 @@ module CrossLint
         end
         # A command that no run could take is not listed.
         loaded.each do |found|
-          once(found.manifest.commands, "command")
+          once(found.manifest.commands)
           @commands.call(found)
         end
         PluginListing.new(file: configuration.file, plugins: loaded, unfetched:)
@@ -52,7 +52,7 @@ module CrossLint
         raise Mistake.new("lists no plugin, so no check would run; list one with plugin NAME", place: Place.new(file:)) if configuration.plugins.empty?
 
         @debug&.write("project") { "#{root}, with #{file}" }
-        plugins = declared(root, configuration, found(root, configuration))
+        plugins = declared(root, found(root, configuration))
         plugins.each { |plugin| PluginCheck.new(plugin:, plugins:, steps: @steps, commands: @commands).call }
         check_policy_settings(configuration, plugins)
         Project.new(root:, configuration:, plugins:)
@@ -89,10 +89,10 @@ module CrossLint
         end
       end
 
-      private def declared(root, configuration, plugins)
+      private def declared(root, plugins)
         # Every plugin's artifacts are declared before any policy is
         # checked, since a policy can apply to another plugin's.
-        declare = DeclareArtifacts.new(root:, file: configuration.file, crosslint_ruby: @crosslint_ruby, helpers: @helpers, debug: @debug)
+        declare = DeclareArtifacts.new(root:, crosslint_ruby: @crosslint_ruby, helpers: @helpers, debug: @debug)
         plugins.map do |plugin|
           check_setting_names(plugin)
           declare.call(plugin)
@@ -103,7 +103,7 @@ module CrossLint
         declared = plugin.manifest.settings.map(&:name)
         plugin.listing.settings.each do |setting|
           name = setting.name
-          fail_at(setting, Spelling.unknown("setting", name, declared, none: "plugin #{plugin.name} takes none")) unless declared.include?(name)
+          fail_at(plugin.listing, Spelling.unknown("setting", name, declared, none: "plugin #{plugin.name} takes none")) unless declared.include?(name)
         end
       end
 
@@ -111,15 +111,14 @@ module CrossLint
         settings = configuration.policies
         settings.each_with_index do |setting, index|
           name = setting.name
-          first = settings.take(index).find { |other| other.name == name }
-          raise Mistake.twice("policy #{name.dump} is set", again: setting, first:) if first
+          raise Mistake.twice("is set", again: setting) if settings.take(index).any? { |other| other.name == name }
           check_policy_setting(setting, plugins)
         end
       end
 
       private def check_policy_setting(setting, plugins)
         owner_name, _, name = setting.name.partition("/")
-        fail_at(setting, "policy #{setting.name.dump} names no plugin; write it as PLUGIN/POLICY") if [owner_name, name].any?(&:empty?)
+        fail_at(setting, "names no plugin; write it as PLUGIN/POLICY") if [owner_name, name].any?(&:empty?)
         owner = plugins.find { |plugin| plugin.name == owner_name }
         fail_at(setting, Spelling.unknown("plugin", owner_name, plugins.map(&:name))) unless owner
         manifest = owner.manifest

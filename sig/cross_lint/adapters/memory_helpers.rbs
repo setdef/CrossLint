@@ -6,10 +6,10 @@ module CrossLint
     #
     # ```ruby
     # helper = CrossLint::Core::HelperDeclaration.new(name: "echo", command: "node", file: "echo.mjs",
-    #   place: CrossLint::Core::Place.new(file: "p/plugin.kdl", line: 1))
+    #   place: CrossLint::Core::Place.new(file: "p/plugin.kdl"))
     # manifest = CrossLint::Core::Manifest.new(file: "p/plugin.kdl", artifacts: [], policies: [], rules: [], helpers: [helper])
     # plugin = CrossLint::Core::Plugin.new(name: "p", folder: "/p", manifest:,
-    #   listing: CrossLint::Core::ListedPlugin.new(name: "./p", ref: nil, settings: [], place: CrossLint::Core::Place.new(file: "config.kdl", line: 1)))
+    #   listing: CrossLint::Core::ListedPlugin.new(name: "./p", ref: nil, settings: [], place: CrossLint::Core::Place.new(file: "config.kdl")))
     # port = CrossLint::Adapters::MemoryHelpers.new({"p/echo" => ->(input) { [input] }}, commands: ["node"])
     # port.start("/app", [plugin]).call(plugin, "echo", 1) # => [1]
     # ```

@@ -21,8 +21,9 @@ module CrossLint
           listings = @configuration.plugins
           listing = listings.fetch(index)
           source = source(listing)
-          first = listings.take(index).find { |other| other.name == listing.name && other.path == listing.path }
-          raise Mistake.twice("plugin #{listing.shown.dump} is listed", again: listing, first:) if first
+          path = listing.path
+          again = listings.take(index).any? { |other| other.name == listing.name && other.path == path }
+          raise Mistake.twice("is listed", again: listing, having: path && "path=#{path.dump}") if again
 
           found = source.base_and_folder
           return unless found
@@ -42,15 +43,14 @@ module CrossLint
         private def source(listing) = PluginSource.for(listing, root: @root, built_in: @built_in, shared_plugins: @shared_plugins, fetching: @fetching)
 
         private def check_name(source, name, loaded)
-          shown = source.listing.shown.dump
           if !source.built_in? && @built_in.key?(name)
-            source.fail_at("plugin #{shown} is named #{name.dump}, the name of a built-in plugin, which no local or shared plugin " \
+            source.fail_at("is named #{name.dump}, the name of a built-in plugin, which no local or shared plugin " \
               "can have; rename the plugin's folder, since a plugin's name is its folder's name")
           end
           same = loaded.find { |plugin| plugin.name == name }
           return unless same
 
-          source.fail_at("plugins #{same.listing.shown.dump} and #{shown} are both named #{name.dump}, since a plugin's name is its folder's name")
+          source.fail_at("is named #{name.dump}, as plugin #{same.listing.shown.dump} is, since a plugin's name is its folder's name")
         end
       end
     end

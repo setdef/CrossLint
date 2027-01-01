@@ -34,7 +34,7 @@ module CrossLint
       #
       # ```ruby
       # CrossLint::Core::BuiltInRule.named("piece-exists").refusal({"piece" => "test"}) # => nil
-      # CrossLint::Core::BuiltInRule.named("piece-exists").refusal({}) # => "rule \"piece-exists\" needs piece=NAME"
+      # CrossLint::Core::BuiltInRule.named("piece-exists").refusal({}) # => "needs piece=NAME"
       # ```
       def refusal: (Hash[String, untyped] given) -> String?
 

@@ -38,11 +38,23 @@ module CrossLint
           assert_nil manifests_port(example: ["plugins/signatures"]).read(base, "plugins/other")
         end
 
-        def test_names_the_file_and_line_of_a_mistake
+        def test_names_the_file_of_a_mistake_and_no_line
           port = manifests_port(broken: ["plugins/broken"])
           mistake = assert_raises(Core::Mistake) { port.read(base, "plugins/broken") }
 
-          assert_equal ["plugins/broken/#{port.file}", 2], [mistake.file, mistake.line]
+          assert_equal ["plugins/broken/#{port.file}", nil], [mistake.file, mistake.line]
+        end
+
+        def test_names_the_nodes_a_declaration_is_inside_in_its_place
+          manifest = signatures_manifest
+          policy = manifest.policies.fetch(1)
+          condition = policy.condition #: Core::Condition::Not
+
+          assert_equal [
+            [%(artifact "ruby-file"), %(piece "signature")],
+            [%(policy "names-match"), "when not", %(piece-exists "test")],
+            [%(policy "names-match"), %(rule "names-class")],
+], [manifest.artifacts.fetch(0).pieces.fetch(0), condition.condition, policy.rules.fetch(0)].map { |declared| declared.place.nodes }
         end
 
         def test_names_the_repository_it_is_given_in_the_place_of_each_declaration

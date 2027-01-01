@@ -8,11 +8,10 @@ module CrossLint
       module Checking
         private def fail_at(declared, message) = raise(Mistake.new(message, place: declared.place))
 
-        private def once(declarations, kind)
+        private def once(declarations)
           declarations.each_with_index do |declaration, index|
             name = declaration.name
-            first = declarations.take(index).find { |other| other.name == name }
-            raise Mistake.twice("#{kind} #{name.dump} is declared", again: declaration, first:) if first
+            raise Mistake.twice("is declared", again: declaration) if declarations.take(index).any? { |other| other.name == name }
           end
         end
       end

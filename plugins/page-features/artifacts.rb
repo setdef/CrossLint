@@ -10,8 +10,7 @@ class Artifacts < CrossLint::Artifacts
   def declare(settings)
     found = {}
     settings.each do |setting|
-      first = found[setting.name]
-      raise mistake("#{setting.name} is set twice; the first is on line #{first.line}", setting) if first
+      raise mistake("#{setting.name} is set twice; keep one", setting) if found.key?(setting.name)
 
       found[setting.name] = setting
     end

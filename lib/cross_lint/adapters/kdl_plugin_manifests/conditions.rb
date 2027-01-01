@@ -10,7 +10,7 @@ module CrossLint
 
         def stated(node)
           keyword, *rest = node.arguments
-          raise node.mistake("when has no condition; write it as when piece-exists PIECE") unless keyword
+          raise node.mistake("has no condition; write it as when piece-exists PIECE") unless keyword
 
           condition(node.with(name: keyword.to_s, arguments: rest))
         end
@@ -34,7 +34,7 @@ module CrossLint
         private def negation(node)
           usage = "not { CONDITION }"
           inner = inside(node, usage)
-          raise node.mistake("not has #{inner.size} conditions; write it as #{usage}") unless inner.size == 1
+          raise node.mistake("has #{inner.size} conditions; write it as #{usage}") unless inner.size == 1
 
           Core::Condition::Not.new(condition: inner.fetch(0), place: node.place)
         end
@@ -43,7 +43,7 @@ module CrossLint
           keyword = node.name
           usage = "#{keyword} { CONDITION ... }"
           inner = inside(node, usage)
-          raise node.mistake("#{keyword} has no condition; write it as #{usage}") if inner.empty?
+          raise node.mistake("has no condition; write it as #{usage}") if inner.empty?
 
           GROUPS.fetch(keyword).new(conditions: inner, place: node.place)
         end

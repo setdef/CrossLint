@@ -237,45 +237,45 @@ class AngularPathsTest < Minitest::Test
       found
   end
 
-  def test_stops_at_a_setting_it_cant_use_naming_the_line
+  def test_stops_at_a_setting_it_cant_use_naming_the_plugin
     {
-      %(src-dir "src"\n  src-dir "app") => [3, "src-dir is set twice; the first is on line 2"],
-      %(src-dir) => [2, %(src-dir takes one path and nothing else, as in src-dir "src")],
-      %(src-dir "a" "b") => [2, %(src-dir takes one path and nothing else, as in src-dir "src")],
-      %(src-dir 3) => [2, %(src-dir takes one path and nothing else, as in src-dir "src")],
-      %(src-dir "a" x=1) => [2, %(src-dir takes one path and nothing else, as in src-dir "src")],
-      %(src-dir "a" {\n    b\n  }) => [2, %(src-dir takes one path and nothing else, as in src-dir "src")],
-      %(src-dir "/src") => [2, %(src-dir takes a path inside the project, relative to its root, with / between folders, not "/src")],
-      %(src-dir "C:/src") => [2, %(src-dir takes a path inside the project, relative to its root, with / between folders, not "C:/src")],
-      %(src-dir "../src") => [2, %(src-dir takes a path inside the project, relative to its root, with / between folders, not "../src")],
-      %(src-dir "a\\\\src") => [2, %(src-dir takes a path inside the project, relative to its root, with / between folders, not "a\\\\src")],
-      %(src-dir "{src}") => [2, %(src-dir takes a path inside the project, relative to its root, with / between folders, not "{src}")],
-      %(tsconfig "./") => [2, %(tsconfig takes a file's path, not "./")],
-      %(tsconfig 1) => [2, %(tsconfig takes one path and nothing else, as in tsconfig "tsconfig.json")],
-      %(role) => [2, %(role takes one name of letters, digits, - and _, as in role "store" files="{path}.store.ts")],
-      %(role "a/b") => [2, %(role takes one name of letters, digits, - and _, as in role "store" files="{path}.store.ts")],
-      %(role "a" "b") => [2, %(role takes one name of letters, digits, - and _, as in role "store" files="{path}.store.ts")],
-      %(role 3) => [2, %(role takes one name of letters, digits, - and _, as in role "store" files="{path}.store.ts")],
-      %(role "store"\n  role "store") => [3, %(role "store" is set twice; the first is on line 2)],
-      %(role "store" pattern="x") => [2, "role takes files= and nothing else, not pattern="],
-      %(role "store" files="{path}.store.js") => [2, %(role "store" takes files= as a path pattern ending in .ts, relative to src-dir)],
-      %(role "store" files="/{path}.store.ts") => [2, %(role "store" takes files= as a path pattern ending in .ts, relative to src-dir)],
-      %(role "store" files="../{path}.store.ts") => [2, %(role "store" takes files= as a path pattern ending in .ts, relative to src-dir)],
-      %(role "store" files="{pth}.store.ts") => [2, %(role "store" takes files= as a path pattern ending in .ts, relative to src-dir)],
-      %(role "store" files=3) => [2, %(role "store" takes files= as a path pattern ending in .ts, relative to src-dir)],
-      %(role "store" {\n    expect "spec"\n  }) => [3, %(role "store" takes one thing in its block, expects PIECE ...)],
-      %(role "store" {\n    expects "spec"\n    expects "spec"\n  }) => [4, %(role "store" takes one thing in its block, expects PIECE ...)],
-      %(role "store" {\n    expects "spec" x=1\n  }) => [3, %(role "store" takes one thing in its block, expects PIECE ...)],
-      %(role "store" {\n    expects "stub"\n  }) => [3, %(role "store" expects "stub", and a role can expect only "spec")],
-      %(role "store" {\n    expects 3\n  }) => [3, %(role "store" expects 3, and a role can expect only "spec")],
-      %(role "store" {\n    expects "spec" {\n      x\n    }\n  }) => [3, %(role "store" takes one thing in its block, expects PIECE ...)],
-      %(role "store" {\n    bad\n    expects "spec"\n  }) => [3, %(role "store" takes one thing in its block, expects PIECE ...)],
-      %(role "store" {\n    expects "spec"\n    bad\n    worse\n  }) => [4, %(role "store" takes one thing in its block, expects PIECE ...)],
-      %(srcDir "src") => [2, %(unknown setting "srcDir", did you mean "src-dir"?)],
-    }.each do |settings, (line, message)|
+      %(src-dir "src"\n  src-dir "app") => "src-dir is set twice; keep one",
+      %(src-dir) => %(src-dir takes one path and nothing else, as in src-dir "src"),
+      %(src-dir "a" "b") => %(src-dir takes one path and nothing else, as in src-dir "src"),
+      %(src-dir 3) => %(src-dir takes one path and nothing else, as in src-dir "src"),
+      %(src-dir "a" x=1) => %(src-dir takes one path and nothing else, as in src-dir "src"),
+      %(src-dir "a" {\n    b\n  }) => %(src-dir takes one path and nothing else, as in src-dir "src"),
+      %(src-dir "/src") => %(src-dir takes a path inside the project, relative to its root, with / between folders, not "/src"),
+      %(src-dir "C:/src") => %(src-dir takes a path inside the project, relative to its root, with / between folders, not "C:/src"),
+      %(src-dir "../src") => %(src-dir takes a path inside the project, relative to its root, with / between folders, not "../src"),
+      %(src-dir "a\\\\src") => %(src-dir takes a path inside the project, relative to its root, with / between folders, not "a\\\\src"),
+      %(src-dir "{src}") => %(src-dir takes a path inside the project, relative to its root, with / between folders, not "{src}"),
+      %(tsconfig "./") => %(tsconfig takes a file's path, not "./"),
+      %(tsconfig 1) => %(tsconfig takes one path and nothing else, as in tsconfig "tsconfig.json"),
+      %(role) => %(role takes one name of letters, digits, - and _, as in role "store" files="{path}.store.ts"),
+      %(role "a/b") => %(role takes one name of letters, digits, - and _, as in role "store" files="{path}.store.ts"),
+      %(role "a" "b") => %(role takes one name of letters, digits, - and _, as in role "store" files="{path}.store.ts"),
+      %(role 3) => %(role takes one name of letters, digits, - and _, as in role "store" files="{path}.store.ts"),
+      %(role "store"\n  role "store") => %(role "store" is set twice; keep one),
+      %(role "store" pattern="x") => %(role "store" takes files= and nothing else, not pattern=),
+      %(role "store" files="{path}.store.js") => %(role "store" takes files= as a path pattern ending in .ts, relative to src-dir),
+      %(role "store" files="/{path}.store.ts") => %(role "store" takes files= as a path pattern ending in .ts, relative to src-dir),
+      %(role "store" files="../{path}.store.ts") => %(role "store" takes files= as a path pattern ending in .ts, relative to src-dir),
+      %(role "store" files="{pth}.store.ts") => %(role "store" takes files= as a path pattern ending in .ts, relative to src-dir),
+      %(role "store" files=3) => %(role "store" takes files= as a path pattern ending in .ts, relative to src-dir),
+      %(role "store" {\n    expect "spec"\n  }) => %(role "store" takes one thing in its block, expects PIECE ...),
+      %(role "store" {\n    expects "spec"\n    expects "spec"\n  }) => %(role "store" takes one thing in its block, expects PIECE ...),
+      %(role "store" {\n    expects "spec" x=1\n  }) => %(role "store" takes one thing in its block, expects PIECE ...),
+      %(role "store" {\n    expects "stub"\n  }) => %(role "store" expects "stub", and a role can expect only "spec"),
+      %(role "store" {\n    expects 3\n  }) => %(role "store" expects 3, and a role can expect only "spec"),
+      %(role "store" {\n    expects "spec" {\n      x\n    }\n  }) => %(role "store" takes one thing in its block, expects PIECE ...),
+      %(role "store" {\n    bad\n    expects "spec"\n  }) => %(role "store" takes one thing in its block, expects PIECE ...),
+      %(role "store" {\n    expects "spec"\n    bad\n    worse\n  }) => %(role "store" takes one thing in its block, expects PIECE ...),
+      %(srcDir "src") => %(unknown setting "srcDir", did you mean "src-dir"?),
+    }.each do |settings, message|
       mistake = assert_raises(Core::Mistake, settings) { check(settings) }
 
-      assert_equal [".config/crosslint/config.kdl", line, message], [mistake.file, mistake.line, mistake.message], settings
+      assert_equal %(.config/crosslint/config.kdl: plugin "angular": #{message}), mistake.text, settings
     end
   end
 

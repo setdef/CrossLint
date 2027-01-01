@@ -22,12 +22,8 @@ module CrossLint
           assert_equal "URL at v1", minimum_of(minimum_port, repository: "URL at v1").place.repository
         end
 
-        def test_reads_the_minimum_version_of_a_manifest_before_its_other_lines
-          port = minimum_port
-
-          manifest = port.read(base, "plugins/signatures") || raise(Minitest::Assertion, "plugins/signatures has no manifest")
-
-          assert_operator minimum_of(port).place.line, :<, manifest.artifacts.fetch(0).place.line
+        def test_names_the_node_of_the_minimum_version_of_a_manifest_as_its_place
+          assert_equal ["crosslint"], minimum_of(minimum_port).place.nodes
         end
 
         def test_reads_no_minimum_version_from_a_manifest_that_has_none
@@ -38,7 +34,7 @@ module CrossLint
           assert_nil manifests_port(example: ["plugins/signatures"]).minimum(base, "plugins/other")
         end
 
-        def test_reads_the_minimum_version_of_a_manifest_without_reading_the_other_lines
+        def test_reads_the_minimum_version_of_a_manifest_without_reading_the_other_nodes
           assert_equal ["9"], [broken_port.minimum(base, "plugins/broken")].compact.map(&:text)
         end
 

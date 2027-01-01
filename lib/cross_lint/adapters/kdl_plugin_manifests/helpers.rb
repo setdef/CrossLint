@@ -33,16 +33,16 @@ module CrossLint
           node.allowed_properties(%w[command file])
           node.allowed_children(%w[command])
           file = node.string_property("file")
-          raise node.mistake("helper #{name.dump} has no file=, the program's file in the plugin") unless file
+          raise node.mistake("has no file=, the program's file in the plugin") unless file
 
           given = node.properties["command"]
           block = node.optional_child("command")
-          raise node.mistake("helper #{name.dump} has both command= and a command node; write one") if given && block
+          raise node.mistake("has both command= and a command node; write one") if given && block
           return carried(node, name, given, file) if given.is_a?(KDLDocument::Typed)
 
           words = block ? command_words(block) : [given].compact
           program, *arguments = words.map { |word| word.is_a?(String) ? word : raise(node.mistake("command= takes a string, not #{word.inspect}")) }
-          raise node.mistake("helper #{name.dump} has no command=, the program it runs on") unless program
+          raise node.mistake("has no command=, the program it runs on") unless program
 
           Core::HelperDeclaration.new(name:, command: program, arguments:, file:, place: node.place)
         end
@@ -60,16 +60,15 @@ module CrossLint
           node.allowed_properties([])
           node.allowed_children([])
           words = node.arguments
-          raise node.mistake("command has no words; write it as command PROGRAM ARGUMENT ...") if words.empty?
-          raise node.mistake("command takes strings, as in command \"bundle\" \"exec\" \"ruby\"") unless words.all?(String)
+          raise node.mistake("has no words; write it as command PROGRAM ARGUMENT ...") if words.empty?
+          raise node.mistake("takes strings, as in command \"bundle\" \"exec\" \"ruby\"") unless words.all?(String)
 
           words
         end
 
         private def once(helpers)
           helpers.each_with_index do |helper, index|
-            first = helpers.take(index).find { |other| other.name == helper.name }
-            raise Core::Mistake.twice("helper #{helper.name.dump} is declared", again: helper, first:) if first
+            raise Core::Mistake.twice("is declared", again: helper) if helpers.take(index).any? { |other| other.name == helper.name }
           end
         end
 

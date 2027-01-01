@@ -14,9 +14,9 @@ module CrossLint
         def self.read(setting)
           refuse = -> (message) { raise Mistake.new(message, place: setting.place) }
           properties = setting.properties
-          refuse.call("report-entries takes no arguments, only commented= and matching=") unless setting.arguments.empty?
+          refuse.call("takes no arguments, only commented= and matching=") unless setting.arguments.empty?
           unknown = properties.keys - PROPERTIES
-          refuse.call("#{Spelling.unknown('property', unknown.fetch(0), PROPERTIES)} for report-entries") unless unknown.empty?
+          refuse.call(Spelling.unknown("property", unknown.fetch(0), PROPERTIES)) unless unknown.empty?
           commented = properties["commented"]
           refuse.call("commented= takes #{Spelling.list(SEVERITIES.map(&:dump))}, not #{commented.inspect}") unless [nil, *SEVERITIES].include?(commented)
           matching = properties["matching"]
@@ -37,9 +37,8 @@ module CrossLint
           found = {} #: Hash[String, Setting]
           settings.each do |setting|
             refuse = -> (message) { raise Mistake.new(message, place: setting.place) }
-            first = found[setting.name]
-            raise Mistake.twice("#{setting.name} is set", again: setting, first:) if first
-            refuse.call("#{setting.name} takes no settings inside it") unless setting.children.empty?
+            raise Mistake.twice("is set", again: setting) if found.key?(setting.name)
+            refuse.call("takes no settings inside it") unless setting.children.empty?
             found[setting.name] = setting
           end
           new(file: found["file"]&.then { |setting| file(setting) } || FILE, report: found["report-entries"]&.then { |setting| Report.read(setting) })
@@ -50,11 +49,11 @@ module CrossLint
           arguments = setting.arguments
           path = arguments.first
           unless arguments.size == 1 && path.is_a?(String) && setting.properties.empty?
-            refuse.call("file takes one path and nothing else, as in file #{FILE.dump}")
+            refuse.call("takes one path and nothing else, as in file #{FILE.dump}")
           end
           return path unless path.empty? || path.match?(%r{\A(?:[/\\]|[A-Za-z]:)}) || path.split(%r{[/\\]}).include?("..")
 
-          refuse.call("file takes a path relative to the project's root, not #{path.dump}")
+          refuse.call("takes a path relative to the project's root, not #{path.dump}")
         end
         private_class_method :file
       end

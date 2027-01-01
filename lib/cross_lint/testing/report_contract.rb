@@ -13,10 +13,10 @@ module CrossLint
 
       def test_reports_each_notice_apart_from_the_findings
         port = report_port
-        port.write(result([], notices: [Core::Notice.new(place: Core::Place.new(file: ".config/tests/plugin.kdl", line: 3), message: "no file matches")]))
+        port.write(result([], notices: [Core::Notice.new(place: Core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(artifact "a")]), message: "no file matches")]))
 
         assert_empty reported.fetch(:findings)
-        assert_equal [[".config/tests/plugin.kdl", 3, "no file matches"]], reported.fetch(:notices)
+        assert_equal [[%(.config/tests/plugin.kdl: artifact "a"), "no file matches"]], reported.fetch(:notices)
       end
 
       def test_reports_no_finding_and_no_summary_when_a_check_starts

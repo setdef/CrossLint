@@ -48,7 +48,7 @@ module CrossLint
           setting = @project.configuration.policy_setting(plugin.name, policy.name)
           return false unless setting&.off?
 
-          @debug&.write("policy") { "#{plugin.name}/#{policy.name} doesn't run, since it is off in #{setting.place}" }
+          @debug&.write("policy") { "#{plugin.name}/#{policy.name} doesn't run, since it is off in #{setting.place.file}" }
           true
         end
 
