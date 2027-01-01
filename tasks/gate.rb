@@ -17,13 +17,14 @@ class Gate
   # it took, and what it printed.
   Ended = Data.define(:step, :passed, :seconds, :output)
 
-  # `lanes` lists the names of each lane's steps; `command` gives the
+  # `lanes` lists the names of each lane's steps, and `except` the names of
+  # those to leave out of their lanes; `command` gives the
   # command that runs a step, by its name; `env` gives, by name, what to set
   # in a step's environment; `tree` starts each step and holds what it
   # starts, as CrossLint's process trees do.
-  def initialize(lanes, command:, env: {}, out: $stdout, tree: CrossLint::Adapters::ProcessHelpers::TREE)
-    @lanes = lanes
-    @steps = lanes.flatten
+  def initialize(lanes, command:, env: {}, out: $stdout, tree: CrossLint::Adapters::ProcessHelpers::TREE, except: [])
+    @lanes = lanes.map { |steps| steps - except }
+    @steps = @lanes.flatten
     @command = command
     @env = env
     @out = out

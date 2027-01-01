@@ -5,7 +5,7 @@
 # pins, the gems (those only a GitHub release holds through
 # tasks/release_gems.rb), the packages the tests lock (rake fixtures), and a
 # pre-commit hook that runs bin/pre-commit, the quality gates (bundle exec
-# rake). It asks nothing, needs no sudo, and takes a few seconds to run
+# rake check:pre_commit). It asks nothing, needs no sudo, and takes a few seconds to run
 # again when nothing has changed.
 #
 #   mise trust -q mise.toml

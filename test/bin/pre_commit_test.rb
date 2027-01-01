@@ -9,7 +9,7 @@ require_relative "../../tasks/setup"
 class PreCommitTest < Minitest::Test
   BIN = File.expand_path("../../bin", __dir__)
   SCRIPTS = %w[pre-commit bundle-path].freeze
-  GATES = "mise exec -- bundle exec rake"
+  GATES = "mise exec -- bundle exec rake check:pre_commit"
 
   def setup
     @base = Dir.mktmpdir("pre-commit")

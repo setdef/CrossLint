@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The quality gates, as `bundle exec rake` runs them, which the pre-commit
-# hook that tasks/setup.rb installs runs before each commit. It checks the
-# working tree.
+# The quality gates, which the pre-commit hook that tasks/setup.rb installs
+# runs before each commit: every check of `rake check` but the build of the
+# documentation site, which reads the commit before the one being made. The
+# rest check the working tree.
 
 set -euo pipefail
 
@@ -13,4 +14,4 @@ cd "$(dirname "$0")/.."
 # shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars)
 
-exec mise exec -- bundle exec rake
+exec mise exec -- bundle exec rake check:pre_commit

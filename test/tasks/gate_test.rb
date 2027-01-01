@@ -45,6 +45,15 @@ class GateTest < Minitest::Test
     assert_match(/^rake check: tests failed in \d+\.\d s\na test failed\nrake check: tests failed, above\n\z/, @out.string)
   end
 
+  def test_leaves_out_the_steps_it_is_told_to_and_runs_the_rest_of_their_lanes
+    scripts = { "lint" => "puts 'linted'", "site" => "puts 'built'", "tests" => "puts 'tested'" }
+
+    failed = gate([%w[lint site], ["tests"]], scripts, except: ["site"]).call
+
+    assert_empty failed
+    assert_match(/\Arake check: lint passed in \d+\.\d s\nlinted\nrake check: tests passed in \d+\.\d s\ntested\n\z/, @out.string)
+  end
+
   def test_runs_a_lane_s_steps_one_after_another_each_with_its_environment
     log = File.join(@folder, "log")
     script = "File.write(#{log.inspect}, ENV.fetch('STEP_SAYS', 'nothing') + \"\\n\", mode: 'a')"
@@ -112,8 +121,8 @@ class GateTest < Minitest::Test
 
   # Each step writes LF, as on every system: Ruby on Windows writes CRLF
   # to a file in text mode, and the gate prints what a step wrote as it is.
-  private def gate(lanes, scripts, tree: CrossLint::Adapters::ProcessHelpers::TREE)
-    Gate.new(lanes, command: -> (step) { [RbConfig.ruby, "-e", "$stdout.binmode; $stderr.binmode; #{scripts.fetch(step)}"] }, out: @out, tree:)
+  private def gate(lanes, scripts, **)
+    Gate.new(lanes, command: -> (step) { [RbConfig.ruby, "-e", "$stdout.binmode; $stderr.binmode; #{scripts.fetch(step)}"] }, out: @out, **)
   end
 
   # This system's tree, which writes the file `held` once it holds a step.

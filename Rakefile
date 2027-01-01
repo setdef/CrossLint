@@ -224,8 +224,8 @@ CHECK_LANES = [
   ["test:rbs"],
 ].freeze
 
-desc "Run every check CI's Linux job runs"
-task check: :packages do
+# Runs the checks of CHECK_LANES, but those `except` names.
+def run_checks(except: [])
   require_relative "tasks/gate"
   rake = [RbConfig.ruby, Gem.bin_path("rake", "rake")]
   Dir.mktmpdir("crosslint-check") do |folder|
@@ -233,9 +233,21 @@ task check: :packages do
       "test:rbs" => { "CROSSLINT_COVERAGE_DIR" => "coverage/rbs" },
       "typecheck" => { "NODE_COMPILE_CACHE" => File.join(folder, "node-compile-cache") },
     }
-    failed = Gate.new(CHECK_LANES, command: -> (step) { [*rake, step] }, env:).call
+    failed = Gate.new(CHECK_LANES, command: -> (step) { [*rake, step] }, env:, except:).call
     abort "rake check: #{failed.join(', ')} failed" unless failed.empty?
   end
+end
+
+desc "Run every check CI's Linux job runs"
+task check: :packages do
+  run_checks
+end
+
+# The site's build reads the commit HEAD points to, which in a pre-commit
+# hook is the one before the commit being made.
+desc "Run every check of rake check but the site's build, as the pre-commit hook does (bin/pre-commit)"
+task "check:pre_commit" => :packages do
+  run_checks(except: ["site"])
 end
 
 desc "Run every check, before a push"

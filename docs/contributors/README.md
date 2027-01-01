@@ -31,7 +31,7 @@ $ bin/setup
   ```
 
 - **Worktrees.** Run `bin/setup` in the clone itself, never in a Git worktree: the pre-commit hook below is shared by every worktree of a clone. In a worktree, run `mise install`, `mise exec -- ruby tasks/release_gems.rb`, and `bundle install --no-cache` instead.
-- **The pre-commit hook.** The script writes a `pre-commit` hook into the clone's hooks folder. Before each commit, the hook runs `bin/pre-commit`, which runs `rake check` on the working tree. `git commit --no-verify` skips the hook. The script installs no hook, and says why, when `CI` is set, when `core.hooksPath` is set (Git then reads hooks from that folder, so make a `pre-commit` hook there that runs `bin/pre-commit`), when a `pre-commit` hook that the script didn't write is already there (the script leaves it as it is), or when the folder isn't a Git clone.
+- **The pre-commit hook.** The script writes a `pre-commit` hook into the clone's hooks folder. Before each commit, the hook runs `bin/pre-commit`, which runs every check of [`rake check`](#the-gate-before-a-push) but the build of the documentation site, on the working tree. `git commit --no-verify` skips the hook. The script installs no hook, and says why, when `CI` is set, when `core.hooksPath` is set (Git then reads hooks from that folder, so make a `pre-commit` hook there that runs `bin/pre-commit`), when a `pre-commit` hook that the script didn't write is already there (the script leaves it as it is), or when the folder isn't a Git clone.
 
 ## Line endings
 
@@ -105,7 +105,7 @@ $ mise exec -- bundle exec rake check
 
 A test run (`test`, `test:rbs`, and `test:oldest_node`) fails on any Ruby warning about a file of the project, in `lib/`, `exe/`, `tasks/`, `test/`, or `plugins/`, and prints each warning with its file and line at the end; warnings about gems and Ruby's own files don't fail it.
 
-The build of the site is `rake site`. RDoculous builds the commit that `HEAD` points to and each release tag, so commit your change before you check it. The pre-commit hook runs before its commit exists, and so builds the commit before it. When that commit has a broken link, commit the fix with `git commit --no-verify`, then run `rake check`.
+The build of the site is `rake site`. RDoculous builds the commit that `HEAD` points to and each release tag, so commit your change before you check it. The pre-commit hook leaves this build out, since it runs before its commit exists: it runs `rake check:pre_commit`, the other checks in the same lanes.
 
 Each check runs as a `rake` of its own and runs to its end, whichever check fails. `rake check` prints each check's output whole, in the order above, once that check and the ones before it have ended, then names the checks that failed. Each check runs in a process tree of its own, as a plugin's helper does: a process group on macOS and Linux, and a job object on Windows. Ctrl-C ends every check that is running at once, with every process in its tree, and when a check exits, `rake check` ends whatever it left running in the tree. A process that leaves the tree, such as one that calls `setsid` on macOS or Linux, keeps running; [the plugins page](design/plugins.md#known-limits) lists the limits.
 
