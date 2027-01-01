@@ -1,6 +1,6 @@
 // What Fledge builds (rake build): a folder named CrossLint, whose one
 // program, crosslint, runs in a terminal, and the packages that install it
-// from RubyGems.org, npm, and PyPI. Its version and its license are the
+// from RubyGems.org and npm. Its version and its license are the
 // gemspec's, and the version there is crosslint.usage.kdl's.
 name "CrossLint"
 publisher "setdef"
@@ -16,8 +16,8 @@ links {
     issues "https://forum.setdef.com/c/crosslint"
 }
 
-// The gem's page on RubyGems.org, which doesn't show the README, as npm's and
-// PyPI's pages do. RubyGems.org reads a description as RDoc once a line of it
+// The gem's page on RubyGems.org, which doesn't show the README, as npm's
+// page does. RubyGems.org reads a description as RDoc once a line of it
 // starts with "== ". The systems are the README's: see "Moving Fledge" in
 // docs/contributors/README.md.
 long-description """
@@ -46,7 +46,6 @@ packages {
     npm "crosslint" {
         platforms arm64-darwin x86_64-linux x64-mingw-ucrt
     }
-    pypi "crosslint"
 }
 
 // Fledge leaves what Git ignores out of the app, and the app needs four

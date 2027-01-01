@@ -32,11 +32,6 @@ class InstalledPackages
       steps: -> (folder, files) { [["npm", "install", "--global", "--offline", "--no-audit", "--no-fund", "--prefix", folder, *files]] },
       command: WINDOWS ? "crosslint.cmd" : "bin/crosslint", app: "{,lib/}node_modules/crosslint-*/app"
     ),
-    Tool.new(
-      name: "uv", files: ["crosslint-*.whl"], env: -> (_) { {} },
-      steps: -> (folder, files) { [["uv", "venv", "--offline", folder], ["uv", "pip", "install", "--offline", "--python", folder, *files]] },
-      command: WINDOWS ? "Scripts/crosslint.exe" : "bin/crosslint", app: WINDOWS ? "Lib/site-packages/fledge_app_*/libexec" : "lib/fledge_app_*"
-    ),
   ].freeze
 
   def initialize(packages:, program:, tools: TOOLS, run: Open3.method(:capture2e))
@@ -70,9 +65,8 @@ class InstalledPackages
     [only(folder, tool.command), env]
   end
 
-  # A tool may put a file under another name, as npm does a .gitignore, and
-  # a wheel holds no link, so this looks for what each file of the app holds
-  # and not for its path.
+  # A tool may put a file under another name, as npm does a .gitignore, so
+  # this looks for what each file of the app holds and not for its path.
   private def compare_files(tool, folder)
     lacking = contents(File.dirname(@program)).except(*contents(folder).keys).values
     raise Failure, "what #{tool.name} installs lacks files of the app: #{lacking.sort.join(', ')}" unless lacking.empty?

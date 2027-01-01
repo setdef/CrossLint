@@ -25,8 +25,8 @@
 # README's Compatibility table, packs it as
 # crosslint-VERSION-PLATFORM.tar.gz (.zip on Windows), runs `rake
 # build:check` on the app it built and on the packages that Fledge wrote
-# beside it for RubyGems.org, npm, and PyPI, each installed with its
-# registry's tool, and unpacks each archive on a computer
+# beside it for RubyGems.org and npm, each installed with its registry's
+# tool, and unpacks each archive on a computer
 # of the same platform, with no Ruby on PATH, to run `crosslint --version`,
 # `crosslint --help`, and `crosslint check`, the Linux one on the oldest
 # glibc that CrossLint supports. So a commit that breaks the build turns its own
@@ -314,7 +314,7 @@ jobs:
         with:
           cache_save: ${{ github.ref == 'refs/heads/trunk' }}
           version: 2026.12.10
-          install_args: ruby node python uv
+          install_args: ruby node
 
       # Windows' Ruby is the one Fledge's Windows runtime carries, with the
       # MSYS2 its gems compile with, all from mise.toml, as in test-windows.
@@ -326,7 +326,7 @@ jobs:
         with:
           cache_save: ${{ github.ref == 'refs/heads/trunk' }}
           version: 2026.12.10
-          install_args: http:outfit-ruby http:msys2 http:msys2-usr node python uv
+          install_args: http:outfit-ruby http:msys2 http:msys2-usr node
           add_shims_to_path: false
           mise_dir: ${{ runner.temp }}\mise
 
@@ -370,7 +370,6 @@ jobs:
           path: |
             build/dist/crosslint-*.gem
             build/dist/crosslint-*.tgz
-            build/dist/crosslint-*.whl
           if-no-files-found: error
           # As for the archive.
           overwrite: true
