@@ -25,6 +25,13 @@ WINDOWS = os.name == "nt"
 PROGRAM = "app/crosslint.cmd" if WINDOWS else "app/crosslint"
 SCRIPT = "@echo ran %*\r\n@exit /b 7\r\n" if WINDOWS else '#!/bin/sh\necho "ran $*"\nexit 7\n'
 
+ADVICE = """\
+crosslint: If your network needs a proxy, set HTTPS_PROXY to its address, such as http://proxy.example.com:8080, and run crosslint again.
+crosslint: To use CrossLint without this download, install it from npm or RubyGems.org, whose packages contain the app:
+crosslint:   npm install --global crosslint@1.2.3
+crosslint:   gem install crosslint --version 1.2.3
+"""
+
 
 class Files(http.server.SimpleHTTPRequestHandler):
     """Hands out a folder, and notes each address it was asked for, as a proxy gets it."""
@@ -149,15 +156,14 @@ class LauncherTest(unittest.TestCase):
 
         got = hashlib.sha256(b"something else").hexdigest()
         self.assertEqual(2, status)
-        self.assertIn(f"crosslint: refused what {self.release['url']} sent: its SHA-256 is {got}, and CrossLint 1.2.3's is {expected}\n", said)
+        self.assertEqual(f"{self.announcement()}crosslint: refused what {self.release['url']} sent: its SHA-256 is {got}, and CrossLint 1.2.3's is {expected}\n{ADVICE}", said)
         self.assertEqual([], list(self.folder.iterdir()))
 
     def assert_cant_download(self, reason):
         status, said = self.main()
         self.assertEqual(2, status)
         self.assertRegex(said, f"(?m)^crosslint: can't download {self.release['url']}: .*{reason}")
-        self.assertIn("\ncrosslint: If your network needs a proxy, set HTTPS_PROXY", said)
-        self.assertIn("\ncrosslint: To use CrossLint without this download, install it another way: https://", said)
+        self.assertTrue(said.endswith(ADVICE), said)
 
     def test_says_what_to_do_when_the_archive_isnt_there(self):
         self.archive.unlink()

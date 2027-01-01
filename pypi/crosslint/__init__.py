@@ -20,11 +20,13 @@ SILENCE_SECONDS = 30
 
 ADVICE = """\
 If your network needs a proxy, set HTTPS_PROXY to its address, such as http://proxy.example.com:8080, and run crosslint again.
-To use CrossLint without this download, install it another way: https://github.com/setdef/CrossLint#installation"""
+To use CrossLint without this download, install it from npm or RubyGems.org, whose packages contain the app:
+  npm install --global crosslint@{version}
+  gem install crosslint --version {version}"""
 
 
 class Failure(Exception):
-    """Why CrossLint can't start, as its person reads it."""
+    """Why the app can't be downloaded, as the person reads it."""
 
 
 def main():
@@ -40,6 +42,7 @@ def main():
         return start(folder / release["program"], sys.argv[1:])
     except Failure as failure:
         say(failure)
+        say(ADVICE.format(version=release["version"]))
     except (OSError, RuntimeError) as error:
         say(f"can't start CrossLint: {error}")
     return 2
@@ -98,7 +101,7 @@ def download(release, archive):
     if digest.hexdigest() != release["sha256"]:
         archive.unlink()
         raise Failure(
-            f"refused what {release['url']} sent: its SHA-256 is {digest.hexdigest()}, and CrossLint {release['version']}'s is {release['sha256']}\n{ADVICE}"
+            f"refused what {release['url']} sent: its SHA-256 is {digest.hexdigest()}, and CrossLint {release['version']}'s is {release['sha256']}"
         )
 
 
@@ -117,7 +120,7 @@ def received(url):
         if isinstance(error, urllib.error.HTTPError):
             error.close()
         reason = error.reason if type(error) is urllib.error.URLError else error
-        raise Failure(f"can't download {url}: {reason}\n{ADVICE}") from error
+        raise Failure(f"can't download {url}: {reason}") from error
 
 
 def start(program, arguments, windows=os.name == "nt"):
