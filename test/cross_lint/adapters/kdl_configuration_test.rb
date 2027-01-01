@@ -97,7 +97,7 @@ module CrossLint
     end
 
     def test_refuses_a_path_that_is_not_a_string
-      assert_refuses %(plugin "#{URL}"), "path= takes a string, not 1", %(plugin "#{URL}" ref="v1" path=1)
+      assert_refuses %(plugin "#{URL}" path=1), "path= takes a string, not 1", %(plugin "#{URL}" ref="v1" path=1)
     end
 
     def test_sets_the_ref_of_the_plugin_with_the_path_it_is_given_and_leaves_the_path_and_the_others_as_they_were

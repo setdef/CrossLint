@@ -80,8 +80,12 @@ module CrossLint
         def convert: (Ferro::Kdl::KdlNode node, Core::Place holder, Hash[String, Array[String]] allowed) -> Node
 
         # `node` as a place names it: its name and its first argument, as the
-        # file has them, or its name alone when it has none.
+        # file has them, and, for a `plugin`, its `path=`.
         def written: (Ferro::Kdl::KdlNode node) -> String
+
+        # The last `path=` of `node`, as the file has it, on one line, or nil
+        # when it has none.
+        def path_of: (Ferro::Kdl::KdlNode node) -> String?
 
         # The text at `span`, which reads as `value`, or `value` between
         # quotes when the text is on several lines.

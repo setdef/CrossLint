@@ -21,9 +21,8 @@ module CrossLint
           listings = @configuration.plugins
           listing = listings.fetch(index)
           source = source(listing)
-          path = listing.path
-          again = listings.take(index).any? { |other| other.name == listing.name && other.path == path }
-          raise Mistake.twice("is listed", again: listing, having: path && "path=#{path.dump}") if again
+          again = listings.take(index).any? { |other| other.name == listing.name && other.path == listing.path }
+          raise Mistake.twice("is listed", again: listing) if again
 
           found = source.base_and_folder
           return unless found

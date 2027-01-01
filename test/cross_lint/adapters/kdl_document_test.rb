@@ -33,6 +33,34 @@ module CrossLint
       assert_equal 'a.kdl: n "a\\nb"', node.place.to_s
     end
 
+    def test_names_a_plugin_by_its_path_too_as_the_file_has_it
+      source = <<~KDL
+        plugin "https://h/o" ref="v1" path="plugins/links" {
+          src-dir "a"
+        }
+        plugin "https://h/o" path=#"plugins/x"# ref="v1"
+        plugin "https://h/o" ref="v1"
+        plugin path="a"
+        other "x" path="y"
+      KDL
+      nodes = Document.new(source, "a.kdl").nodes
+
+      assert_equal [
+        %(a.kdl: plugin "https://h/o" path="plugins/links"),
+        %(a.kdl: plugin "https://h/o" path=#"plugins/x"#),
+        %(a.kdl: plugin "https://h/o"),
+        %(a.kdl: plugin path="a"),
+        %(a.kdl: other "x"),
+], nodes.map { |node| node.place.to_s }
+      assert_equal %(a.kdl: plugin "https://h/o" path="plugins/links": src-dir "a"), nodes.first.children.first.place.to_s
+    end
+
+    def test_names_a_plugin_whose_path_is_on_several_lines_on_one_line
+      node = Document.new(%(plugin "https://h/o" path="""\n  a/b\n  """\n), "a.kdl").nodes.first
+
+      assert_equal 'a.kdl: plugin "https://h/o" path="a/b"', node.place.to_s
+    end
+
     def test_finds_the_bytes_of_a_property_string_written_as_plain_text_between_quotes
       source = %(plugin "é" ref="v1"\n  other ref=#"v2"# "a"\nthird "ref" = ##"v3"## ref="v4"\n)
       document = Document.new(source, "a.kdl")

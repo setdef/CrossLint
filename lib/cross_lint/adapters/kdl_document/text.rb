@@ -88,9 +88,20 @@ module CrossLint
           identifier = node.name
           name = on_one_line(identifier.span, identifier.value)
           argument = node.entries.find { |entry| entry.name.nil? }
-          return name unless argument
+          words = [name] #: Array[String?]
+          words << on_one_line(argument.span, Text.plain(argument.value)) if argument
+          # Folders of one repository are listed under one URL.
+          words << path_of(node) if identifier.value == "plugin"
+          words.compact.join(" ")
+        end
 
-          "#{name} #{on_one_line(argument.span, Text.plain(argument.value))}"
+        private def path_of(node)
+          entry = node.entries.reverse_each.find { |each| each.name&.value == "path" }
+          return unless entry
+
+          key = entry.name #: Ferro::Kdl::KdlIdentifier
+          text = @source.byteslice((key.span.begin)...(entry.span.end)).to_s
+          text.match?(/\R/) ? "path=#{Text.plain(entry.value).to_s.dump}" : text
         end
 
         private def on_one_line(span, value)

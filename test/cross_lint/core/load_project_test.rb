@@ -275,7 +275,7 @@ module CrossLint
 
       assert_mistake CONFIG, %(plugin "#{URL}"), %(is named "same", as plugin "#{URL} (plugins/a/same)" is, since a plugin's name is its folder's name),
         plugins: both, manifests:, shared_plugins: shared
-      assert_mistake CONFIG, %(plugin "#{URL}"), %(is listed twice with path="plugins/a/same"; keep one),
+      assert_mistake CONFIG, %(plugin "#{URL}"), %(is listed twice; keep one),
         plugins: [both.first, both.first.with(ref: "v1.2.1")], manifests:, shared_plugins: shared
     end
 

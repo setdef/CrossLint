@@ -25,7 +25,7 @@ warnings "all"
 ```
 <!-- SPDX-SnippetEnd -->
 
-CrossLint finds the configuration by looking in the current folder and then in each folder above it, or from `-C`'s folder. A project with no configuration, or one that lists no plugin, stops CrossLint with exit status 2, since no check would run. Any node or property this page doesn't list stops CrossLint the same way, with the nearest valid spelling where one is close. The message starts with the file, then names the node with each node it is inside, by its name and its first argument as the file has them:
+CrossLint finds the configuration by looking in the current folder and then in each folder above it, or from `-C`'s folder. A project with no configuration, or one that lists no plugin, stops CrossLint with exit status 2, since no check would run. Any node or property this page doesn't list stops CrossLint the same way, with the nearest valid spelling where one is close. The message starts with the file, then names the node with each node it is inside, by its name and its first argument as the file has them, and a `plugin` by its `path` too:
 
 <!--
 SPDX-SnippetBegin

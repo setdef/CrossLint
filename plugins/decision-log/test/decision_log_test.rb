@@ -175,7 +175,7 @@ module CrossLint
   }.each do |settings, message|
         mistake = assert_raises(Mistake, settings) { check({}, settings:) }
 
-        assert_equal %(.config/crosslint/config.kdl: plugin "#{URL}": #{message}), mistake.text, settings
+        assert_equal %(.config/crosslint/config.kdl: plugin "#{URL}" path="plugins/decision-log": #{message}), mistake.text, settings
       end
     end
 
