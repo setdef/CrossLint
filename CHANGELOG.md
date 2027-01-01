@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2027-01-01
+
 ### Fixed
 
 - `--help` and the command reference say that `--silent` also prints the line before each network request, that `--quiet` leaves out only parts of a check's output, so a command still prints what it wrote, and that color covers a violation's whole message, red for an error and yellow for a warning.
@@ -176,7 +178,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/setdef/CrossLint/releases/tag/v0.7.1
 [0.7.0]: https://github.com/setdef/CrossLint/releases/tag/v0.7.0
 [0.6.0]: https://github.com/setdef/CrossLint/releases/tag/v0.6.0
 [0.5.0]: https://github.com/setdef/CrossLint/releases/tag/v0.5.0
