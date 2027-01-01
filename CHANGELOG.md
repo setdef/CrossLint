@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
 ### Changed
 
 - Every archive carries Ruby 4.1.0, which a `(crosslint)"ruby"` helper runs on and the third line of `crosslint --version` names. Before, it carried Ruby 4.1.0-preview2. Ruby's `String#crypt` changed with it: on Windows it raises `NotImplementedError`, and on Linux it raises `Errno::EINVAL` for a salt of a method it doesn't compute, such as yescrypt's `$y$`.
@@ -170,7 +172,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/setdef/CrossLint/releases/tag/v0.7.0
 [0.6.0]: https://github.com/setdef/CrossLint/releases/tag/v0.6.0
 [0.5.0]: https://github.com/setdef/CrossLint/releases/tag/v0.5.0
 [0.4.5]: https://github.com/setdef/CrossLint/releases/tag/v0.4.5
