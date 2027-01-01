@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** CrossLint takes the encoding of arguments and paths from the locale, as other Ruby programs do, and a helper on CrossLint's Ruby reads a file in that encoding unless it gives another. In 0.9.0, both were UTF-8 in any locale. In a locale that isn't UTF-8, such as `LC_ALL=C`, CrossLint can now stop with `stopped on a bug in CrossLint` and an encoding error, at an argument that isn't ASCII or in a project with such characters in its folder and file names. Run it in a UTF-8 locale.
+
 ### Fixed
 
 - The `decision-log` shared plugin takes a record's number from the digits its name starts with, so `12_3-use-ruby.md` is record 12. In 0.9.0 it was record 123, so a citation of record 12 matched nothing.

@@ -1,15 +1,8 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# A project's names and text are UTF-8 whatever the locale is. Ruby gives
-# this encoding to each path it makes from here on, the paths of CrossLint's
-# files included, so it is set before those load.
-Encoding.default_external = Encoding::UTF_8
-
 require_relative "../lib/cross_lint"
 
 module CrossLint
-  # Ruby tagged the arguments with the locale's encoding before this ran.
-  arguments = ARGV.map { |argument| argument.dup.force_encoding(Encoding::UTF_8) }
-  exit CLI.new(arguments, out: $stdout, err: $stderr, env: ENV).run
+  exit CLI.new(ARGV, out: $stdout, err: $stderr, env: ENV).run
 end
