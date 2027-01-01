@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.4] - 2027-01-01
+
 ### Fixed
 
 - `crosslint --help` and the help of a plugin's commands say that CrossLint refuses a shared plugin's URL with a user name, a password, a query, or a fragment, and don't print the URL. Before, they printed it in the message about another mistake, such as the same URL listed twice, so a password in it could end up in a log. `crosslint check` and `crosslint update` refuse such a URL with white space before it too, where they printed it as an unknown built-in plugin.
@@ -199,7 +201,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.7.3...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.7.4...HEAD
+[0.7.4]: https://github.com/setdef/CrossLint/releases/tag/v0.7.4
 [0.7.3]: https://github.com/setdef/CrossLint/releases/tag/v0.7.3
 [0.7.2]: https://github.com/setdef/CrossLint/releases/tag/v0.7.2
 [0.7.1]: https://github.com/setdef/CrossLint/releases/tag/v0.7.1
