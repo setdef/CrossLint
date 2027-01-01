@@ -286,7 +286,7 @@ module CrossLint
               first = from.code
               last = to.code
               refuse("has a range in a class that ends before it starts, #{from.source}-#{to.source}") if first > last
-              found << Member.new(text: "#{from.text}-#{to.text}", spans: [Span.new(first:, last:)], code: nil, source: "#{from.source}-#{to.source}")
+              found << from.with(text: "#{from.text}-#{to.text}", spans: [Span.new(first:, last:)])
               index += 3
             else
               found << from

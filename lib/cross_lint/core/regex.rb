@@ -11,7 +11,7 @@ module CrossLint
       # after it.
       TOKEN = /\\(?:[pP]\{[^}]*\}|.)|\{[A-Za-z_]\w*\}|\(\?[A-Za-z]*(?:-[A-Za-z]*)?[:)]|\[:\^?[A-Za-z]+:\]|\{,\d+\}|./m
 
-      PLACEHOLDER = /\A\{([A-Za-z_]\w*)\}\z/
+      PLACEHOLDER = /\A\{([A-Za-z_]\w*)\}/
 
       # Ruby reads an escape of any other letter as the letter alone, with
       # no error.
