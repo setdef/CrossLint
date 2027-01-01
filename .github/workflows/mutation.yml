@@ -6,8 +6,9 @@
 # is the measure.
 #
 # On Linux, tasks/setup.rb installs the tools, the bundle, and the packages
-# the test fixtures lock, as in fast.yml. Then the gem of pym, which
-# mise.toml pins by its SHA-256, goes into the Ruby that runs the tests, and
+# the test fixtures lock, as in fast.yml. Then pym, from RubyGems.org, goes
+# into the Ruby that runs the tests, at a version that
+# docs/contributors/README.md has too: change them together. Then
 # `pym verify` runs with the options of .config/pym/config.kdl: its scope
 # (lib/, lib/cross_lint/testing/ included, and the Ruby files of the
 # plugins) and its andon, the miss rate over which pym exits with status 1.
@@ -82,7 +83,7 @@ jobs:
         run: mise x -- ruby tasks/setup.rb
 
       - name: Install pym into the Ruby that runs the tests
-        run: mise x -- gem install --local --no-document "$(mise where http:pym-gem)/pym.gem"
+        run: mise x -- gem install pym -v 0.4.1 --no-document
 
       # pym runs by name, never through bundle exec: it sets up the bundle
       # from BUNDLE_PATH itself. The reporters leave out the progress
