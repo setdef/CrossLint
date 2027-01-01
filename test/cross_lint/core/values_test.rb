@@ -143,6 +143,10 @@ class CoreValuesTest < Minitest::Test
     assert_equal [a], a.piece_conditions
   end
 
+  def test_the_line_of_a_piece_with_several_matches_is_that_of_its_first
+    assert_equal 3, Piece.new(name: "test", path: "a_test.rb", exists: true, lines: [3, 7]).line
+  end
+
   def test_an_artifact_finds_its_piece_by_name
     test = PieceDeclaration.new(name: "test", pattern: PathPattern.new(source: "test/{path}_test.rb"), place: Place.new(file: "plugin.kdl", line: 2))
     sig = PieceDeclaration.new(name: "sig", pattern: PathPattern.new(source: "sig/{path}.rbs"), place: Place.new(file: "plugin.kdl", line: 3))

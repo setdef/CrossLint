@@ -166,6 +166,16 @@ class CheckTest < Minitest::Test
 
     assert_equal ["fault in plugin routes: artifact route captured nothing for {controller} at config/routes.rb:2"],
       check(project(empty), files: [], contents: { "config/routes.rb" => %(get "/", to: "home#a"\nget "/cart", to: "#show"\n) }).faults.map(&:line)
+    # {route} is used only in the name, and {action} only in a piece's regex.
+    # No code raised either fault, so neither has a trace.
+    unnamed = [ROUTE.sub('(?<route>[^"]+)', '(?<route>[^"]*)'), %(get "", to: "home#a"\n)]
+    actionless = [ROUTE.sub('(?<action>\\w+)', '(?<action>\\w*)'), %(get "/", to: "home#"\n)]
+    [["route", *unnamed], ["action", *actionless]].each do |capture, source, routes|
+      faults = check(project(routes_plugin(source)), files: [], contents: { "config/routes.rb" => routes }).faults
+
+      assert_equal [["fault in plugin routes: artifact route captured nothing for {#{capture}} at config/routes.rb:1", []]],
+        faults.map { [it.line, it.trace] }
+    end
     assert_equal [
 "fault in plugin routes: artifact route has two artifacts named config/routes.rb, config/routes.rb:1 and config/routes.rb:2; " \
   "a name PATTERN tells them apart",
@@ -173,11 +183,27 @@ class CheckTest < Minitest::Test
       check(project(routes_plugin(name: nil)), files: [], contents: { "config/routes.rb" => ROUTES }).faults.map(&:line)
   end
 
-  def test_finds_no_piece_out_of_the_project_whatever_a_capture_holds
-    contents = { "config/routes.rb" => %(get "/", to: "../../../etc/passwd#x"\n) }
+  # A capture comes from a file's text. A path that leaves the project, or
+  # that has an empty, "." or ".." segment, has no file, and CrossLint never
+  # reads it, even when the port would answer for it.
+  def test_neither_finds_nor_reads_a_piece_out_of_the_project_whatever_a_capture_holds
+    ["../../../etc/passwd", "./passwd", "/etc/passwd"].each do |controller|
+      path = "app/controllers/#{controller}_controller.rb"
+      contents = { "config/routes.rb" => %(get "/", to: "#{controller}#x"\n), path => "def x\n" }
 
-    assert_equal ["no action in app/controllers/../../../etc/passwd_controller.rb, which isn't a file"],
-      check(project(routes_plugin), files: [], contents:).findings.select { it.policy == "has-action" }.map(&:message)
+      assert_equal ["no action in #{path}, which isn't a file"],
+        check(project(routes_plugin), files: [], contents:).findings.select { it.policy == "has-action" }.map(&:message)
+    end
+  end
+
+  def test_finds_no_piece_at_a_path_that_ends_with_a_slash_since_a_capture_does
+    piece = PieceDeclaration.new(name: "views", pattern: PathPattern.new(source: "app/views/{folder}", captures: %w[folder]), place: Place.new(file: ".config/tests/plugin.kdl", line: 4))
+    page = ArtifactDeclaration.new(name: "page", primary: PathPattern.new(source: "config/pages"), pieces: [piece], place: Place.new(file: ".config/tests/plugin.kdl", line: 1),
+      regex: Regex.new(source: "(?<folder>[a-z/]+)"), name_pattern: nil)
+    pages = plugin("pages", artifacts: [page], policies: [policy("has-views", rules: [rule(piece: "views")], applies_to: "page")])
+
+    assert_equal ["no views file at app/views/cart/"],
+      check(project(pages), files: ["app/views/cart/"], contents: { "config/pages" => "cart/\n" }).findings.map(&:message)
   end
 
   def test_stops_a_plugin_at_a_fault_when_a_primarys_regex_runs_past_its_time_limit
@@ -710,6 +736,17 @@ Notice.new(place: Place.new(file: ".config/tests/plugin.kdl", line: 2),
     step = ScriptedStep.new(paid_off: ordered.reverse)
 
     assert_equal ordered, check(project(stepped), files: [], steps: { "track-debt" => step }).findings
+  end
+
+  # A violation and a paid-off entry about a whole file come before a
+  # violation on line 1 of it.
+  def test_orders_what_is_about_a_whole_file_before_what_is_about_its_first_line
+    on_line = debt_violation.with(artifact: "lib/a.rb", path: "lib/a.rb", line: 1, message: "a")
+    whole = on_line.with(line: nil, message: "z")
+    entry = paid_off("lib/a.rb").with(plugin: "debt", policy: "has-debt", message: "m")
+    step = ScriptedStep.new(violations: [on_line, whole], paid_off: [entry])
+
+    assert_equal [entry, whole, on_line], check(project(stepped), files: [], steps: { "track-debt" => step }).findings
   end
 
   def test_reports_a_steps_warnings_only_at_the_normal_verbosity_and_never_fails_on_them
