@@ -18,12 +18,17 @@ module CrossLint
     # Raises the mistake it holds for a folder when it is asked for the
     # minimum version of the manifest there.
     class BrokenManifests < Adapters::MemoryPluginManifests
-      def initialize(mistakes)
+      def initialize(mistakes, others = Adapters::MemoryPluginManifests.new)
         super()
         @mistakes = mistakes
+        @others = others
       end
 
-      def minimum(root, folder, repository: nil) = @mistakes.key?(File.expand_path(folder, root)) ? raise(@mistakes.fetch(File.expand_path(folder, root))) : nil
+      def minimum(root, folder, repository: nil)
+        raise @mistakes.fetch(File.expand_path(folder, root)) if @mistakes.key?(File.expand_path(folder, root))
+
+        @others.minimum(root, folder, repository:)
+      end
     end
 
     # Sets each ref, as the configuration port should, and keeps what it was
@@ -302,9 +307,21 @@ module CrossLint
       result = update_plugins(configuration, shared).call(APP)
 
       assert_equal [
-  "#{ONE}: moved from v1.0.0 to v1.1.0; skipped v1.2.0, which has a plugin.kdl this CrossLint can't read: plugin.kdl: crosslint: has " \
-    "no min=, as this is CrossLint 1.4.0",
+  "#{ONE}: moved from v1.0.0 to v1.1.0; skipped v1.2.0, which has a mistake: plugin.kdl: crosslint: has no min=",
   ], result.lines
+    end
+
+    def test_names_its_version_only_for_the_tags_that_need_a_newer_crosslint_keeping_the_order
+      configuration, shared = project([listing(ONE, "v1.0.0")], { ONE => %w[v1.0.0 v1.1.0 v1.2.0 v1.3.0 v1.4.0] }, { "v1.4.0" => "2", "v1.2.0" => "3", "v1.1.0" => "4" })
+      broken = Mistake.new("isn't valid KDL", place: Core::Place.new(file: "plugin.kdl"))
+      @manifests = BrokenManifests.new({ File.expand_path("/cache/v1.3.0") => broken }, @manifests)
+      result = update_plugins(configuration, shared).call(APP)
+
+      assert_equal [
+"#{ONE}: stays at v1.0.0; skipped v1.4.0, which needs CrossLint 2 or later, as this is CrossLint 1.4.0; " \
+  "skipped v1.3.0, which has a mistake: plugin.kdl: isn't valid KDL; " \
+  "skipped v1.2.0, which needs CrossLint 3 or later, and v1.1.0, which needs CrossLint 4 or later, as this is CrossLint 1.4.0",
+      ], result.lines
     end
 
     def test_stops_at_a_tag_it_cant_fetch_naming_the_plugin_and_the_tag_and_changes_nothing
@@ -377,7 +394,7 @@ module CrossLint
       @manifests = BrokenManifests.new(File.expand_path("/cache/v1.2.0") => broken)
       update_plugins(configuration, shared, debug: debug = Memory::MemoryDebugOutput.new).call(APP)
 
-      assert_equal ["#{ONE}: skips v1.2.0, which has a plugin.kdl this CrossLint can't read: plugin.kdl: crosslint: has no min=, as this is CrossLint 1.4.0"],
+      assert_equal ["#{ONE}: skips v1.2.0, which has a mistake: plugin.kdl: crosslint: has no min="],
         debug.written("tag").grep(/ skips /)
     end
 

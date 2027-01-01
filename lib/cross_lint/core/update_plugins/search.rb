@@ -63,22 +63,22 @@ module CrossLint
         end
 
         private def readable(current, candidates)
-          skipped = [] #: Array[[String, String]]
+          skipped = [] #: Array[SkippedTag]
           found = candidates.find do |tag|
-            reason = unreadable(tag)
-            skipped << [tag.text, reason] if reason
-            @debug&.write("tag") { tried(tag, reason) }
-            reason.nil?
+            skip = unreadable(tag)
+            skipped << skip if skip
+            @debug&.write("tag") { tried(tag, skip) }
+            skip.nil?
           end
           @debug&.write("tag") { "#{@listing.shown}: takes no tag above #{current.text}, so it stays" } unless found
           [found || current, skipped]
         end
 
-        private def tried(tag, reason)
+        private def tried(tag, skip)
           shown = @listing.shown
-          return "#{shown}: takes #{tag.text}, whose manifest this CrossLint reads" unless reason
+          return "#{shown}: takes #{tag.text}, whose manifest this CrossLint reads" unless skip
 
-          "#{shown}: skips #{tag.text}, which #{reason}, as this is CrossLint #{@tags.crosslint}"
+          "#{shown}: skips #{skip.listed}#{skip.because(@tags.crosslint)}"
         end
 
         private def unreadable(tag)

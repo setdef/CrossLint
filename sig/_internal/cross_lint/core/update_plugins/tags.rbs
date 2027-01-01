@@ -18,12 +18,11 @@ module CrossLint
         # them, listed once. Raises FetchError when they can't be listed.
         def listed: (String url) -> Array[String]
 
-        # Why this CrossLint can't read the manifest in folder `path` of
-        # the repository at `url`, at `tag`, which it fetches, or nil when
-        # it can: the manifest's minimum version is newer, or its
-        # crosslint line is one this CrossLint can't read. Raises
-        # FetchError when the tag can't be fetched.
-        def unreadable: (String url, String tag, String path) -> String?
+        # Why an update passes over `tag` of the repository at `url`, which
+        # it fetches, or nil when it can take it: the manifest in folder
+        # `path` has a newer minimum version, or a mistake that hides its
+        # minimum version. Raises FetchError when the tag can't be fetched.
+        def unreadable: (String url, String tag, String path) -> SkippedTag?
 
         private
 
@@ -33,9 +32,8 @@ module CrossLint
 
         @listed: Hash[String, Array[String]]
 
-        # Why this CrossLint can't read the manifest in `path` of `folder`,
-        # or nil when it can.
-        def unread: (String folder, String path) -> String?
+        # `unreadable` for the tag `tag`, whose files are in `folder`.
+        def unread: (String tag, String folder, String path) -> SkippedTag?
       end
     end
   end

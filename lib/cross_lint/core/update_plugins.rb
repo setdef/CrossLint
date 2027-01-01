@@ -37,10 +37,9 @@ module CrossLint
       end
 
       private def skips(crosslint)
-        return "" if skipped.empty?
-
-        tags = skipped.map { |tag, reason| "#{tag}, which #{reason}" }
-        "; skipped #{tags.join(', and ')}, as this is CrossLint #{crosslint}"
+        # Tags next to each other share the reason the clause ends with.
+        clauses = skipped.chunk(&:needs_newer).map { |_, tags| "; skipped #{tags.map(&:listed).join(', and ')}#{tags.first.because(crosslint)}" }
+        clauses.join
       end
 
       private def incompatible

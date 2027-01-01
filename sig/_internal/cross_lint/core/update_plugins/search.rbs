@@ -59,16 +59,16 @@ module CrossLint
         # can't read it. It fetches the candidates in turn, so a tag below
         # the one found is never fetched, and the one found is in the cache
         # for the check that follows.
-        def readable: (VersionTag current, Array[VersionTag] candidates) -> [VersionTag, Array[[String, String]]]
+        def readable: (VersionTag current, Array[VersionTag] candidates) -> [VersionTag, Array[SkippedTag]]
 
         # What the search says under "tag" of `tag`, which it fetched to
-        # read its manifest: that it takes it, or skips it for `reason`.
-        def tried: (VersionTag tag, String? reason) -> String
+        # read its manifest: that it takes it, or skips it as `skip` says.
+        def tried: (VersionTag tag, SkippedTag? skip) -> String
 
-        # Why this CrossLint can't read the plugin at `tag`, which it
-        # fetches, or nil when it can. Raises Mistake when the tag can't be
+        # Why the update passes over `tag`, which it fetches, or nil when
+        # it can take it. Raises Mistake when the tag can't be
         # fetched.
-        def unreadable: (VersionTag tag) -> String?
+        def unreadable: (VersionTag tag) -> SkippedTag?
 
         # A Mistake that says `message`, at the listing's place.
         def mistake: (String message) -> Mistake

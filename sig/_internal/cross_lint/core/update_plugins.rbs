@@ -21,17 +21,16 @@ module CrossLint
       attr_reader newer: Array[String]
 
       # Each tag above `newest` that the update would have moved to, the
-      # highest first, with why this CrossLint can't read its manifest,
-      # such as `["v1.3.0", "needs CrossLint 1.5 or later"]`.
-      attr_reader skipped: Array[[String, String]]
+      # highest first, with why it didn't.
+      attr_reader skipped: Array[UpdatePlugins::SkippedTag]
 
       # An update with these fields, `newer` and `skipped` empty when left
       # out.
-      def self.new: (listing: ListedPlugin, newest: String?, ?newer: Array[String], ?skipped: Array[[String, String]]) -> instance
+      def self.new: (listing: ListedPlugin, newest: String?, ?newer: Array[String], ?skipped: Array[UpdatePlugins::SkippedTag]) -> instance
 
       # An update with these fields, `newer` and `skipped` empty when left
       # out.
-      def initialize: (listing: ListedPlugin, newest: String?, ?newer: Array[String], ?skipped: Array[[String, String]]) -> void
+      def initialize: (listing: ListedPlugin, newest: String?, ?newer: Array[String], ?skipped: Array[UpdatePlugins::SkippedTag]) -> void
 
       # Whether the plugin is at its newest tag already.
       def current?: () -> bool
@@ -48,8 +47,8 @@ module CrossLint
       # The update as a line says it, for an update that only listed what
       # it would change when `dry_run`, by the CrossLint whose version is
       # `crosslint`: the plugin and its URL, and what moved, would move,
-      # or stays, each tag skipped since this CrossLint can't read it,
-      # with why, and the newer incompatible versions, with the highest,
+      # or stays, each tag skipped, with why, naming `crosslint` only for
+      # the tags that need a newer one, and the newer incompatible versions, with the highest,
       # which `crosslint update --latest` moves to unless this CrossLint
       # can't read it, and then to the newest tag below it that it can
       # read.
@@ -61,7 +60,7 @@ module CrossLint
       def what: (bool dry_run) -> String
 
       # What the line says of the tags the update skipped, naming
-      # `crosslint`, or an empty string when it skipped none.
+      # `crosslint` for those that need a newer one, or an empty string when it skipped none.
       def skips: (Version crosslint) -> String
 
       # What the line says of the newer incompatible versions, or an

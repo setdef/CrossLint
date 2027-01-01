@@ -1,0 +1,33 @@
+module CrossLint
+  module Core
+    class UpdatePlugins
+      # A tag an update passes over, and why: it needs a newer CrossLint,
+      # or its manifest has a mistake.
+      class SkippedTag < Data
+        # The tag's name, such as "v1.3.0".
+        attr_reader tag: String
+
+        # Why, said to finish "v1.3.0, which", such as "needs CrossLint
+        # 1.5 or later".
+        attr_reader why: String
+
+        # Whether a newer CrossLint is what the tag needs.
+        attr_reader needs_newer: bool
+
+        # A skipped tag with these fields.
+        def self.new: (tag: String, why: String, needs_newer: bool) -> instance
+
+        # A skipped tag with these fields.
+        def initialize: (tag: String, why: String, needs_newer: bool) -> void
+
+        # The tag and why, as a line lists it.
+        def listed: () -> String
+
+        # What a clause that lists the tag ends with: the version of the
+        # CrossLint `crosslint`, when the tag needs a newer one, or an empty
+        # string.
+        def because: (Version crosslint) -> String
+      end
+    end
+  end
+end

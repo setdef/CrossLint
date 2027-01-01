@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The `decision-log` shared plugin takes a record's number from the digits its name starts with, so `12_3-use-ruby.md` is record 12. In 0.9.0 it was record 123, so a citation of record 12 matched nothing.
 - A message about a `plugin` line with a `path` gives the `path` too, as `plugin "https://github.com/OWNER/REPO" path="plugins/links": needs ref=, a tag or a full commit SHA`. Before, two plugins listed from one repository read alike.
+- `crosslint update` names the CrossLint that runs it only for a tag that needs a newer CrossLint. A tag with a broken `plugin.kdl` is listed with its mistake alone, as `skipped v1.1.0, which has a mistake: plugin.kdl: isn't valid KDL: No closing '}' for child block`. Before, the line said that this CrossLint couldn't read the file, and gave its version as the reason.
 
 ## [0.9.0] - 2027-01-01
 
