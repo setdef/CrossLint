@@ -143,15 +143,38 @@ Without `-s`, `pym` makes red rabbits from every file in scope: more than ten th
 
 ## Continuous integration
 
-GitHub runs three workflows for a push to `trunk`, and `ci.yml` also runs for a tag. `ci.yml` starts a fourth, `docs.yml`, after a release, and a fifth, `mutation.yml`, runs on a schedule.
+GitHub runs two workflows for a push to `trunk`, `fast.yml` and `ci.yml`, and a third, `build-cop.yml`, when a run of either ends. `ci.yml` starts a fourth, `docs.yml`, after a release, and a fifth, `mutation.yml`, runs on a schedule.
 
-- [`fast.yml`](../../.github/workflows/fast.yml) runs for each push to `trunk` and each pull request. On Linux, it sets the clone up with `tasks/setup.rb` and runs `rake check`, so that each commit gets a verdict.
-- [`ci.yml`](../../.github/workflows/ci.yml) runs on pushes to `trunk` in batches, for every pull request, and for each pushed tag that starts with `v`. It runs `rake check` on Linux, and the tests on macOS and Windows. For a tag, it also builds the app with Fledge for each platform, smoke-tests each archive, and calls the release workflow of `setdef/Cutter`, which publishes the release, dates it in the changelog, and runs `set-version.sh` on `trunk`, so that the version lines of `trunk` follow each release. [`.config/cutter.yml`](../../.config/cutter.yml) has its settings. On `trunk`, that last job only reports in the run's summary the version that the commit would release as.
-- [`build-cop.yml`](../../.github/workflows/build-cop.yml) watches both workflows on `trunk`. When a run is red, it runs the failed jobs again. When they fail again, it finds the commit that broke `trunk`, bisecting the batch when the run tested several commits, and reverts that commit.
+- [`fast.yml`](../../.github/workflows/fast.yml) runs for each push to `trunk` or a release branch, and for each pull request. On Linux, it sets the clone up with `tasks/setup.rb` and runs `rake check`, so that each commit gets a verdict.
+- [`ci.yml`](../../.github/workflows/ci.yml) runs on pushes to `trunk` in batches, for every pull request, and for the tag `v1.0.0`. It runs `rake check` on Linux, and the tests on macOS and Windows. It also builds the app with Fledge for each platform, and smoke-tests each archive. Its first and last jobs call `setdef/Cutter`, which [releases](#releases) what the run tested.
+- [`build-cop.yml`](../../.github/workflows/build-cop.yml) calls the build cop of `setdef/Cutter`, which watches both workflows on `trunk`. When a run is red, the build cop runs the failed jobs again. When they fail again, it takes back Cutter's commit for the release, if the run made one, finds the commit that broke `trunk`, bisecting the batch when the run tested several commits, and reverts that commit.
 - [`docs.yml`](../../.github/workflows/docs.yml) builds [the documentation site](#the-documentation-site) and publishes it to GitHub Pages. `ci.yml`'s last job starts it after a release, and you can start it by hand. The build cop doesn't watch it, since publishing the site can fail for a reason that no commit caused.
 - [`mutation.yml`](../../.github/workflows/mutation.yml) runs every night, and when started by hand, on Linux. It sets the clone up as `fast.yml` does, installs `pym` into the Ruby that runs the tests, and runs a full verification, which fails the job when `pym` pulls the andon cord or can't finish. It keeps the verification log as the artifact `error-proofing-verification-log`. The build cop doesn't watch it, so a red run reverts no commit.
 
 The comment at the top of each workflow file describes it in full.
+
+## Releases
+
+A push to `trunk` releases CrossLint when `CHANGELOG.md` lists something under `## [Unreleased]`. Nobody picks the version, pushes a tag, or dates the changelog: [Cutter](https://github.com/setdef/Cutter/blob/v3.2.0/docs/README.md) does, in the run of `ci.yml` that the push starts.
+
+1. Before the tests, Cutter pushes a commit to `trunk`, such as `chore: release v0.6.0`, with the next version in `crosslint.usage.kdl`, `Gemfile.lock`, and `docs/reference/cli.md`, and with a dated heading in the changelog over the entries.
+2. The run's other jobs test that commit and build its archives.
+3. Once every job has passed, Cutter tags the commit, and publishes the GitHub release with the archives, `SHA256SUMS`, and the changelog's entries.
+
+When a job fails twice, the build cop takes Cutter's commit back, and the entries are under `## [Unreleased]` again.
+
+- **Start an entry with `**Breaking:**` when the change breaks something people rely on.** Cutter chooses the version from the entries: a breaking one, or any under `### Removed`, raises the middle number before 1.0.0, and the others raise the last. Without the marker, people's tools install the change as if it were safe: [How Cutter picks a version](https://github.com/setdef/Cutter/blob/v3.2.0/docs/explanation/versions.md).
+- **Land a change without its entry to keep it out of a release's notes until it's ready,** and add the entry when it is. The code goes out with the next release either way, so it has to be fit to ship.
+- **After a rebase, look where your entry went.** When Cutter has dated the section meanwhile, Git can put the entry under the released version's heading without a conflict. Move it back to `## [Unreleased]`.
+- **Leave the version in the files alone.** Cutter never lowers a number, and releases nothing while a file states a higher one than the next release's. [`.config/cutter.yml`](../../.config/cutter.yml) lists the places that state it.
+- **1.0.0 is the maintainer's.** Cutter releases it only when its commit and the tag `v1.0.0` are pushed together: [How to release 1.0.0](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/release-1.0.md).
+- **Move every pin of Cutter together,** in `ci.yml` and `build-cop.yml`, and the release in the first line of `.config/cutter.yml`. Then check the project with the `cutter` of that release, from [Cutter's releases](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/get-cutter.md):
+
+  ```console
+  $ cutter lint --places
+  ```
+
+To stop a release that is under way, follow [How to stop a release](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/stop-a-release.md). When Cutter needs a person, it files an issue in this repository, labeled `cutter`, that says what to do.
 
 ## The documentation site
 

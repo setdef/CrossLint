@@ -1,19 +1,26 @@
-# Cutter's settings, which its release workflow reads (setdef/Cutter,
-# docs/reference/release.md at the tag that ci.yml's Release job pins).
-#
-# A run on trunk releases nothing: releasing a trunk run's commit would
-# need the build jobs on trunk and a job that calls Cutter's version
-# workflow, which ci.yml has neither of. A tag's push releases.
-release-without-tag: false
+# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/v3.2.0/schema/cutter.schema.json
 
-# After a release, Cutter's record step runs this command on trunk, so that
-# trunk's version lines follow each release. Cutter's version-files setting
-# would do the same before the tag, in a commit the tag then waits for.
-record-command: .github/scripts/set-version.sh "$CUTTER_VERSION"
+# Cutter's settings, which its jobs in ci.yml and build-cop.yml read
+# (setdef/Cutter, docs/reference/settings.md at the tag that they pin).
 
-# Without this list, Cutter finds files that state the previous release's
-# version, and stops a tag whose tree states another version. A tag's tree
-# states the version of the commit it names, and its run stamps the tag's
-# version into the build with set-version.sh, so no file is kept in step
-# before a tag.
-version-files: []
+# Fast runs for each push to trunk, so the build cop learns from its red run
+# which commit broke trunk before it bisects a red run of CI.
+per-push-workflow: fast.yml
+
+# The three files that state CrossLint's version: the spec, which the app
+# prints and the gemspec reads; the lockfile, since a frozen bundle refuses
+# one whose version isn't the gemspec's; and the reference that usage
+# generates from the spec. Cutter finds none of them by their names.
+version-files:
+  # Without `below`, Cutter would take the line of min_usage_version, which
+  # comes first and has the same text before its number.
+  - path: crosslint.usage.kdl
+    below: 'bin "crosslint"'
+    before: 'version "'
+    after: '"'
+  - path: Gemfile.lock
+    kind: Gemfile.lock
+    name: cross_lint
+  - path: docs/reference/cli.md
+    before: "- **Version:** "
+    after: ""

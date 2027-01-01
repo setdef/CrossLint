@@ -10,8 +10,7 @@
 # carry coverage/ into the archive. The script refuses to build when the
 # folder holds a file Git doesn't track, ignored or not, and lists them.
 # The bundle goes outside the checkout for the same reason, unless
-# BUNDLE_PATH says where. A tracked file may be changed, as set-version.sh
-# changes the files that hold the version in a tag's run. After that
+# BUNDLE_PATH says where. A tracked file may be changed. After that
 # check, tasks/release_gems.rb fetches the files of the gems that only a
 # GitHub release holds, for the platform this computer runs, into
 # vendor/cache, which Fledge leaves out of the app, Bundler installs the

@@ -1,6 +1,6 @@
-# The full run, for every push to trunk in batches, for every push of a
-# v tag, for every pull request, and for a run started by hand
-# (workflow_dispatch).
+# The full run, for every push to trunk in batches, for every push to a
+# release branch, for the push of the tag v1.0.0, for every pull request,
+# and for a run started by hand or by Cutter (workflow_dispatch).
 #
 # On each system, tasks/setup.rb installs the tools, the bundle, and the
 # packages the test fixtures lock (rake fixtures), a setup step that no
@@ -21,62 +21,37 @@
 # then runs rake test:quarantined, the tests with the flaky ones
 # test/quarantine.yml lists, which warns when it fails and fails no job.
 #
-# For a tag, and for a run started by hand on any branch but trunk and a
-# bisect/ branch, the run also builds the app with Fledge on each platform
-# in the README's Compatibility table, packs it as
+# Every run also builds the app with Fledge on each platform in the
+# README's Compatibility table, packs it as
 # crosslint-VERSION-PLATFORM.tar.gz (.zip on Windows), runs `rake
 # build:check` on the app it built, and unpacks each archive on a computer
 # of the same platform, with no Ruby on PATH, to run `crosslint --version`
-# and `crosslint --help`. A run on trunk skips those jobs, so its runs
-# don't wait for their runners, and runs the same jobs whoever started it:
-# a push, a person by hand, the build cop after a revert, or Cutter after
-# its record commit. A run on a bisect/ branch, which the build cop starts
-# to try one commit of a red batch, skips them too, and runs the Release
-# job as a trunk run does, where Cutter passes it with a notice. So the
-# build cop (build-cop.yml) judges every run on trunk, and every trial, by
-# the jobs a push's run has, and a job that a push's run lacks can't make
-# it revert a commit. To build the archives of a commit on trunk by hand,
-# start the run on a tag or on another branch at that commit.
+# and `crosslint --help`. So a commit that breaks the build turns its own
+# run red, and the build cop (build-cop.yml) can find and revert it. Those
+# jobs have no condition that leaves them out: Cutter releases nothing from
+# a run in which GitHub skipped a job, and the build cop takes a job that
+# passed a trial for one that did its work.
 #
 # On trunk one push's run goes and one waits, and a newer push replaces the
 # run that waits and never the one that goes, so every run that starts
 # finishes, and it proves the commit at its head. A run started by hand
-# goes beside them, and no push replaces or cancels it. When a run on trunk
-# fails, the build cop runs its failed jobs again, and when they fail
-# again, it reverts the commit that broke trunk. The risk left: when
-# GitHub's API fails the Release job on trunk and fails it again on the
-# build cop's rerun, the build cop counts the job as failed and can revert
-# a commit that every check passed.
+# goes beside them, and no push replaces or cancels it.
 #
-# How a release is cut. The Release job calls Cutter's release workflow
-# (setdef/Cutter, docs/reference/release.md at the tag the job pins), with
-# release-without-tag set to false in .config/cutter.yml, so that only a
-# tag's push releases. On a trunk run, it publishes nothing, and writes in
-# the run's summary and in its log the version the commit would release
-# as, worked out from the entries under CHANGELOG.md's Unreleased section
-# since the last release. To release, push an annotated tag of that
-# version on that commit: `git tag -a v0.5.0 -m v0.5.0 COMMIT`, then `git
-# push origin v0.5.0`. Nobody commits a version or a date first. The tag's
-# run writes the tag's version into the checkout
-# (.github/scripts/set-version.sh) before it builds, so the archives and
-# `crosslint --version` carry it. Once every other job of that run has
-# ended, the Release job starts, and Cutter checks that each passed. If
-# they did, Cutter publishes the GitHub release with the archives, a
-# SHA256SUMS file, and notes from the changelog, then pushes one commit to
-# trunk that dates the release in CHANGELOG.md and, through the
-# record-command of .config/cutter.yml, which runs set-version.sh, raises
-# trunk's version to it, and starts a run of this workflow there with
-# workflow_dispatch, since a push made with a run's token starts none.
-# When that commit doesn't land, Cutter writes a warning
-# that says why, and the next trunk run's Release job, or a rerun of the
-# tag's, tries it again; for a cause that a later run would meet again,
-# Cutter files an issue too. When Cutter stops a tag's run, as it does
-# when another job of the run failed, it says why in the Release job and
-# files an issue in this repository, labeled cutter, that says what to do,
-# and the job passes; Cutter's reference explains each message under "Why
-# a run stops" and each issue under "Issues for a person". A run started
-# by hand on a tag builds and checks it, and releases and signs nothing:
-# only a tag's push releases.
+# How a release is made, with Cutter (setdef/Cutter, docs/reference/ at the
+# tag the jobs pin). Nobody picks a version or pushes a tag. In a run for
+# trunk, when CHANGELOG.md lists something under Unreleased, the Prepare job
+# commits the next version and its dated heading to trunk, and every other
+# job checks out that commit, so the archives carry its version. Once every
+# job has passed, the Release job tags the commit and publishes the GitHub
+# release with the archives, a SHA256SUMS file, and the changelog's section
+# as its notes. When a job fails, nothing is released, and the build cop
+# takes Cutter's commit back. A push to a release/ branch is released the
+# same way. In a pull request's run, a run on a bisect/ branch, which the
+# build cop starts to try one commit, and a run started by hand on any other
+# branch, both of Cutter's jobs pass and release nothing. 1.0.0 is the one
+# version that a person releases, by pushing its commit and the tag v1.0.0
+# together; that tag's run publishes it. A run started by hand on a tag
+# fails.
 #
 # After a release, the last job starts docs.yml, which publishes the
 # documentation site.
@@ -85,8 +60,8 @@ name: CI
 
 on:
   push:
-    branches: [trunk]
-    tags: ["v*"]
+    branches: [trunk, "release/**"]
+    tags: [v1.0.0]
   pull_request:
   workflow_dispatch:
 
@@ -126,13 +101,27 @@ env:
   MISE_FETCH_REMOTE_VERSIONS_TIMEOUT: 120s
 
 jobs:
+  # Gives the commit that every other job checks out: the one that Cutter
+  # made for the release, or, in a run that releases nothing, the run's own.
+  # A job that leaves out the `ref` would test or build the commit before
+  # the release's.
+  prepare:
+    name: Prepare
+    uses: setdef/Cutter/.github/workflows/prepare.yml@d5b7f890245c1b165b79b84a6d6204e9e3f0dd74 # v3.2.0
+    permissions:
+      contents: write
+      actions: read
+      issues: write
+
   check:
     name: Check (Linux)
+    needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
@@ -152,9 +141,11 @@ jobs:
           key: gems-${{ runner.os }}-${{ runner.arch }}-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
 
       - name: Set up
+        timeout-minutes: 5
         run: mise x -- ruby tasks/setup.rb
 
       - name: Run every check
+        timeout-minutes: 8
         run: bundle exec rake check
 
       # The tests test/quarantine.yml lists, with the rest. A failure puts a
@@ -170,6 +161,7 @@ jobs:
 
   test-macos:
     name: Tests (macOS)
+    needs: prepare
     runs-on: macos-26
     timeout-minutes: 20
     env:
@@ -178,6 +170,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
@@ -197,12 +190,15 @@ jobs:
           key: gems-${{ runner.os }}-${{ runner.arch }}-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
 
       - name: Set up
+        timeout-minutes: 5
         run: mise x -- ruby tasks/setup.rb
 
       - name: Run the tests
+        timeout-minutes: 8
         run: bundle exec rake test
 
       - name: Run the plugins' tests on their oldest Node
+        timeout-minutes: 5
         run: bundle exec rake test:oldest_node
 
       # The tests test/quarantine.yml lists, with the rest. A failure puts a
@@ -220,6 +216,7 @@ jobs:
   # MSYS2 its gems compile with, all from mise.toml.
   test-windows:
     name: Tests (Windows)
+    needs: prepare
     runs-on: windows-2025
     timeout-minutes: 30
     env:
@@ -228,6 +225,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
@@ -255,12 +253,15 @@ jobs:
           key: gems-${{ runner.os }}-${{ runner.arch }}-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock', 'mise.toml') }}
 
       - name: Set up
+        timeout-minutes: 5
         run: mise x -- ruby tasks/setup.rb
 
       - name: Run the tests
+        timeout-minutes: 8
         run: bundle exec rake test
 
       - name: Run the plugins' tests on their oldest Node
+        timeout-minutes: 5
         run: bundle exec rake test:oldest_node
 
       # The tests test/quarantine.yml lists, with the rest. A failure puts a
@@ -285,15 +286,9 @@ jobs:
   # runtime (tasks/source_builds.rb), so the Linux and macOS jobs also
   # install the Rust that mise.rust.toml pins (MISE_ENV=rust), and the
   # Linux job the libclang that bindgen loads; macOS has Xcode's.
-  #
-  # It runs for a tag, and for a run started by hand on any branch but
-  # trunk and a bisect/ branch, as the header says.
   build:
     name: Build (${{ matrix.platform }})
-    if: >-
-      ${{ github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch'
-      && github.ref != 'refs/heads/trunk'
-      && !startsWith(github.ref, 'refs/heads/bisect/')) }}
+    needs: prepare
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:
@@ -316,6 +311,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
@@ -329,6 +325,7 @@ jobs:
       # dropped connection to GitHub's Ubuntu mirror would fail the job.
       - name: Install libclang
         if: runner.os == 'Linux'
+        timeout-minutes: 5
         run: |
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
           sudo apt-get update
@@ -358,11 +355,8 @@ jobs:
       - name: Place Bundler outside the checkout
         run: echo "BUNDLE_PATH=$RUNNER_TEMP/crosslint-bundle" >> "$GITHUB_ENV"
 
-      - name: Write the tag's version into the checkout
-        if: github.ref_type == 'tag'
-        run: .github/scripts/set-version.sh "${GITHUB_REF_NAME#v}"
-
       - name: Build the app and pack the archive
+        timeout-minutes: 30
         run: .github/scripts/build-archive.sh "$PLATFORM" archives
         env:
           PLATFORM: ${{ matrix.platform }}
@@ -370,6 +364,7 @@ jobs:
       # Runs the app the build left in build/dist, so that an app that
       # fails build:check's tasks never reaches the upload or a release.
       - name: Check the built app
+        timeout-minutes: 5
         run: bundle exec rake build:check
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -390,7 +385,7 @@ jobs:
   # Ruby outside itself fails there.
   smoke:
     name: Smoke test (${{ matrix.platform }})
-    needs: build
+    needs: [prepare, build]
     runs-on: ${{ matrix.runner }}
     container: ${{ matrix.container }}
     timeout-minutes: 10
@@ -408,13 +403,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-
-      # The script expects the version in crosslint.usage.kdl, which the
-      # archive carries.
-      - name: Write the tag's version into the checkout
-        if: github.ref_type == 'tag'
-        run: .github/scripts/set-version.sh "${GITHUB_REF_NAME#v}"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -422,17 +412,20 @@ jobs:
           path: archives
 
       - name: Run crosslint --version and --help from the archive
+        timeout-minutes: 5
         run: .github/scripts/smoke-archive.sh archives/crosslint-*-"$PLATFORM".*
         env:
           PLATFORM: ${{ matrix.platform }}
 
   # Joins the archives that passed their smoke tests into the one artifact
-  # Cutter publishes, release. On a tag's push, it also signs a build
-  # provenance attestation for each archive and for SHA256SUMS, so that `gh
-  # attestation verify` can check a download against this repository.
-  # Cutter writes the SHA256SUMS it publishes, one line for each file,
-  # sorted by name, as `sha256sum` writes it; the one this job writes has
-  # the same bytes, so its attestation is the published file's.
+  # Cutter publishes, release. In a run that is to release a version, it
+  # also signs a build provenance attestation for each archive and for
+  # SHA256SUMS, so that `gh attestation verify` can check a download against
+  # this repository. The provenance shows the commit that started the run,
+  # not the one that Cutter made on top of it. Cutter writes the SHA256SUMS
+  # it publishes, one line for each file, sorted by name, as `sha256sum`
+  # writes it; the one this job writes has the same bytes, so its
+  # attestation is the published file's.
   #
   # A rerun of this job has to replace the release artifact an earlier
   # attempt uploaded: a rerun keeps the run's ID, and artifacts belong to
@@ -441,7 +434,7 @@ jobs:
   # input, so this job downloads the archives and uploads them itself.
   archives:
     name: Archives
-    needs: smoke
+    needs: [prepare, smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -480,53 +473,19 @@ jobs:
           sha256sum --check SHA256SUMS
 
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        if: github.ref_type == 'tag' && github.event_name == 'push'
+        if: needs.prepare.outputs.version != ''
         with:
           subject-path: archives/*
 
-  # Checks that the tag is `v` plus the version set-version.sh writes into
-  # crosslint.usage.kdl, and that the version is three plain integers.
-  tag:
-    name: Check the tag
-    if: github.ref_type == 'tag'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Write the tag's version into the checkout
-        run: .github/scripts/set-version.sh "${GITHUB_REF_NAME#v}"
-
-      - name: Check the tag against crosslint.usage.kdl
-        run: .github/scripts/check-release-tag.sh "$GITHUB_REF_NAME"
-
-  # Cutter's release workflow, pinned by the full commit SHA of its tag,
-  # as every action here is. Every other job is in its needs, since Cutter
-  # releases a tag only when every other job of the run passed, and counts
-  # a skipped one as failed. It starts unless the run was canceled, even
-  # when a job it needs failed or was skipped, as Cutter's reference wires
-  # it: on a tag's push Cutter then stops the release, files the release's
-  # issue, and passes, where GitHub would skip the job and file nothing.
-  # A trunk run releases nothing, so Cutter checks its jobs for nothing,
-  # and the build jobs GitHub skips there don't matter. It runs for trunk,
-  # for a bisect/ branch, where Cutter previews nothing and passes with a
-  # notice, so that a trial has the jobs of a trunk run, and for a tag's
-  # push. It doesn't run for a pull request or for a tag's run started by
-  # hand, since Cutter stops either with an error, nor on another branch,
-  # where it would only pass with a notice. Cutter's job asks for
-  # issues: write, to file the issues it leaves for a person, and GitHub
-  # starts it only when this job grants that. Its record step runs
-  # set-version.sh on trunk with the version it released.
+  # Tags and publishes what the Prepare job committed. Every other job that
+  # tests or builds is in its needs: Cutter looks at each job of the run, and
+  # releases nothing while one still runs. It starts when another job
+  # failed, too, so that its summary says why nothing was released.
   release:
     name: Release
-    needs: [check, test-macos, test-windows, build, smoke, archives, tag]
-    if: >-
-      ${{ !cancelled() && (github.ref == 'refs/heads/trunk' ||
-      startsWith(github.ref, 'refs/heads/bisect/') ||
-      (github.ref_type == 'tag' && github.event_name == 'push')) }}
-    uses: setdef/Cutter/.github/workflows/release.yml@4ff2b4ec7fa53dabe8ef020033dd1f4c6c790522 # v0.10.13
+    needs: [prepare, check, test-macos, test-windows, build, smoke, archives]
+    if: ${{ !cancelled() }}
+    uses: setdef/Cutter/.github/workflows/release.yml@d5b7f890245c1b165b79b84a6d6204e9e3f0dd74 # v3.2.0
     permissions:
       contents: write
       actions: write
