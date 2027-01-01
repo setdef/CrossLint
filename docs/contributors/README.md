@@ -149,7 +149,7 @@ Without `-s`, `pym` makes red rabbits from every file in scope: more than ten th
 GitHub runs three workflows for a push to `trunk`, `fast.yml`, `ci.yml`, and `docs.yml`, and a fourth, `build-cop.yml`, when a run of `fast.yml` or `ci.yml` ends. A fifth, `mutation.yml`, runs on a schedule.
 
 - [`fast.yml`](../../.github/workflows/fast.yml) runs for each push to `trunk` or a release branch, and for each pull request. On Linux, it sets the clone up with `tasks/setup.rb` and runs `rake check`, so that each commit gets a verdict. Its checkout, like `ci.yml`'s for `rake check`, has the whole history, since the build of the site reads every release tag.
-- [`ci.yml`](../../.github/workflows/ci.yml) runs on pushes to `trunk` in batches, for every pull request, and for the tag `v1.0.0`. It runs `rake check` on Linux, and the tests on macOS and Windows. It also builds the app with Fledge for each platform, and smoke-tests each archive, the Linux one on [the oldest glibc CrossLint supports](#moving-fledge). Its first and last jobs call `setdef/Cutter`, which [releases](#releases) what the run tested.
+- [`ci.yml`](../../.github/workflows/ci.yml) runs on pushes to `trunk` in batches, for every pull request, and for the tag `v1.0.0`. It runs `rake check` on Linux, and the tests on macOS and Windows. It also builds the app with Fledge for each platform, and smoke-tests each archive, the Linux one on [the oldest glibc CrossLint supports](#moving-fledge). Its jobs that call `setdef/Cutter` [release](#releases) what the run tested, and [publish its packages](#the-package-registries).
 - [`build-cop.yml`](../../.github/workflows/build-cop.yml) calls the build cop of `setdef/Cutter`, which watches `fast.yml` and `ci.yml` on `trunk`. When a run is red, the build cop runs the failed jobs again. When they fail again, it takes back Cutter's commit for the release, if the run made one, finds the commit that broke `trunk`, bisecting the batch when the run tested several commits, and reverts that commit.
 - [`docs.yml`](../../.github/workflows/docs.yml) builds [the documentation site](#the-documentation-site) and publishes it to GitHub Pages. It runs for each push to `trunk`. `ci.yml`'s last job starts it after a release, and after a push by the build cop. You can also start it by hand. The build cop doesn't watch it, since publishing the site can fail for a reason that no commit caused.
 - [`mutation.yml`](../../.github/workflows/mutation.yml) runs every night, and when started by hand, on Linux. It sets the clone up as `fast.yml` does, installs `pym` into the Ruby that runs the tests, and runs a full verification, which fails the job when `pym` pulls the andon cord or can't finish. It keeps the verification log as the artifact `error-proofing-verification-log`. The build cop doesn't watch it, so a red run reverts no commit.
@@ -162,9 +162,10 @@ A push to `trunk` releases CrossLint when `CHANGELOG.md` lists something under `
 
 1. Before the tests, Cutter pushes a commit to `trunk`, such as `chore: release v0.6.0`, with the next version in `crosslint.usage.kdl`, `Gemfile.lock`, and `docs/reference/cli.md`, and with a dated heading in the changelog over the entries.
 2. The run's other jobs test that commit and build its archives.
-3. Once every job has passed, Cutter tags the commit, and publishes the GitHub release with the archives, `SHA256SUMS`, and the changelog's entries.
+3. Once every job has passed, Cutter tags the commit, and publishes the GitHub release with the archives, the gems, `SHA256SUMS`, and the changelog's entries.
+4. Cutter publishes the release's packages to [RubyGems.org, npm, and PyPI](#the-package-registries).
 
-When a job fails twice, the build cop takes Cutter's commit back, and the entries are under `## [Unreleased]` again.
+When a job before the release fails twice, the build cop takes Cutter's commit back, and the entries are under `## [Unreleased]` again.
 
 - **Start an entry with `**Breaking:**` when the change breaks something people rely on.** Cutter chooses the version from the entries: a breaking one, or any under `### Removed`, raises the middle number before 1.0.0, and the others raise the last. Without the marker, people's tools install the change as if it were safe: [How Cutter picks a version](https://github.com/setdef/Cutter/blob/v3.2.1/docs/explanation/versions.md).
 - **Land a change without its entry to keep it out of a release's notes until it's ready,** and add the entry when it is. The code goes out with the next release either way, so it has to be fit to ship.
@@ -179,11 +180,34 @@ When a job fails twice, the build cop takes Cutter's commit back, and the entrie
 
 To stop a release that is under way, follow [How to stop a release](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/stop-a-release.md). When Cutter needs a person, it files an issue in this repository, labeled `cutter`, that says what to do.
 
+## The package registries
+
+Every release goes to RubyGems.org, npm, and PyPI as the package `crosslint`, from the jobs of [`ci.yml`](../../.github/workflows/ci.yml) that start after it. A registry takes nothing from a job until a person connects the two.
+
+### Connecting a registry
+
+The repository doesn't store a token for any registry. Each registry trusts a workflow of this repository instead, when it runs in the GitHub environment named for the registry's job, which only `trunk`, release branches, and version tags may use. An admin of the repository who owns an account on the registry, with two-factor authentication, makes that connection once. Take the `cutter` of the release that `ci.yml` pins, from [Cutter's releases](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/get-cutter.md), and run each command with `--dry-run` first to read what it would do:
+
+- **RubyGems.org:** `cutter connect rubygems` pushes the gems of the newest release, if RubyGems.org lacks them, and has it trust Cutter's `rubygems.yml`. That release has to have gems.
+- **npm:** `cutter connect npm` publishes the packages that the newest release's run built, and has npm trust `ci.yml` for each of the four. Release again within 2 days, or npm forgets the connection.
+- **PyPI:** `cutter connect pypi crosslint` shows the page on PyPI where you enter the values. The next release creates the project, and until then anyone can take the name.
+
+Run the command for a registry again after you rename `ci.yml`, or for npm after you add a platform. [Publish a gem](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/push-gems.md), [Publish packages to npm](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/publish-to-npm.md), and [Publish wheels to PyPI](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/publish-to-pypi.md) have the details.
+
+### When a publication fails
+
+The GitHub release and the other registries go on, and the run stays green. Cutter files an issue in this repository, such as "Cutter can't publish `v1.2.3` to npm", that says why.
+
+1. Find the reason in Cutter's table for [RubyGems.org](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/rubygems.md#what-a-run-says), [npm](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/npm.md#what-a-run-says), or [PyPI](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/pypi.md#what-a-run-says), and do what it says.
+2. Run that registry's job of the release's run again, from the run's page. It publishes only what is missing. For PyPI, do so within 14 days of the release, after which PyPI takes no more files for the version.
+
+When the packages themselves are wrong, put the cause right on `trunk` and release again. No registry takes a second file for a version it has.
+
 ## Moving Fledge
 
 On each platform that it releases an archive for, CrossLint supports the system versions that the Fledge it is built with supports, so moving Fledge can move them. Read [Fledge's platforms page](https://github.com/setdef/Fledge/blob/v0.37.7/docs/reference/platforms.md) at the tag of the release you move to, change the tag in that link, and make each of these agree with the page:
 
-- **The versions users read:** the [README's Compatibility table](../../README.md#compatibility) and the sentences under it, and the reason [Run CrossLint in CI](../how-to/run-in-ci.md) gives for its runner. Add a changelog entry that says which versions changed.
+- **The versions users read:** the [README's Compatibility table](../../README.md#compatibility) and the sentences under it, the reason [Run CrossLint in CI](../how-to/run-in-ci.md) gives for its runner, and the systems in `long-description` in `fledge.kdl`, which the gem's page shows. Add a changelog entry that says which versions changed.
 - **The Linux smoke test's image,** in [`ci.yml`](../../.github/workflows/ci.yml): a system with the oldest glibc the page gives for `x86_64-linux`, with Git, pinned by digest. [`smoke-archive.sh`](../../.github/scripts/smoke-archive.sh) fails there when one of the archive's compiled files needs a newer glibc or libstdc++ than the system has.
 - **The macOS runner** of `ci.yml`'s build and smoke test jobs: the oldest macOS the page gives.
 - **Ruby.** Pin the Ruby of that release's runtimes in `mise.toml`, and for Windows, change the download's URL and SHA-256 there.
