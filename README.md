@@ -221,11 +221,13 @@ $ echo $?
 
 | What | Supported |
 | --- | --- |
-| Where `crosslint` runs | macOS 26 or later, on Apple silicon; Linux on x86-64, with glibc 2.39 or later; Windows on x86-64 |
+| Where `crosslint` runs | macOS 26 or later, on Apple silicon; Linux on x86-64, with glibc 2.28 or later; Windows 11 or later, on x86-64 |
 | Projects | Any language, in any folder layout, in a Git working tree, with Git on the `PATH` |
 | A helper that runs a program | Projects with that program on the `PATH`, such as `python3` or `node` |
 | The Angular plugin | Angular projects with a Node.js release line that [Node.js maintains](https://nodejs.org/en/about/previous-releases) on the `PATH` |
 | Moving from ng-nudge | Projects that use ng-nudge 0.3.0; one whose `rc.json` sets `withComment.matching` needs Node on the `PATH` |
+
+CrossLint doesn't support older systems than these, such as Windows 10. On Linux, `ldd --version` prints your glibc's version: Debian 10, Ubuntu 20.04, AlmaLinux 8, and later releases of each have 2.28 or later. CrossLint doesn't support Linux with musl, such as Alpine, which has no glibc.
 
 CrossLint lists a project's files with Git, so it never checks a file Git ignores or a file inside a submodule, and outside a Git working tree it stops with exit status 2.
 

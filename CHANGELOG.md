@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CrossLint supports Linux on x86-64 with glibc 2.28 or later, as on Debian 10, Ubuntu 20.04, and AlmaLinux 8, where it supported 2.39 or later. On Windows, it supports Windows 11 or later, and not Windows 10.
+
 ## [0.7.2] - 2027-01-01
 
 ### Changed

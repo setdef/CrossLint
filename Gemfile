@@ -24,7 +24,8 @@ end
 # Fledge builds the app (rake build). The gem holds the whole Fledge app, a
 # Ruby included, so CI's jobs that only run the tests leave this group out
 # (BUNDLE_WITHOUT). The version is exact, since each Fledge brings the Ruby
-# of the app: mise.toml pins the same Ruby, so change them together.
+# of the app and the oldest systems it runs on. Before you move it, read
+# "Moving Fledge" in docs/contributors/README.md.
 group :fledge do
   gem "fledge", "0.37.7"
 end
