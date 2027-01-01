@@ -106,7 +106,9 @@ module CrossLint
   %(page "/src/{path}.tsx") => %(page #{inside} "/src/{path}.tsx"),
   %(page "C:/src/{path}.tsx") => %(page #{inside} "C:/src/{path}.tsx"),
   %(feature "../features/{path}.feature") => %(feature #{inside} "../features/{path}.feature"),
-  %(page "src/{nam}.tsx") => %(page takes a path pattern, and path pattern "src/{nam}.tsx" has unknown placeholder "{nam}", did you mean "{name}"?),
+  %(page "src/{nam}.tsx") => %(page takes a path pattern, and CrossLint refused this one: declared artifact "page" with a path pattern "src/{nam}.tsx" has unknown placeholder "{nam}", did you mean "{name}"?),
+  %(feature "features/{path}.{feature") =>
+         %(feature takes a path pattern, and CrossLint refused this one: declared artifact "feature" with a path pattern "features/{path}.{feature" has a { that pairs with nothing),
   %(page "src/{name}.tsx") => %(feature has {path}, which page "src/{name}.tsx" doesn't, so a page gives it no value),
   %(page "src/{name}.tsx"\n  feature "f/{path}/{name}.feature") =>
          %(feature has {path}, which page "src/{name}.tsx" doesn't, so a page gives it no value),

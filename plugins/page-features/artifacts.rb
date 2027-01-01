@@ -32,9 +32,15 @@ class Artifacts < CrossLint::Artifacts
     if given.empty? || given.start_with?("/") || given.match?(/\A[A-Za-z]:/) || given.split("/").include?("..")
       raise mistake("#{name} takes a path pattern inside the project, relative to its root, not #{given.dump}", setting)
     end
-    problem = CrossLint::Core::PathPattern.problem(given)
-    raise mistake("#{name} takes a path pattern, and #{problem}", setting) if problem
-
+    refuse_what_isnt_a_pattern(setting, given)
     given.split("/").reject { it == "." }.join("/")
+  end
+
+  # artifact refuses a pattern it can't read, as a fault of this plugin, but
+  # the file to correct is the project's configuration, which mistake names.
+  private def refuse_what_isnt_a_pattern(setting, given)
+    artifact(setting.name, primary: given)
+  rescue => error
+    raise mistake("#{setting.name} takes a path pattern, and CrossLint refused this one: #{error.message}", setting)
   end
 end
