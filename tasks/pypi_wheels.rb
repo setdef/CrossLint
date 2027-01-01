@@ -28,6 +28,11 @@ class PypiWheels
   REPOSITORY = "https://github.com/setdef/CrossLint"
   ROOT = File.expand_path("..", __dir__)
 
+  # The date of each file in a wheel, 1980-01-02, near the oldest that a zip
+  # can have. With the time of the build, a rerun would write other bytes, and
+  # PyPI takes each file name only once.
+  DATED = { "SOURCE_DATE_EPOCH" => "315619200" }.freeze
+
   # A Markdown link's target. PyPI's page has no other page of the
   # repository beside it, and gives no heading an address.
   LINK = /(?<=\]\()(?!https?:)[^)\s]+/
@@ -54,7 +59,7 @@ class PypiWheels
       File.binwrite(File.join(folder, "pyproject.toml"), File.read(File.join(ROOT, "pypi/pyproject.toml")).sub(/^version = .*$/, %(version = "#{@version}")))
       File.binwrite(File.join(folder, "README.md"), page)
       File.binwrite(File.join(folder, "crosslint/release.json"), JSON.pretty_generate(release(archive, platform)))
-      @run.call("uv", "run", "--project", File.join(ROOT, "pypi"), "--locked", "uv", "build", "--wheel", "--no-build-isolation", "--out-dir", wheels,
+      @run.call(DATED, "uv", "run", "--project", File.join(ROOT, "pypi"), "--locked", "uv", "build", "--wheel", "--no-build-isolation", "--out-dir", wheels,
         "--config-setting=--build-option=--plat-name=#{platform.tag}", folder) || raise(Failure, "uv built no wheel for #{platform.tag}")
     end
   end

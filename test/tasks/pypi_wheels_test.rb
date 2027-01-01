@@ -53,6 +53,14 @@ class PypiWheelsTest < Minitest::Test
     assert_empty page.scan(/\]\((?!https:)[^)]*\)/)
   end
 
+  def test_dates_the_files_of_a_wheel_alike_in_every_build
+    archive("windows-x86_64.zip", "windows")
+
+    write
+
+    assert_equal({ "SOURCE_DATE_EPOCH" => "315619200" }, @env)
+  end
+
   def test_fails_where_there_is_no_archive_of_the_version
     File.binwrite(File.join(@archives, "crosslint-1.2.2-windows-x86_64.zip"), "")
 
@@ -80,7 +88,8 @@ class PypiWheelsTest < Minitest::Test
 
   private def write = PypiWheels.new(version: "1.2.3", run: method(:uv)).write(@archives, @archives)
 
-  private def uv(*words)
+  private def uv(env, *words)
+    @env = env
     folder = words.last
     files = Dir.glob("**/*", base: folder).select { File.file?(File.join(folder, it)) }
     @built[words.join(" ")[/--plat-name=(\S+)/, 1]] = files.to_h { [it, File.binread(File.join(folder, it))] }
