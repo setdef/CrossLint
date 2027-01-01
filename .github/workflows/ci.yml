@@ -17,8 +17,8 @@
 # and tools mise.toml pins, and then the plugins' tests again on
 # the oldest Node their package.json files support (rake check runs those on
 # Linux). The macOS and Windows jobs leave out the Gemfile's check group,
-# which only rake check uses. Each of the three
-# then runs rake test:quarantined, the tests with the flaky ones
+# which only rake check uses, and its fledge group, which only the build
+# uses. Each of the three then runs rake test:quarantined, the tests with the flaky ones
 # test/quarantine.yml lists, which warns when it fails and fails no job.
 #
 # Every run also builds the app with Fledge on each platform in the
@@ -168,7 +168,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 20
     env:
-      BUNDLE_WITHOUT: check
+      BUNDLE_WITHOUT: check:fledge
       MISE_ENABLE_TOOLS: ruby,node
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -223,7 +223,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 30
     env:
-      BUNDLE_WITHOUT: check
+      BUNDLE_WITHOUT: check:fledge
       MISE_ENABLE_TOOLS: http:outfit-ruby,http:msys2,http:msys2-usr,node
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -278,17 +278,8 @@ jobs:
         continue-on-error: true
         run: bundle exec rake test:quarantined || echo "::warning title=Quarantined tests::rake test:quarantined failed on $RUNNER_OS, so a quarantined test is still flaky or another test failed"
 
-  # The Linux archive is built on Ubuntu 24.04, not a newer one: gems
-  # with C and Rust extensions compile on the build computer, and a newer
-  # glibc there would raise the glibc version the README gives.
   # The macOS jobs run on macOS 26, the oldest macOS the README gives, so
   # the archive is built and smoke-tested on its oldest system.
-  #
-  # The build compiles ferro-kdl or ferro-usage_lib from its source gem
-  # when its precompiled gem has no extension for the Ruby of Fledge's
-  # runtime (tasks/source_builds.rb), so the Linux and macOS jobs also
-  # install the Rust that mise.rust.toml pins (MISE_ENV=rust), and the
-  # Linux job the libclang that bindgen loads; macOS has Xcode's.
   build:
     name: Build (${{ matrix.platform }})
     needs: prepare
@@ -297,20 +288,16 @@ jobs:
     env:
       # The archive leaves out the Gemfile's check group.
       BUNDLE_WITHOUT: check
-      MISE_ENV: ${{ matrix.mise_env }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: macos-aarch64
             runner: macos-26
-            mise_env: rust
           - platform: linux-x86_64
             runner: ubuntu-24.04
-            mise_env: rust
           - platform: windows-x86_64
             runner: windows-2025
-            mise_env: ""
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -322,17 +309,7 @@ jobs:
         with:
           cache_save: ${{ github.ref == 'refs/heads/trunk' }}
           version: 2026.12.10
-          install_args: ruby node rust
-
-      # apt tries each download again, five times, before it fails, as a
-      # dropped connection to GitHub's Ubuntu mirror would fail the job.
-      - name: Install libclang
-        if: runner.os == 'Linux'
-        timeout-minutes: 5
-        run: |
-          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libclang-dev
+          install_args: ruby node
 
       # Windows' Ruby is the one Fledge's Windows runtime carries, with the
       # MSYS2 its gems compile with, all from mise.toml, as in test-windows.

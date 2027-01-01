@@ -15,11 +15,18 @@ gemspec
 # Gemfile.lock is the same on every system.
 gem "fiddle", "~> 1.1", group: Gem.win_platform? ? :default : :test
 
-# For contributors only. The Fledge build leaves these groups out of the
-# app (Rakefile, build), and Fledge has a separate bundle, in build/, so
-# the app doesn't carry it.
+# For contributors only. Fledge puts the default group's gems in the app
+# and leaves every other group out.
 group :development do
   gem "rake", "~> 13.4"
+end
+
+# Fledge builds the app (rake build). The gem holds the whole Fledge app, a
+# Ruby included, so CI's jobs that only run the tests leave this group out
+# (BUNDLE_WITHOUT). The version is exact, since each Fledge brings the Ruby
+# of the app: mise.toml pins the same Ruby, so change them together.
+group :fledge do
+  gem "fledge", "0.37.6"
 end
 
 group :test do

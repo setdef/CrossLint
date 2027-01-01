@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
   spec.summary = "Check the rules that span files"
   spec.homepage = "https://github.com/setdef/CrossLint"
   spec.license = "MIT"
-  spec.required_ruby_version = ">= 4.1.0.a"
+  spec.required_ruby_version = ">= 4.1.0"
 
   # The built-in plugins' folders ship in the app beside lib/, each without
   # its test folder, whose fixtures are for the plugin's tests alone. The
@@ -26,14 +26,11 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   # setdef's binding of kdl-rs, whose nodes and values know where they are
-  # written. It isn't on rubygems.org: tasks/release_gems.rb fetches its
-  # gem files from its GitHub release into vendor/cache. Before its 1.0.0,
-  # a minor release can break its API.
-  spec.add_dependency "ferro-kdl", "~> 0.6.0"
+  # written. Before its 1.0.0, a minor release can break its API.
+  spec.add_dependency "ferro-kdl", "~> 0.8.2"
 
   # setdef's binding of usage-lib, the library behind the usage CLI, which
-  # reads crosslint.usage.kdl and parses the command line by it. It isn't
-  # on rubygems.org either, and tasks/release_gems.rb fetches it as it does
-  # ferro-kdl. Before its 1.0.0, a minor release can break its API.
-  spec.add_dependency "ferro-usage_lib", "~> 0.12.0"
+  # reads crosslint.usage.kdl and parses the command line by it. Before its
+  # 1.0.0, a minor release can break its API.
+  spec.add_dependency "ferro-usage_lib", "~> 0.14.2"
 end

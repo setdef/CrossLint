@@ -243,7 +243,7 @@ CrossLint's versions follow [Semantic Versioning](https://semver.org/). Before 1
 
 A minor or patch release may change the line format of findings and any other text CrossLint prints for people, on standard output and standard error, and the layout of the cache folder. Read `--json` from a script, and leave the cache folder to CrossLint.
 
-CrossLint 1.0.0's archives carry Ruby 4.1.0-preview2. A `(crosslint)"ruby"` helper runs on the Ruby of the archive it runs from, which is the third line of `crosslint --version`. The release that moves CrossLint to Ruby 4.1.0 is a minor release.
+CrossLint 1.0.0's archives carry Ruby 4.1.0. A `(crosslint)"ruby"` helper runs on the Ruby of the archive it runs from, which is the third line of `crosslint --version`.
 
 ## Installation
 
@@ -286,7 +286,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 $ crosslint --version
 crosslint VERSION+COMMIT
 built for macos-aarch64
-ruby 4.1.0preview2 (2026-12-08 master 30054fe83a) +PRISM [arm64-darwin25]
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [arm64-darwin25]
 ```
 <!-- SPDX-SnippetEnd -->
 
@@ -301,7 +301,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 $ crosslint --version
 crosslint VERSION+COMMIT
 built for windows-x86_64
-ruby 4.1.0preview2 (2026-12-08 master 30054fe83a) +PRISM [x64-mingw-ucrt]
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x64-mingw-ucrt]
 ```
 <!-- SPDX-SnippetEnd -->
 

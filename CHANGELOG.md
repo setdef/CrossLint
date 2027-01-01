@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Every archive carries Ruby 4.1.0, which a `(crosslint)"ruby"` helper runs on and the third line of `crosslint --version` names. Before, it carried Ruby 4.1.0-preview2. Ruby's `String#crypt` changed with it: on Windows it raises `NotImplementedError`, and on Linux it raises `Errno::EINVAL` for a salt of a method it doesn't compute, such as yescrypt's `$y$`.
+- **Breaking:** In each archive, the notices of the npm packages that the Angular plugin runs with, and of the works bundled in them, are in `app/THIRD-PARTY-NOTICES.txt`, and their SPDX bill of materials is `app/THIRD-PARTY-SBOM.spdx.json`. Before, they were in `notices/NOTICES.txt` and `notices/sbom.spdx.json`, which list only what comes with the Ruby. A tool that reads a CrossLint archive's bill of materials has to read both files. [The deployment reference](docs/reference/deployment.md#licenses-notices-and-bills-of-materials) says where the notices of everything in an archive are.
+
+### Fixed
+
+- The macOS and Linux archives carry the copyright notices of the Rust crates compiled into CrossLint's gems, in each gem's `LICENSE-DEPENDENCIES.md`, as the Windows archive did.
+
 ## [0.6.0] - 2027-01-01
 
 ### Changed

@@ -255,13 +255,6 @@ task gate: :check
 
 task default: :check
 
-# The Fledge build: Fledge's bundle is in build/, so that the app
-# doesn't carry Fledge, and the app leaves out the contributors' groups.
-FLEDGE_ENV = {
-  "BUNDLE_GEMFILE" => File.expand_path("build/Gemfile", __dir__),
-  "BUNDLE_WITHOUT" => "development:test:check",
-}.freeze
-
 # The commit HEAD is at, as Git abbreviates it, in at least 7 digits.
 def head_commit
   commit = IO.popen(%w[git rev-parse --short=7 --verify HEAD], &:read).chomp
@@ -271,69 +264,29 @@ def head_commit
 end
 
 # The app carries the packages rake packages installs, so the build needs
-# them, and lists each in the notices (tasks/npm_notices.rb), which Fledge
-# writes for the runtime alone. The task packs each archive again with
-# the notices, and fails when an archive's notices or SBOM lack a package
-# it carries.
+# them, and writes their notices and SBOM into the project, which Fledge
+# copies into the app (tasks/npm_notices.rb).
 #
-# The stamp, the commit and the platform that crosslint --version prints,
-# is in the project's folder only while Fledge builds, so that a run from
-# the clone never prints the commit of a build. Git ignores it.
+# Those two files and the stamp, the commit and the platform that
+# crosslint --version prints, are in the project's folder only while Fledge
+# builds, so that a run from the clone never prints the commit of a build.
+# Git ignores them, and fledge.kdl has Fledge ship them.
 desc "Build the app for this computer with Fledge, into build/dist, stamped with HEAD's commit and PLATFORM, " \
   "such as linux-x86_64, as in rake 'build[linux-x86_64]'"
 task :build, [:platform] => :packages do |_, arguments|
   require_relative "lib/cross_lint/stamp"
+  require_relative "tasks/npm_notices"
   platform = arguments[:platform] || abort("rake build: name the platform the app is for, as in rake 'build[linux-x86_64]'")
+  FileUtils.mkdir_p(File.dirname(CrossLint::Stamp::PATH))
   CrossLint::Stamp.new(commit: head_commit, platform:).write
-  # build/Gemfile.lock names the Bundler that locked it, and a Bundler of
-  # another version rewrites that name in the lock. Bundler switches to
-  # the locked version when it finds that version among the gems it can
-  # see. Where BUNDLE_PATH holds the bundle, the project's bundle has
-  # installed the locked Bundler there, and with_unbundled_env drops the
-  # variables that point to it, so a Bundler that comes with a newer Ruby
-  # (RubyInstaller's, on Windows) would not find it. GEM_PATH points the
-  # build's Bundler to the same gems that this rake task sees.
-  env = FLEDGE_ENV.merge("GEM_PATH" => (Gem.path + [Gem.default_dir]).uniq.join(File::PATH_SEPARATOR))
-  Bundler.with_unbundled_env do
-    sh env, "bundle", "install", chdir: "build"
-    with_source_builds(runtime_abi(env)) { sh env, "bundle", "exec", "fledge", "build", "..", chdir: "build" }
-    sh env, "bundle", "exec", "ruby", "../tasks/npm_notices.rb", "dist", chdir: "build"
-  end
-ensure
-  FileUtils.rm_f(CrossLint::Stamp::PATH) if defined?(CrossLint::Stamp)
-end
-
-# The ABI of the Ruby in Fledge's runtime for this computer, such as
-# 4.1.0+8, which a gem's extension must be built for: Fledge builds a
-# program that prints it, in a folder of its own outside the project, and
-# the task runs it. Fledge has no command that tells it.
-def runtime_abi(env)
-  Dir.mktmpdir("crosslint-abi") do |folder|
-    probe = File.join(folder, "abi")
-    FileUtils.mkdir(probe)
-    File.write(File.join(probe, "fledge.kdl"), "name \"abi\"\n")
-    File.write(File.join(probe, "main.rb"), "print RbConfig::CONFIG[\"ruby_version\"]\n")
-    sh env, "bundle", "exec", "fledge", "build", probe, "--out", File.join(folder, "dist"), chdir: "build"
-    program = Dir[File.join(folder, "dist", "*", "abi{,.exe}")].first || abort("rake build: Fledge didn't build the abi program in #{folder}")
-    abi = IO.popen([program], &:read)
-    abort "rake build: #{program} printed #{abi.inspect}, not a Ruby ABI such as 4.1.0+8" unless $?.success? && abi.match?(/\A\d+\.\d+\.\d+(\+\d+)?\z/)
-
-    abi
-  end
-end
-
-# Runs the block with Gemfile.lock locking a release gem as its source gem
-# alone where its precompiled gem lacks an extension for ABI
-# (tasks/source_builds.rb), then puts Gemfile.lock back. The source gem
-# is in vendor/cache already, where tasks/release_gems.rb put it.
-def with_source_builds(abi)
-  lock = File.binread("Gemfile.lock")
   begin
-    ruby "tasks/source_builds.rb", abi
-    yield
-  ensure
-    File.binwrite("Gemfile.lock", lock)
+    NpmNotices.write(__dir__)
+  rescue NpmNotices::Failure => failure
+    abort "rake build: #{failure.message}"
   end
+  sh "fledge", "build", "--out", "build/dist"
+ensure
+  FileUtils.rm_f([CrossLint::Stamp::PATH, *NpmNotices.files(__dir__)]) if defined?(NpmNotices)
 end
 
 # --version names HEAD's commit, so the app was built from this checkout;
@@ -392,12 +345,12 @@ task "build:check:signals", [:app] do |_, arguments|
   end
 end
 
-# The built app's notices and SBOM list each npm package the app carries,
-# with its version and license, which rake build puts there for each
-# archive and checks in the archive.
+# The notices and the SBOM that rake build put in the app list each npm
+# package the app carries, with its version and license, and each work
+# those packages bundle.
 task "build:check:notices", [:app] do |_, arguments|
   require_relative "tasks/npm_notices"
-  folder = File.dirname(File.expand_path(arguments.fetch(:app)))
+  folder = File.join(File.dirname(File.expand_path(arguments.fetch(:app))), "app")
   carried = NpmNotices.installed(folder)
   abort "rake build:check: #{folder} carries no npm package, and the Angular plugin needs ts-morph" if carried.empty?
 

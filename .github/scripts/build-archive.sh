@@ -11,17 +11,11 @@
 # folder holds a file Git doesn't track, ignored or not, and lists them.
 # The bundle goes outside the checkout for the same reason, unless
 # BUNDLE_PATH says where. A tracked file may be changed. After that
-# check, tasks/release_gems.rb fetches the files of the gems that only a
-# GitHub release holds, for the platform this computer runs, into
-# vendor/cache, which Fledge leaves out of the app, Bundler installs the
-# gems, and rake build installs the packages each built-in plugin runs with
-# (rake packages), which the app then carries, and lists them in the
-# archive's notices and SBOM. Where the precompiled file of one of those
-# gems has no extension for the Ruby of Fledge's runtime, rake build has
-# Fledge compile the gem's source gem instead
-# (tasks/source_builds.rb), which needs Rust (mise.rust.toml) and
-# libclang. It stamps the app with the commit Git has
-# checked out and with PLATFORM, which `crosslint --version` prints.
+# check, Bundler installs the gems, and rake build installs the packages
+# each built-in plugin runs with (rake packages), which the app then
+# carries, and lists them in the archive's notices and SBOM. It stamps the
+# app with the commit Git has checked out and with PLATFORM, which
+# `crosslint --version` prints.
 
 set -eu
 
@@ -46,8 +40,7 @@ fi
 
 export BUNDLE_WITHOUT=${BUNDLE_WITHOUT:-check}
 export BUNDLE_PATH=${BUNDLE_PATH:-${TMPDIR:-/tmp}/crosslint-bundle}
-ruby tasks/release_gems.rb
-bundle install --no-cache
+bundle install
 bundle exec rake "build[$platform]"
 
 set -- build/dist/*."$extension"

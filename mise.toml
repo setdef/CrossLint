@@ -6,21 +6,17 @@
 min_version = "2026.10.11"
 
 # CrossLint runs on the Ruby that Fledge's runtimes carry, pinned below
-# for each system. mise finds a precompiled Ruby among jdx/ruby's releases, but not among
-# the ones GitHub marks as prereleases, as jdx/ruby marks 4.1.0-preview1,
-# so precompiled_url holds the URL of jdx/ruby's asset for each version
-# and platform. ruby.compile = false makes an install fail when that download
-# does, where mise would otherwise compile Ruby from source against
-# whatever libraries the computer has.
+# for each system. ruby.compile = false makes an install fail when the
+# download of jdx/ruby's precompiled Ruby does, where mise would otherwise
+# compile Ruby from source against whatever libraries the computer has.
 [settings]
-ruby.precompiled_url = "https://github.com/jdx/ruby/releases/download/{version}/ruby-{version}.{platform}.tar.gz"
 ruby.compile = false
 
 [tools]
-# On Windows, mise's ruby installs RubyInstaller's build of a version,
-# and RubyInstaller builds no preview, so the http:outfit-ruby table below
-# installs the Ruby that Fledge's Windows runtime carries instead.
-ruby = { version = "4.1.0-preview1", os = ["linux", "macos"] }
+# On Windows, mise's ruby installs RubyInstaller's build of a version, so
+# the http:outfit-ruby table below installs the Ruby that Fledge's Windows
+# runtime carries instead.
+ruby = { version = "4.1.0", os = ["linux", "macos"] }
 # Node runs the Angular plugin's helper in its tests, an LTS release, and
 # npm installs the typescript its test fixture's package-lock.json locks
 # (rake fixtures). CrossLint needs Node only to move a project from
@@ -54,14 +50,14 @@ linux-arm64 = { asset_pattern = "alibi-aarch64-linux.tar.gz" }
 windows-x64 = { asset_pattern = "alibi-x64-mingw-ucrt.zip" }
 
 # On Windows, the Ruby that Fledge's x64 Windows runtime carries: the
-# ruby outfit-rb/builds' v0.3.2 release publishes for it (Fledge 0.30.0
+# ruby that outfit-rb/builds' v1.5.0 release publishes for it (Fledge 0.37.6
 # pins that release), by the SHA-256 in the release's SHA256SUMS. mise's
 # http backend refuses a download whose SHA-256 differs, unpacks the
 # archive's one folder, and puts its bin/ on PATH.
 [tools."http:outfit-ruby"]
-version = "0.3.2"
+version = "1.5.0"
 os = ["windows"]
-platforms.windows-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v0.3.2/ruby-4.1.0-preview2.x86_64_windows.tar.gz", checksum = "sha256:0ba006055554b24a22bdee157f5c28776136cedf024dfbaaee4f39684efb7112" }
+platforms.windows-x64 = { url = "https://github.com/outfit-rb/builds/releases/download/v1.5.0/ruby-4.1.0.x86_64_windows.tar.gz", checksum = "sha256:3b997c9d254e4d2d2daf3740ee7a4660a678e0a97b39526a0f35d310b8c971f6" }
 
 # MSYS2 with its UCRT64 compiler, which compiles the gems with C
 # extensions (bigdecimal, racc, and others) for Windows' Ruby: the build

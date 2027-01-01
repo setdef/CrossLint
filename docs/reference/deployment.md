@@ -1,6 +1,6 @@
 # Deployment reference
 
-This page lists what `crosslint` reads, writes, reaches over the network, and runs, so that you can deploy it in CI, in a container, or behind a firewall without surprises. Each item links to the page that explains it.
+This page lists what `crosslint` reads, writes, reaches over the network, and runs, so that you can deploy it in CI, in a container, or behind a firewall without surprises, and where an archive's [licenses and notices](#licenses-notices-and-bills-of-materials) are. Each item links to the page that explains it.
 
 A plugin's helper is code that runs with your rights, and it can do anything you can ([the warning in the README](../../README.md#where-plugins-come-from)). This page covers CrossLint, the plugins that ship inside it, and the shared plugins in CrossLint's repository. A plugin you wrote, or one from another repository, can have a helper that reads, writes, or reaches whatever the helper's code does.
 
@@ -123,6 +123,17 @@ The Angular plugin has one helper, `node` with the file `lib/helper.js` in Cross
 ### Node for the move from ng-nudge
 
 `crosslint init --from-ng-nudge` starts `node -e` with a short script, and gives it its input on standard input. It does so once to find the files that ng-nudge's patterns find, with the `glob` package ng-nudge uses, and once more when `rc.json` has a `withComment.matching`, to test that JavaScript expression on each comment of the debt file. `--dry-run` does both too. A project with no `glob` package, or with no Node, gets a note on standard error in place of the first, and the move goes on. Without Node, a `withComment.matching` in `rc.json` stops the move with exit status 2. CrossLint ends Node after 10 seconds.
+
+## Licenses, notices, and bills of materials
+
+Each archive carries other people's software, with its licenses and notices. SPDX 2.3 bills of materials list all of it but CrossLint's gems. The paths start at CrossLint's folder:
+
+| What the archive carries | Notices | Bill of materials |
+| --- | --- | --- |
+| Ruby, its libraries, and the gems that come with it | `notices/outfit/NOTICES.txt` | `notices/outfit/sbom.spdx.json` |
+| The launcher, and what else [Fledge](https://github.com/setdef/Fledge), which builds the archives, adds to Ruby | `notices/NOTICES.txt` | `notices/sbom.spdx.json` |
+| The npm packages that the Angular plugin runs with, and the works bundled in them, such as TypeScript | `app/THIRD-PARTY-NOTICES.txt` | `app/THIRD-PARTY-SBOM.spdx.json` |
+| CrossLint's gems, which read KDL and the command line, and the Rust crates compiled into them | `LICENSE-DEPENDENCIES.md` and `LICENSES/` in each `ferro-` folder of `lib/ruby/gems/4.1.0/gems/`, or of `ruby\lib\ruby\gems\4.1.0\gems\` on Windows | None |
 
 ## What CrossLint never does
 

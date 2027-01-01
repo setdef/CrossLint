@@ -7,10 +7,11 @@ description "Checks the rules that span files"
 homepage "https://github.com/setdef/CrossLint"
 program "exe/crosslint" name="crosslint" kind=console
 
-// Fledge leaves what Git ignores out of the app, and the app needs two
+// Fledge leaves what Git ignores out of the app, and the app needs four
 // such things: the stamp that rake build writes, the commit and the
-// platform that crosslint --version prints, and the packages each
-// built-in plugin runs with, which rake packages installs into the
-// plugin's node_modules. Fledge still leaves out a folder that contains a
-// CACHEDIR.TAG, as the node_modules of each plugin's test fixtures does.
-ship-ignored "build/stamp.json" "plugins"
+// platform that crosslint --version prints; the notices and the SBOM that it
+// writes for the packages each built-in plugin runs with; and those
+// packages, which rake packages installs into the plugin's node_modules.
+// Fledge still leaves out a folder that contains a CACHEDIR.TAG, as the
+// node_modules of each plugin's test fixtures does.
+ship-ignored "build/stamp.json" "THIRD-PARTY-NOTICES.txt" "THIRD-PARTY-SBOM.spdx.json" "plugins"

@@ -47,7 +47,7 @@ module BundledWorks
   Release = Data.define(:work, :package, :version, :integrity)
 
   # One place the app holds a work: the +package+ (a NpmNotices::Package),
-  # the carrier's +file+ as a path from the app's folder, and the +line+
+  # the carrier's +file+ as a path from the root, and the +line+
   # the marker is on.
   Place = Data.define(:package, :file, :line)
 
@@ -107,19 +107,19 @@ module BundledWorks
   extend self
 
   # The works of WORKS that the +packages+ (NpmNotices::Package) in the
-  # app folder +app+ carry.
-  def find(app, packages, works: WORKS)
-    works.filter_map { |work| located(app, work, packages) }
+  # folder +root+ carry.
+  def find(root, packages, works: WORKS)
+    works.filter_map { |work| located(root, work, packages) }
   end
 
-  def located(app, work, packages)
+  def located(root, work, packages)
     texts = {}
     places = work.carriers.flat_map do |carrier|
       packages.select { |package| package.name == carrier.package }.filter_map do |package|
         file = "#{package.folder}/#{carrier.file}"
-        next unless File.file?(File.join(app, file))
+        next unless File.file?(File.join(root, file))
 
-        text = File.binread(File.join(app, file))
+        text = File.binread(File.join(root, file))
         match = carrier.marker.match(text) or next
         texts[file] = [text, match]
         Place.new(package:, file:, line: text[0, match.begin(0)].count("\n") + 1)
@@ -137,9 +137,9 @@ module BundledWorks
   # files that no work of +found+ is in, as a list of sentences: a work
   # that the table doesn't know has come in. A notice that belongs to its package, the
   # one its npm entry credits (OwnNotices), is none.
-  def unknown(app, packages, found)
+  def unknown(root, packages, found)
     known = found.flat_map(&:places).map(&:file)
-    packages.flat_map { |package| notices_in(app, package, known) }.map do |file|
+    packages.flat_map { |package| notices_in(root, package, known) }.map do |file|
       "#{file} has a license notice of a work that tasks/bundled_works.rb doesn't know"
     end
   end
@@ -147,14 +147,14 @@ module BundledWorks
   # The source files in +package+'s folder, but its node_modules and
   # the +known+ files, that have a license notice in them that its
   # package's entry doesn't credit.
-  def notices_in(app, package, known)
-    folder = File.join(app, package.folder)
-    credit = OwnNotices.credit(package.license, package.license_files.map { |file| File.binread(File.join(app, file)) })
+  def notices_in(root, package, known)
+    folder = File.join(root, package.folder)
+    credit = OwnNotices.credit(package.license, package.license_files.map { |file| File.binread(File.join(root, file)) })
     Dir.glob("**/*", File::FNM_DOTMATCH, base: folder).sort.filter_map do |path|
       file = "#{package.folder}/#{path}"
-      next if known.include?(file) || path.match?(%r{(\A|/)node_modules(/|\z)}) || !path.match?(SOURCE) || !File.file?(File.join(app, file))
+      next if known.include?(file) || path.match?(%r{(\A|/)node_modules(/|\z)}) || !path.match?(SOURCE) || !File.file?(File.join(root, file))
 
-      text = File.binread(File.join(app, file))
+      text = File.binread(File.join(root, file))
       file if text.match?(OwnNotices::NOTICE) && !credit.covers?(text)
     end
   end

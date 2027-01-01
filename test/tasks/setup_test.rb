@@ -10,11 +10,11 @@ require_relative "../../tasks/setup"
 # the tests of the hook, since it is slow to start on Windows.
 class SetupTaskTest < Minitest::Test
   LISTING = <<~LISTING
-    ruby        4.1.0-preview1  ~/clone/mise.toml  4.1.0-preview1
-    node        26.13.1         ~/clone/mise.toml  26.13.1
+    ruby        4.1.0    ~/clone/mise.toml  4.1.0
+    node        26.13.1  ~/clone/mise.toml  26.13.1
 
-    ruby        4.1.0-preview1  ~/parent/mise.toml  4.1.0-preview1
-    pipx:reuse  6.2.0           ~/clone/mise.toml  6.2.0
+    ruby        4.1.0    ~/parent/mise.toml  4.1.0
+    pipx:reuse  6.2.0    ~/clone/mise.toml  6.2.0
   LISTING
   LIST = "ls --no-global --no-header"
   INSTALLED = "tasks/setup.rb: the pre-commit hook is installed: git commit runs the quality gates, and --no-verify skips them"
@@ -77,7 +77,7 @@ class SetupTaskTest < Minitest::Test
     status, out, = set_up
 
     assert_equal 0, status
-    assert_equal ["trust -q mise.toml", LIST, "install", "exec -- ruby tasks/release_gems.rb", "exec -- bundle install --no-cache", "exec -- bundle exec rake fixtures"], words
+    assert_equal ["trust -q mise.toml", LIST, "install", "exec -- bundle install", "exec -- bundle exec rake fixtures"], words
     assert_equal ["tasks/setup.rb: installing the tools mise.toml pins", "tasks/setup.rb: installing the gems into #{gem_folders.first}", "tasks/setup.rb: installing the packages the tests lock"], out.lines(chomp: true).first(3)
     assert_equal "tasks/setup.rb: done", out.lines(chomp: true).last
   end
@@ -93,7 +93,7 @@ class SetupTaskTest < Minitest::Test
     status, = set_up(shell: FakeMise.new(old: true))
 
     assert_equal 0, status
-    assert_equal ["trust -q mise.toml", LIST, "ls --local --no-header", "install", "exec -- ruby tasks/release_gems.rb", "exec -- bundle install --no-cache", "exec -- bundle exec rake fixtures"], words
+    assert_equal ["trust -q mise.toml", LIST, "ls --local --no-header", "install", "exec -- bundle install", "exec -- bundle exec rake fixtures"], words
     assert_equal "ruby,node,pipx:reuse", tool_settings[3]
   end
 
@@ -109,7 +109,7 @@ class SetupTaskTest < Minitest::Test
   def test_leaves_the_tools_a_caller_enables_as_they_are
     set_up(env: { "MISE_ENABLE_TOOLS" => "ruby,node" })
 
-    assert_equal ["trust -q mise.toml", "install", "exec -- ruby tasks/release_gems.rb", "exec -- bundle install --no-cache", "exec -- bundle exec rake fixtures"], words
+    assert_equal ["trust -q mise.toml", "install", "exec -- bundle install", "exec -- bundle exec rake fixtures"], words
     assert_equal ["ruby,node"], tool_settings.uniq
   end
 

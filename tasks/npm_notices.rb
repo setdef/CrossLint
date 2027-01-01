@@ -1,29 +1,28 @@
 # frozen_string_literal: true
 
-# Adds the npm packages that a built app carries to the app's notices and
-# bill of materials, and checks that both list every one of them
-# (rake build runs it on each archive Fledge wrote).
+# Writes the notices and the bill of materials of the npm packages that the
+# built app carries, and checks that both list every one of them.
 #
-# Fledge writes notices/NOTICES.txt and notices/sbom.spdx.json for the
-# runtime it copies into the app, and for nothing else. The app also
-# carries the node_modules folders that rake packages installed, so each
-# package there gets an entry in NOTICES.txt, in the form Fledge gives
-# the runtime's gems, and a package in the SBOM, which npm sbom writes
-# from the package-lock.json beside the folder. The packages come from
-# the folders the app holds, never from a list.
+# Fledge writes notices/ for the runtime it copies into the app, and says
+# that the notices of the rest are the app's to give, in a file of the
+# project (its guide "Include the notices of your app's gems"). The app also
+# carries the node_modules folders that rake packages installed, so rake
+# build writes two files at the top of the project, just before Fledge
+# copies the project into the app, and deletes them afterwards:
+# THIRD-PARTY-NOTICES.txt, with an entry for each package, and
+# THIRD-PARTY-SBOM.spdx.json, with a package for each, which npm sbom
+# writes from the package-lock.json beside the folder. The packages come
+# from the folders, never from a list. Each gem keeps its notices in its
+# folder, where Fledge puts the gem whole.
 #
 # Some of those packages carry another project's code inside their own
 # files, such as the TypeScript in @ts-morph/common's dist/typescript.js.
 # Each such work (tasks/bundled_works.rb) gets an entry in
-# both files, with its license text, and the build fails when the app
+# both files, with its license text, and the build fails when a package
 # has a license notice that the table of works doesn't know.
 #
-#   ruby tasks/npm_notices.rb DIST
-#
-# DIST is the folder Fledge built into. Each archive in it is unpacked
-# beside it already, as Fledge leaves it; this packs it again with the
-# notices, and unpacks the archive to check what it holds. Run it with
-# Fledge's bundle, for Fledge::Archive.
+# A root below is the project's folder, or the folder app/ of a built app,
+# which Fledge copied it into. Every path in the two files starts there.
 
 require "json"
 require "open3"
@@ -33,7 +32,7 @@ require_relative "bundled_works"
 module NpmNotices
   # A package in a node_modules folder: its name and version, the license
   # its package.json declares, and where its folder and its license files
-  # are, as paths from the app's folder.
+  # are, as paths from the root.
   Package = Data.define(:name, :version, :license, :folder, :license_files)
 
   Failure = BundledWorks::Failure
@@ -41,36 +40,61 @@ module NpmNotices
   LICENSE_FILE = /\A(licen[cs]e|notice|copying|unlicense)/i
   HEADING = "NPM PACKAGES THE APP CARRIES"
   BUNDLED_HEADING = "WORKS THE NPM PACKAGES BUNDLE"
+  INTRODUCTION = <<~TEXT
+    Third-party software that CrossLint's app carries beside its Ruby
+
+    This file lists the npm packages that the app's built-in plugins run
+    with, and the works those packages bundle. THIRD-PARTY-SBOM.spdx.json,
+    beside it, is an SPDX 2.3 software bill of materials of the same. Every
+    path in the two files starts at the folder that holds them.
+
+    The notices of the Ruby, and of what Fledge added to it, are in the
+    folder notices/ beside this file's folder. Each gem keeps its licenses
+    and notices in its folder, in gems/ of the Ruby's gem folder.
+  TEXT
   NO_VERSION = "not stated in the files that carry it"
-  NOTICES = "notices/NOTICES.txt"
-  SBOM = "notices/sbom.spdx.json"
+  NOTICES = "THIRD-PARTY-NOTICES.txt"
+  SBOM = "THIRD-PARTY-SBOM.spdx.json"
+  NO_SBOM = { "packages" => [], "relationships" => [] }.freeze
+
+  # What marks a folder that a tool makes, which Fledge leaves out of the
+  # app: each fixture's node_modules (rake fixtures), and build/dist.
+  TAG = "CACHEDIR.TAG"
 
   extend self
 
-  # Every package in the node_modules folders under the app folder +app+,
-  # the folders a package holds in its own node_modules included.
-  def installed(app)
-    modules = Dir.glob("**/node_modules", File::FNM_DOTMATCH, base: app).reject { |path| path.match?(%r{(\A|/)node_modules/}) }
-    modules.sort.flat_map { |path| packages_in(app, path) }
+  # The paths of the two files in +root+.
+  def files(root) = [NOTICES, SBOM].map { |file| File.join(root, file) }
+
+  # Every package in the node_modules folders under +root+ that the app
+  # carries, the folders a package holds in its own node_modules included.
+  def installed(root)
+    modules = Dir.glob("**/node_modules", base: root).reject { |path| path.match?(%r{(\A|/)node_modules/}) || tagged?(root, path) }
+    modules.sort.flat_map { |path| packages_in(root, path) }
   end
 
-  def packages_in(app, modules)
-    names = Dir.children(File.join(app, modules)).reject { |child| child.start_with?(".") }.sort.flat_map do |child|
-      child.start_with?("@") ? Dir.children(File.join(app, modules, child)).sort.map { |name| "#{child}/#{name}" } : [child]
+  # Whether the folder +path+, or one above it in +root+, has the TAG.
+  def tagged?(root, path)
+    Pathname(path).ascend.any? { |folder| File.file?(File.join(root, folder, TAG)) }
+  end
+
+  def packages_in(root, modules)
+    names = Dir.children(File.join(root, modules)).reject { |child| child.start_with?(".") }.sort.flat_map do |child|
+      child.start_with?("@") ? Dir.children(File.join(root, modules, child)).sort.map { |name| "#{child}/#{name}" } : [child]
     end
     names.flat_map do |name|
       folder = "#{modules}/#{name}"
-      [package(app, folder, name), *(packages_in(app, "#{folder}/node_modules") if File.directory?(File.join(app, folder, "node_modules")))]
+      [package(root, folder, name), *(packages_in(root, "#{folder}/node_modules") if File.directory?(File.join(root, folder, "node_modules")))]
     end
   end
 
-  def package(app, folder, name)
+  def package(root, folder, name)
     manifest = begin
-      JSON.parse(File.read(File.join(app, folder, "package.json")))
+      JSON.parse(File.read(File.join(root, folder, "package.json")))
     rescue Errno::ENOENT
       raise Failure, "#{folder} has no package.json"
     end
-    files = Dir.children(File.join(app, folder)).select { |child| child.match?(LICENSE_FILE) && File.file?(File.join(app, folder, child)) }.sort
+    files = Dir.children(File.join(root, folder)).select { |child| child.match?(LICENSE_FILE) && File.file?(File.join(root, folder, child)) }.sort
     Package.new(name: manifest.fetch("name", name), version: manifest.fetch("version"), license: license(manifest),
       folder:, license_files: files.map { |file| "#{folder}/#{file}" })
   end
@@ -84,33 +108,33 @@ module NpmNotices
     declared unless declared.to_s.empty?
   end
 
-  # Writes the packages of the app folder +app+, and the works they bundle
-  # (BundledWorks), into its notices and its SBOM. +sbom+ gives the SPDX
-  # document that lists the packages a package-lock.json locks, for the
-  # folder that holds the lockfile. +release+ gives the license files of
-  # a BundledWorks::Release, as BundledWorks.npm_release does, and fails
-  # when the tarball isn't the one the table lists.
-  def add(app, sbom: method(:npm_sbom), release: BundledWorks.method(:npm_release))
-    found = installed(app)
-    return if found.empty?
-
-    documents = lockfile_folders(app, found).to_h { |folder| [folder, sbom.call(File.join(app, folder))] }
+  # Writes the two files into +root+, for the packages it has and the works
+  # they bundle (BundledWorks). +sbom+ gives the SPDX document that lists
+  # the packages a package-lock.json locks, for the folder that holds the
+  # lockfile. +release+ gives the license files of a BundledWorks::Release,
+  # as BundledWorks.npm_release does, and fails when the tarball isn't the
+  # one the table lists.
+  def write(root, sbom: method(:npm_sbom), release: BundledWorks.method(:npm_release))
+    found = installed(root)
+    documents = lockfile_folders(root, found).to_h { |folder| [folder, sbom.call(File.join(root, folder))] }
     check_lockfiles_match(found, documents)
-    works = BundledWorks.find(app, found)
-    unknown = BundledWorks.unknown(app, found, works)
+    works = BundledWorks.find(root, found)
+    unknown = BundledWorks.unknown(root, found, works)
     raise Failure, unknown.join("\n") unless unknown.empty?
 
     texts = works.to_h { |work| [work, work.release ? release.call(work.release) : {}] }
-    File.binwrite(File.join(app, NOTICES), with_notices(File.binread(File.join(app, NOTICES)), found, documents, texts))
-    File.binwrite(File.join(app, SBOM), "#{JSON.pretty_generate(with_sbom(JSON.parse(File.binread(File.join(app, SBOM))), documents, texts.keys))}\n")
+    notices = notices_of(found, documents, texts)
+    bill = bill_of(documents, texts.keys)
+    File.binwrite(File.join(root, NOTICES), notices)
+    File.binwrite(File.join(root, SBOM), "#{JSON.pretty_generate(bill)}\n")
   end
 
   # The folders that hold a package-lock.json for the node_modules
   # folders of +found+.
-  def lockfile_folders(app, found)
+  def lockfile_folders(root, found)
     folders = found.map { |package| package.folder.sub(%r{/node_modules/.*}, "") }.uniq
     folders.each do |folder|
-      raise Failure, "#{folder}/node_modules has packages, and no #{folder}/package-lock.json says where they come from" unless File.file?(File.join(app, folder, "package-lock.json"))
+      raise Failure, "#{folder}/node_modules has packages, and no #{folder}/package-lock.json says where they come from" unless File.file?(File.join(root, folder, "package-lock.json"))
     end
     folders
   end
@@ -141,21 +165,11 @@ module NpmNotices
   # lockfile, which is the folder's own.
   def locked_packages(document) = document.fetch("packages").reject { |package| document.fetch("documentDescribes").include?(package["SPDXID"]) }
 
-  def with_notices(text, found, documents, works)
-    raise Failure, "#{NOTICES} has a #{HEADING} section already" if text.include?(HEADING)
-
+  def notices_of(found, documents, works)
     sources = documents.values.flat_map { |document| locked_packages(document) }.to_h { |package| [[package["name"], package["versionInfo"]], package["downloadLocation"]] }
     entries = found.map { |package| entry(package, sources.fetch([package.name, package.version])) }
-    section = "#{HEADING}\n\nThe app carries these npm packages, which npm installed from the package-lock.json beside each node_modules folder.\n" \
-      "Each package keeps its license files in its own folder, at the path in its entry.\n\n#{entries.join("\n")}#{bundled_section(works)}"
-    heading = text.match(/^LICENSE TEXTS(\r?)$/) or raise Failure, "#{NOTICES} has no LICENSE TEXTS heading to put the npm packages before"
-
-    # The notices of Fledge's Windows runtime end their lines with CRLF,
-    # and the other runtimes' with LF, so the text added here ends its
-    # lines as the heading does.
-    newline = "#{heading[1]}\n"
-    added = "#{section}\n\nLICENSE TEXTS".gsub("\n", newline).b
-    heading.pre_match + added + heading[1] + heading.post_match + license_texts(works).gsub("\n", newline).b
+    "#{INTRODUCTION}\n\n#{HEADING}\n\nThe app carries these npm packages, which npm installed from the package-lock.json beside each node_modules folder.\n" \
+      "Each package keeps its license files in its own folder, at the path in its entry.\n\n#{entries.join("\n")}#{bundled_section(works)}#{license_texts(works)}"
   end
 
   # The section for the works that the packages bundle, which is empty
@@ -181,10 +195,11 @@ module NpmNotices
     ENTRY
   end
 
-  # The license files of the works that npm packages release, in the form
-  # of the runtime's own, to follow LICENSE TEXTS.
+  # The license files of the works that npm packages release, which are
+  # empty when no work has any.
   def license_texts(works)
-    works.flat_map { |work, texts| texts.map { |file, text| "\n=== #{work.folder}/#{file}\n\n#{text.strip}\n" } }.join
+    texts = works.flat_map { |work, files| files.map { |file, text| "\n=== #{work.folder}/#{file}\n\n#{text.strip}\n" } }
+    texts.empty? ? "" : "\n\nLICENSE TEXTS\n#{texts.join}"
   end
 
   def entry(package, source)
@@ -195,24 +210,31 @@ module NpmNotices
       "  Source: #{source}\n  License text: #{package.license_files.join(', ')}\n"
   end
 
-  # The SBOM +document+ with the packages of each npm SBOM in
-  # +documents+ (by the folder of its lockfile) and what they depend on.
-  # +works+ are the works the packages bundle, each a package that the
-  # packages carrying it contain.
-  def with_sbom(document, documents, works)
+  # The SPDX document of the packages of each npm SBOM in +documents+ (by
+  # the folder of its lockfile) and what they depend on. +works+ are the
+  # works the packages bundle, each a package that the packages carrying it
+  # contain.
+  def bill_of(documents, works)
     added = documents.flat_map { |folder, npm| npm.fetch("packages").map { |package| located(package, folder) } }
-    bundled = works.map { |work| bundled_package(work) }
-    taken = document.fetch("packages").map { |package| package["SPDXID"] }
-    clash = (added + bundled).map { |package| package["SPDXID"] }.tally.select { |id, count| count > 1 || taken.include?(id) }.keys
-    raise Failure, "#{SBOM} would have two packages with the id #{clash.first}" unless clash.empty?
+    packages = added + works.map { |work| bundled_package(work) }
+    clash = packages.map { |package| package["SPDXID"] }.tally.find { |_, count| count > 1 }
+    raise Failure, "#{SBOM} would have two packages with the id #{clash.first}" if clash
 
     npm = documents.values
-    document.merge(
-      "creationInfo" => document.fetch("creationInfo").merge("creators" => (document.dig("creationInfo", "creators") + npm.flat_map { |each| each.dig("creationInfo", "creators") }).uniq),
-      "documentNamespace" => "#{document.fetch('documentNamespace')}-npm-#{Digest::SHA256.hexdigest(JSON.generate([added, bundled]))[0, 16]}",
-      "packages" => document.fetch("packages") + added + bundled,
-      "relationships" => document.fetch("relationships") + npm.flat_map { |each| each.fetch("relationships") } + works.flat_map { |work| contains(work, added) }
-    )
+    {
+      "spdxVersion" => "SPDX-2.3",
+      "dataLicense" => "CC0-1.0",
+      "SPDXID" => "SPDXRef-DOCUMENT",
+      "name" => "The npm packages that CrossLint's app carries, beside Fledge's runtime and the gems",
+      "documentNamespace" => "https://github.com/setdef/CrossLint/spdx/npm-#{Digest::SHA256.hexdigest(JSON.generate(packages))[0, 16]}",
+      "creationInfo" => {
+        "created" => npm.map { |each| each.dig("creationInfo", "created") }.max,
+        "creators" => npm.flat_map { |each| each.dig("creationInfo", "creators") }.uniq,
+      },
+      "documentDescribes" => npm.flat_map { |each| each.fetch("documentDescribes") },
+      "packages" => packages,
+      "relationships" => npm.flat_map { |each| each.fetch("relationships") } + works.flat_map { |work| contains(work, added) },
+    }
   end
 
   # A work that packages bundle, as an SPDX package: SPDX 2.3 has a
@@ -243,22 +265,23 @@ module NpmNotices
     end
   end
 
-  # An npm SBOM's +package+ with a comment that says where the app has it, as Fledge's packages do.
+  # An npm SBOM's +package+ with a comment that says where the app has it, as Fledge's SBOM says it of the runtime's.
   def located(package, folder)
     where = [folder, package["packageFileName"].to_s].reject(&:empty?).join("/")
     package.merge("comment" => "Ships as: files under #{where}")
   end
 
-  # What the notices and the SBOM of the app folder +app+ lack of the
-  # packages it carries, as a list of sentences. It reads the folders
-  # the app holds, as #installed does, and not what #add wrote.
-  def problems(app)
-    notices = File.binread(File.join(app, NOTICES)).gsub("\r\n", "\n")
-    document = JSON.parse(File.binread(File.join(app, SBOM)))
-    packages = installed(app)
-    works = BundledWorks.find(app, packages)
+  # What the two files in +root+ lack of the packages it carries, as a list
+  # of sentences. It reads the folders that +root+ holds, as #installed
+  # does, and not what #write wrote. A file that isn't there lacks them all.
+  def problems(root)
+    notices, bill = files(root).map { |file| File.file?(file) ? File.binread(file) : nil }
+    notices ||= ""
+    document = bill ? JSON.parse(bill) : NO_SBOM
+    packages = installed(root)
+    works = BundledWorks.find(root, packages)
     packages.flat_map { |package| package_problems(package, notices, document) } + works.flat_map { |work| work_problems(work, notices, document) } +
-      BundledWorks.unknown(app, packages, works)
+      BundledWorks.unknown(root, packages, works)
   end
 
   def package_problems(package, notices, document)
@@ -288,32 +311,5 @@ module NpmNotices
       ("#{SBOM} lacks #{label}" unless found),
       ("#{SBOM} lacks the relationships that say each package carrying #{label} contains it" unless related),
 ].compact
-  end
-end
-
-if $PROGRAM_NAME == __FILE__
-  require "fledge"
-  require "tmpdir"
-
-  dist = File.expand_path(ARGV.fetch(0))
-  archives = Dir.glob("*{#{Fledge::Archive::TAR_GZ},#{Fledge::Archive::ZIP}}", base: dist).sort
-  abort "npm_notices.rb: no archive in #{dist}" if archives.empty?
-
-  archives.each do |file|
-    archive = File.join(dist, file)
-    folder = archive.delete_suffix(File.extname(archive)).delete_suffix(".tar")
-    begin
-      NpmNotices.add(folder)
-      Fledge::Archive.pack(folder, to: archive)
-      Fledge::Checksum.write(archive)
-      Dir.mktmpdir do |unpacked|
-        Fledge::Archive.unpack(archive, into: unpacked)
-        missing = NpmNotices.problems(File.join(unpacked, File.basename(folder)))
-        raise NpmNotices::Failure, missing.join("\n") unless missing.empty?
-      end
-    rescue NpmNotices::Failure => failure
-      abort "npm_notices.rb: #{file}: #{failure.message}"
-    end
-    puts "npm_notices.rb: #{file} lists the npm packages it carries, and the works they bundle"
   end
 end

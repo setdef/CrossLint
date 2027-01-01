@@ -5,15 +5,14 @@
 /.scratch/
 /.bundle/
 /vendor/
-/build/.bundle/
-/build/vendor/
 
 # What the tests, RubyCritic, Poka-Yoke Mutation, and the Fledge build write.
 /coverage/
 /reports/
 /tmp/rubycritic/
-/build/dist/
-/build/stamp.json
+/build/
+/THIRD-PARTY-NOTICES.txt
+/THIRD-PARTY-SBOM.spdx.json
 
 # The packages a plugin's tests install into their fixtures.
 /plugins/*/test/**/node_modules/
