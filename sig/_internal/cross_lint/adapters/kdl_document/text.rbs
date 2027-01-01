@@ -1,0 +1,121 @@
+module CrossLint
+  module Adapters
+    class KDLDocument
+      # A KDL file's text as ferro-kdl reads it: its nodes as Nodes, each
+      # with its place, and where each property's value is written.
+      #
+      # ```ruby
+      # text = Adapters::KDLDocument::Text.new(%(a 1\nb ref="v1"\n), Core::Place.new(file: "a.kdl"), {})
+      # text.nodes.last.place.to_s # => "a.kdl: b"
+      # text.plain_string(text.nodes.last, "ref") # => 11...13
+      # ```
+      class Text
+        # A string property's value written as plain text between quotes,
+        # plain or raw, after its name and `=`; its text is the second group.
+        PLAIN: Regexp
+
+        # The type annotations a node with no allowance may have: none.
+        NONE: Hash[String, Array[String]]
+
+        # The nodes at the top of the file. Raises Mistake at a type
+        # annotation that the allowance given to `new` doesn't have.
+        def nodes: () -> Array[Node]
+
+        # The first node at the top of the file called `name`, or nil when
+        # there is none. Raises Mistake at a type annotation in it, as
+        # `nodes` does, and at nothing in any other node.
+        def first_called: (String name) -> Node?
+
+        # The name of the first node of a file that has one.
+        def first_name: () -> String
+
+        # Parses `source`, from the file of `whole`, whose nodes may have the
+        # type annotations `typed` gives, as KDLDocument.new takes it. Raises
+        # Mistake when it isn't valid KDL, with ferro-kdl's first
+        # diagnostic, or, without one, with its error's message.
+        def initialize: (String source, Core::Place whole, Hash[String, Hash[String, Array[String]]] typed) -> void
+
+        # The bytes of the source that hold the text of the node's string
+        # property `name`, as KDLDocument#plain_string gives them.
+        def plain_string: (Node node, String name) -> Range[Integer]
+
+        # A KDL value as a Ruby value: a String, an Integer, a Float, true,
+        # false, or nil.
+        def self.plain: (Ferro::Kdl::KdlValue value) -> untyped
+
+        private
+
+        @source: String
+
+        # The place of the whole file.
+        @whole: Core::Place
+
+        @typed: Hash[String, Hash[String, Array[String]]]
+
+        @parsed: Array[Ferro::Kdl::KdlNode]
+
+        # Raises the mistake for `value`, the string property `name` of
+        # `node`, which isn't written as plain text.
+        def unwritable: (Node node, String name, String value) -> bot
+
+        # ferro-kdl's document for the source. Raises Mistake when
+        # ferro-kdl raises its error.
+        def parse: () -> Ferro::Kdl::KdlDocument
+
+        # ferro-kdl's `node`, one at the top of the file, as a Node.
+        def top: (Ferro::Kdl::KdlNode node) -> Node
+
+        # ferro-kdl's `node`, inside `holder`, as a Node, whose properties may have the type
+        # annotations `allowed` gives by property name. Raises Mistake
+        # at a type annotation on the node or on one of its values, but for
+        # one `allowed` gives.
+        def convert: (Ferro::Kdl::KdlNode node, Core::Place holder, Hash[String, Array[String]] allowed) -> Node
+
+        # `node` as a place names it: its name and its first argument, as the
+        # file has them, or its name alone when that argument is a URL that
+        # may have a secret in it.
+        def written: (Ferro::Kdl::KdlNode node) -> String
+
+        # The text at `span`, which reads as `value`, or `value` between
+        # quotes when the text is on several lines.
+        def on_one_line: (Range[Integer] span, untyped value) -> String
+
+        # A node's entries as plain Ruby values: its arguments, its
+        # properties by name, and where each property's value is written.
+        # Raises Mistake at the node's place at a type annotation that
+        # `allowed` doesn't give.
+        class Entries
+          # The node's arguments, in order.
+          attr_reader arguments: Array[untyped]
+
+          # The node's properties, the last of each name.
+          attr_reader properties: Hash[String, untyped]
+
+          # Where each property's value is written, as Node#property_spans
+          # gives it.
+          attr_reader spans: Hash[String, Range[Integer]]
+
+          # The entries of the node at `place`, whose properties
+          # may have the type annotations `allowed` gives by property name.
+          def initialize: (Core::Place place, Hash[String, Array[String]] allowed) -> void
+
+          # Adds an entry.
+          def <<: (Ferro::Kdl::KdlEntry entry) -> void
+
+          # Raises Mistake for the type annotation `type`, when there is one.
+          def untyped: (Ferro::Kdl::KdlIdentifier? type) -> void
+
+          private
+
+          @place: Core::Place
+
+          @allowed: Hash[String, Array[String]]
+
+          def argument: (Ferro::Kdl::KdlEntry entry) -> void
+
+          def property: (String name, Ferro::Kdl::KdlEntry entry) -> untyped
+        end
+      end
+    end
+  end
+end

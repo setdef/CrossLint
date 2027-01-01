@@ -54,6 +54,10 @@ class SignatureCommentsTaskTest < Minitest::Test
     assert_reports "sig/cross_lint/thing.rbs:1: CrossLint has no comment", COMMENTED.sub("# The module.\n", "")
   end
 
+  def test_reads_the_private_signatures_too
+    assert_reports "sig/_internal/cross_lint/thing.rbs:3: CrossLint::Thing has no comment", COMMENTED.sub("  # The class.\n", ""), file: "sig/_internal/cross_lint/thing.rbs"
+  end
+
   def test_reports_a_class_with_no_comment
     assert_missing "sig/cross_lint/thing.rbs:3: CrossLint::Thing", COMMENTED.sub("  # The class.\n", "")
   end
@@ -80,8 +84,8 @@ class SignatureCommentsTaskTest < Minitest::Test
     assert_equal [found], SignatureComments.missing([["sig/cross_lint/thing.rbs", source]]).map { "#{it.file}:#{it.line}: #{it.name}" }
   end
 
-  private def assert_reports(line, source)
-    write(@root, "sig/cross_lint/thing.rbs", source)
+  private def assert_reports(line, source, file: "sig/cross_lint/thing.rbs")
+    write(@root, file, source)
     output, status = run_task
 
     assert_equal ["rake rbs:comments: #{line}\n", 1], [output, status]

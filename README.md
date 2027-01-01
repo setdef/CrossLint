@@ -239,7 +239,7 @@ CrossLint's versions follow [Semantic Versioning](https://semver.org/). Before 1
 - `config.kdl`: [the configuration reference](docs/reference/configuration.md).
 - `plugin.kdl`: [the plugin reference](docs/reference/plugin.md).
 - The helper protocol, where each request and each answer is one line of JSON: [Rules a program runs](docs/reference/plugin.md#rules-a-program-runs) and [Artifacts a program declares](docs/reference/plugin.md#artifacts-a-program-declares).
-- The library that a `(crosslint)"ruby"` helper uses: [Rules in CrossLint's Ruby](docs/reference/plugin.md#rules-in-crosslints-ruby).
+- The Ruby classes that a `(crosslint)"ruby"` helper uses: [Rules in CrossLint's Ruby](docs/reference/plugin.md#rules-in-crosslints-ruby) and [Artifacts declared in CrossLint's Ruby](docs/reference/plugin.md#artifacts-declared-in-crosslints-ruby).
 - The output of `crosslint check --json`: [the command reference](docs/reference/cli.md#crosslint-check).
 - The format of the debt file: [the debt plugin's settings](docs/reference/configuration.md#debt).
 
@@ -363,7 +363,7 @@ CrossLint finds some violations ng-nudge misses, such as inputs ng-nudge doesn't
 
 ## Documentation
 
-[The documentation's map](docs/README.md) says where to start for what you're doing. [The documentation site](https://setdef.github.io/CrossLint/latest/) holds the pages below and the reference of CrossLint's Ruby classes, with a switcher between trunk and each released minor version.
+[The documentation's map](docs/README.md) says where to start for what you're doing. [The documentation site](https://setdef.github.io/CrossLint/latest/) holds the pages below and the reference of the Ruby classes that a plugin's `(crosslint)"ruby"` helper uses, with a switcher between trunk and each released minor version.
 
 - In the terminal: `crosslint --help` lists every command with examples, the commands of the project's plugins included, and `crosslint check --help` explains one.
 - [Getting started](docs/getting-started.md): a tutorial of about 15 minutes that adds CrossLint to a project, writes a rule for it, and keeps the check passing with debt.

@@ -1,4 +1,7 @@
-# CrossLint checks the rules that span files, such as "every source file
-# has its test".
+# CrossLint is a command, crosslint, which checks the rules that span files,
+# such as "every source file has its test". It isn't a library to require.
+# The classes here are the Ruby that a plugin's code can use when its helper
+# runs on CrossLint's Ruby, as `command=(crosslint)"ruby"`. CrossLint defines
+# them before it runs the helper's file.
 module CrossLint
 end

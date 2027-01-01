@@ -132,12 +132,13 @@ Minitest::TestTask.create("test:rbs") do |task|
 end
 
 namespace :rbs do
-  desc "Validate the signatures in sig/"
+  desc "Validate the signatures in sig/, and those outside sig/_internal/ alone"
   task :validate do
     sh "rbs", "-r", "digest", "-r", "ferro-kdl", "-r", "fileutils", "-r", "json", "-r", "minitest", "-r", "open3", "-r", "pathname", "-r", "securerandom", "-r", "strscan", "-I", "sig", "validate"
+    sh "rbs", "-I", "sig/cross_lint.rbs", "-I", "sig/cross_lint", "validate"
   end
 
-  desc "Check that every public part of CrossLint has a comment in sig/"
+  desc "Check that every part of CrossLint but the private methods has a comment in sig/"
   task :comments do
     ruby "tasks/signature_comments.rb"
   end
@@ -203,10 +204,14 @@ task :alibi do
   sh "alibi"
 end
 
-desc "Build the documentation site with RDoculous from HEAD and each release tag, and throw it away, failing on a broken link or image (.config/rdoculous/config.kdl)"
+desc "Build the documentation site with RDoculous from HEAD and each release tag, and throw it away, failing on a broken link or image, or on a class page that isn't of a public class (.config/rdoculous/config.kdl)"
 task :site do
+  require_relative "tasks/public_ruby"
   Dir.mktmpdir("crosslint-site") do |folder|
-    sh "rdoculous", "build", "--output", File.join(folder, "site")
+    site = File.join(folder, "site")
+    sh "rdoculous", "build", "--output", site
+    problems = PublicRuby.site_problems(__dir__, site)
+    abort "rake site: #{problems.join("\nrake site: ")}" unless problems.empty?
   end
 end
 
@@ -262,6 +267,10 @@ task gate: :check
 
 task default: :check
 
+# The module or class `name` of CrossLint's, which is private to the code
+# inside the CrossLint module; const_get ignores that.
+def private_ruby(name) = CrossLint.const_get(name)
+
 # The commit HEAD is at, as Git abbreviates it, in at least 7 digits.
 def head_commit
   commit = IO.popen(%w[git rev-parse --short=7 --verify HEAD], &:read).chomp
@@ -284,8 +293,8 @@ task :build, [:platform] => :packages do |_, arguments|
   require_relative "lib/cross_lint/stamp"
   require_relative "tasks/npm_notices"
   platform = arguments[:platform] || abort("rake build: name the platform the app is for, as in rake 'build[linux-x86_64]'")
-  FileUtils.mkdir_p(File.dirname(CrossLint::Stamp::PATH))
-  CrossLint::Stamp.new(commit: head_commit, platform:).write
+  FileUtils.mkdir_p(File.dirname(private_ruby(:Stamp)::PATH))
+  private_ruby(:Stamp).new(commit: head_commit, platform:).write
   begin
     NpmNotices.write(__dir__)
   rescue NpmNotices::Failure => failure
@@ -293,7 +302,7 @@ task :build, [:platform] => :packages do |_, arguments|
   end
   sh "fledge", "build", "--out", "build/dist"
 ensure
-  FileUtils.rm_f([CrossLint::Stamp::PATH, *NpmNotices.files(__dir__)]) if defined?(NpmNotices)
+  FileUtils.rm_f([private_ruby(:Stamp)::PATH, *NpmNotices.files(__dir__)]) if defined?(NpmNotices)
 end
 
 # --version names HEAD's commit, so the app was built from this checkout;
@@ -304,7 +313,7 @@ desc "Run the built app with nothing on PATH, and check its --version and --help
 task "build:check" do
   require_relative "lib/cross_lint"
   app = Dir["build/dist/*/crosslint{,.exe}"].first || abort("rake build:check: no app in build/dist; run rake build")
-  spec = CrossLint::UsageSpec.load
+  spec = private_ruby(:UsageSpec).load
   expected = {
     "--version" => /\A#{Regexp.escape("#{spec.bin} #{spec.version}+#{head_commit}")}\nbuilt for [a-z0-9_-]+\nruby \S[^\n]*\n\z/,
     "--help" => /\A#{Regexp.escape(Ferro::UsageLib::Docs::Cli.render_help(spec, spec.cmd, true))}\z/,
@@ -366,7 +375,7 @@ end
 task "build:check:signals", [:app] do |_, arguments|
   require_relative "tasks/interruption"
   app = File.expand_path(arguments.fetch(:app))
-  finder = CrossLint::Adapters::ProcessHelpers.new
+  finder = private_ruby(:Adapters)::ProcessHelpers.new
   path = %w[git sh].map { |command| File.dirname(finder.find(command) || abort("rake build:check: no #{command} on the PATH")) }.uniq
   interruption = Interruption.new([app], env: { "PATH" => path.join(File::PATH_SEPARATOR) })
   Bundler.with_unbundled_env do
@@ -409,7 +418,7 @@ task "build:check:shared", [:app] do |_, arguments|
   url = "https://example.test/OWNER/signatures"
   plugin = %(artifact "doc" {\n  primary "{path}.md"\n  piece "note" "{path}.txt"\n}\n) +
     %(policy "has-note" {\n  applies-to "doc"\n  rule "piece-exists" piece="note"\n}\n)
-  finder = CrossLint::Adapters::ProcessHelpers.new
+  finder = private_ruby(:Adapters)::ProcessHelpers.new
   git = File.dirname(finder.find("git") || abort("rake build:check: no git on the PATH"))
   fetching = "crosslint: fetching #{url} at v1.0.0"
   violation = "a.md: no note file at a.txt (signatures/has-note)"
@@ -464,7 +473,7 @@ task "build:check:angular", [:app] do |_, arguments|
     "src/app/card/card.component.i.d.ts" => %(export interface CardApi {\n  title: unknown;\n}\n),
     "src/app/card/card.component.scss" => "",
   }
-  finder = CrossLint::Adapters::ProcessHelpers.new
+  finder = private_ruby(:Adapters)::ProcessHelpers.new
   path = %w[git node].map { |command| File.dirname(finder.find(command) || abort("rake build:check: no #{command} on the PATH")) }.uniq
   Dir.mktmpdir do |project|
     files.each do |file, text|
@@ -500,7 +509,7 @@ task "build:check:debt", [:app] do |_, arguments|
     ".config/crosslint/debt.tsv" => "Rule\tArtifact\tComment\tDetail\r\ndocs/has-note\ta.md\tlater\tnote\r\n",
     "a.md" => "",
   }
-  finder = CrossLint::Adapters::ProcessHelpers.new
+  finder = private_ruby(:Adapters)::ProcessHelpers.new
   git = File.dirname(finder.find("git") || abort("rake build:check: no git on the PATH"))
   Dir.mktmpdir do |project|
     files.each do |file, text|
@@ -550,7 +559,7 @@ task "build:check:plugins", [:app] do |_, arguments|
     ".config/crosslint/inline/rule.rb" => %(require "bundler/inline"\n#{rule.call('UsesInline', '[]')}),
     "a.md" => "",
   }
-  finder = CrossLint::Adapters::ProcessHelpers.new
+  finder = private_ruby(:Adapters)::ProcessHelpers.new
   path = %w[git sh].map { |command| File.dirname(finder.find(command) || abort("rake build:check: no #{command} on the PATH")) }.uniq
   expected = [
     "a.md: answered hi (asks/p)",
@@ -592,7 +601,7 @@ task "build:check:environment", [:app] do |_, arguments|
     ".config/crosslint/dumps/dumper.sh" => %(env > helper-env.txt\nread -r line\necho '{}'\n),
     "a.md" => "",
   }
-  finder = CrossLint::Adapters::ProcessHelpers.new
+  finder = private_ruby(:Adapters)::ProcessHelpers.new
   sh = finder.find("sh") || abort("rake build:check: no sh on the PATH")
   # sh's folder comes first, so that the app finds the sh that `expected`
   # is measured with. Git for Windows' bin folder holds an sh.exe that

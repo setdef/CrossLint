@@ -44,6 +44,13 @@ class DoctestTest < Minitest::Test
     assert defined?(DoctestRan)
   end
 
+  def test_runs_an_example_in_a_private_signature_inside_the_module_and_any_other_outside_it
+    assert_nil Doctest.run(example("Core::Spelling.list(%w[a b], 'and') # => \"a and b\"\n", file: "sig/_internal/cross_lint/core/spelling.rbs"))
+    error = assert_raises(Doctest::Failure) { Doctest.run(example("CrossLint::Core\n", file: "sig/cross_lint/rule.rbs")) }
+
+    assert_equal "sig/cross_lint/rule.rbs:10: raised NameError: private constant CrossLint::Core referenced", error.message
+  end
+
   def test_skips_an_example_that_uses_a_part_not_built_yet
     stub_const_pending({ "CrossLint::NotYet" => "#99" }) do
       assert_equal "uses CrossLint::NotYet, which #99 builds", Doctest.run(example("CrossLint::NotYet.new\n"))
@@ -58,7 +65,7 @@ class DoctestTest < Minitest::Test
     end
   end
 
-  private def example(code) = Doctest::Example.new(file: "a.md", line: 10, code:)
+  private def example(code, file: "a.md") = Doctest::Example.new(file:, line: 10, code:)
 
   private def stub_const_pending(pending)
     original = Doctest::PENDING

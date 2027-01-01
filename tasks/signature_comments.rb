@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Lists each public class, module, interface, constant, method, and
-# attribute in CrossLint's signatures that has no comment, and exits with
+# Lists each class, module, interface, constant, method, and attribute in
+# CrossLint's signatures, but the private methods, that has no comment, and exits with
 # 1 when there is one (rake rbs:comments). The comments are CrossLint's
 # documentation, so they live in sig/, and lib/ has a comment only where
 # the code needs a reason.
@@ -60,7 +60,7 @@ end
 
 if $PROGRAM_NAME == __FILE__
   root = File.expand_path("..", __dir__)
-  files = Dir.glob("sig/{cross_lint.rbs,cross_lint/**/*.rbs}", base: root).sort
+  files = Dir.glob("sig/{,_internal/}{cross_lint.rbs,cross_lint/**/*.rbs}", base: root).sort
   missing = SignatureComments.missing(files.map { |file| [file, File.read(File.join(root, file))] })
   missing.each { |found| warn "rake rbs:comments: #{found.file}:#{found.line}: #{found.name} has no comment" }
   exit(missing.empty? ? 0 : 1)

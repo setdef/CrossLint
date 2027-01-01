@@ -9,8 +9,8 @@ module CrossLint
   # plugin, what the app ships, and which files have signatures.
   class ArchitectureTest < Minitest::Test
     # The files of the classes that a helper on CrossLint's Ruby uses, which
-    # the core uses too.
-    PUBLIC = %w[artifact_declaration artifacts mistake rule setting].map { |name| File.join(ROOT, "lib", "cross_lint", name) }.freeze
+    # the core uses too, and of the hook that makes the others private.
+    PUBLIC = %w[artifact_declaration artifacts mistake rule setting namespace].map { |name| File.join(ROOT, "lib", "cross_lint", name) }.freeze
 
     def test_the_core_loads_with_nothing_outside_rubys_standard_library
       script = 'require "cross_lint/core"; puts $LOADED_FEATURES'
@@ -53,9 +53,9 @@ module CrossLint
       assert_includes Dir.children(File.join(ROOT, "plugins")), "agents-md"
     end
 
-    def test_every_file_under_lib_has_a_signature_at_the_matching_path_under_sig
-      missing = Dir.glob("lib/**/*.rb", base: ROOT).map { |file| file.sub(%r{\Alib/(.*)\.rb\z}, 'sig/\1.rbs') }
-        .reject { |signature| File.file?(File.join(ROOT, signature)) }
+    def test_every_file_under_lib_has_a_signature_at_the_matching_path
+      missing = Dir.glob("lib/**/*.rb", base: ROOT).map { |file| file.delete_prefix("lib/").sub(/\.rb\z/, ".rbs") }
+        .reject { |path| %w[sig sig/_internal].any? { |folder| File.file?(File.join(ROOT, folder, path)) } }
 
       assert_empty missing
     end

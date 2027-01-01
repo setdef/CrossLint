@@ -24,33 +24,27 @@ module CrossLint
   # end
   # ```
   class Artifacts
-    # The artifacts the plugin declares, given the settings in its block
-    # in the configuration, each a setting the manifest declares. Made
-    # with `artifact`. Raises Core::PluginError unless a subclass defines
-    # it.
+    # The artifacts the plugin declares, each made with `artifact`, given
+    # the settings in its block in the configuration, each a setting the
+    # manifest declares. The plugin's class defines it; this one raises an
+    # error, which stops CrossLint.
     def declare: (Array[Setting] settings) -> Array[ArtifactDeclaration]
 
-    # An artifact named `name`, found by the path pattern `primary`, with a
-    # piece at each pattern of `pieces` by its name, and a key
-    # from the pattern `key`, the name a debt entry can give each artifact
-    # by in place of its primary piece's path. An `optional` artifact that
-    # matches no file is reported only when no artifact of the plugin
+    # Declares the role `name`, whose primary pieces the path pattern
+    # `primary` finds, with a piece at each pattern of `pieces` by its name,
+    # and a key from the pattern `key`, the name a debt entry can give each
+    # artifact by in place of its primary piece's path. An `optional` role
+    # that matches no file is reported only when no artifact of the plugin
     # matches one. With `dotfiles: false`, a primary piece whose match of
     # a placeholder has a file or a folder named with a leading `.` is no
-    # artifact. A helper's Ruby calls it with anything, so it takes
-    # anything, and raises
-    # Core::PluginError when a name isn't a string, `pieces` isn't a
-    # hash, a pattern isn't one, or `optional` or `dotfiles` isn't true or
-    # false.
+    # artifact. Raises an error, which stops CrossLint, when a name isn't a
+    # string, `pieces` isn't a hash, a pattern isn't one, or `optional` or
+    # `dotfiles` isn't true or false.
     def artifact: (untyped name, primary: untyped, ?pieces: untyped, ?key: untyped, ?optional: untyped, ?dotfiles: untyped) -> ArtifactDeclaration
 
     # The mistake to raise for `setting`, one of those `declare` is given,
     # at the configuration's node for the plugin. `message` says which
     # setting it is about.
     def mistake: (String message, Setting setting) -> Mistake
-
-    private
-
-    @crosslint_place: Core::Place
   end
 end

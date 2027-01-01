@@ -1,0 +1,8 @@
+module CrossLint
+  private
+
+  # Makes the constant `name` private as Ruby defines it, unless a helper
+  # on CrossLint's Ruby uses it. Ruby calls it for each constant defined
+  # after this file loads.
+  def self.const_added: (Symbol name) -> void
+end

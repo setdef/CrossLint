@@ -1,0 +1,56 @@
+module CrossLint
+  module Core
+    # Every mistake found in one pass, for a command that lists them all
+    # before it stops, such as `crosslint init --from-ng-nudge`.
+    #
+    # ```ruby
+    # first = Mistake.new("is wrong", place: Core::Place.new(file: "a.json"))
+    # second = Mistake.new("is wrong too", place: Core::Place.new(file: "b.json", line: 3))
+    # Core::Mistakes.of([first, second]).message # => "2 mistakes: a.json: is wrong; b.json:3: is wrong too"
+    # ```
+    class Mistakes < Mistake
+      # Each mistake, in the order they were found.
+      attr_reader all: Array[Mistake]
+
+      # The one mistake when `mistakes` has one, else all of them as Mistakes.
+      def self.of: (Array[Mistake] mistakes) -> Mistake
+
+      # Mistakes for `all`, whose message says how many and what each is.
+      def initialize: (Array[Mistake] all) -> void
+
+      # The mistakes a pass has found so far, which it goes on past and
+      # raises together when it stops.
+      #
+      # ```ruby
+      # mistakes = Core::Mistakes::List.new
+      # mistakes.attempt { raise Mistake, "is wrong" } # => nil
+      # mistakes.attempt { 1 } # => 1
+      # mistakes << Mistake.new("is wrong too")
+      # raised = begin; mistakes.raise_any; rescue Core::Mistakes => error; error; end
+      # raised.message # => "2 mistakes: is wrong; is wrong too"
+      # ```
+      class List
+        # A list with no mistake in it.
+        def initialize: () -> void
+
+        # Adds `mistake`, after those found before it.
+        def <<: (Mistake mistake) -> self
+
+        # Adds each of `mistakes`, in order.
+        def concat: (Array[Mistake] mistakes) -> self
+
+        # What the block gives, or nil after adding each mistake the
+        # Mistake it raised stands for.
+        def attempt: [T] () { () -> T } -> T?
+
+        # Raises the one mistake found, or Mistakes for more than one;
+        # returns when none was found.
+        def raise_any: () -> void
+
+        private
+
+        @all: Array[Mistake]
+      end
+    end
+  end
+end

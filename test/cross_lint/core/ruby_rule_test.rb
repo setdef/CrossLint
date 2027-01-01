@@ -228,6 +228,7 @@ module CrossLint
         %([violation(artifact, "no", detail: :x)]) => "made a violation whose detail is :x, which is no string",
         %([violation(artifact.path, "no")]) => %(made a violation of "lib/a.rb", which is no artifact it was given),
         %(@last.then { |last| @last = artifact; last ? [violation(last, "no")] : [] }) => "returned a violation of lib/a.rb, which isn't the artifact it checked",
+        "CrossLint::Core" => "raised NameError: private constant CrossLint::Core referenced",
         %(artifact.piece("stub")) => %(raised KeyError: artifact "ruby-file" has no piece "stub"),
       }.each do |body, message|
         source = "class NamesClass < CrossLint::Rule\n  def check(artifact)\n    #{body}\n  end\nend\n"

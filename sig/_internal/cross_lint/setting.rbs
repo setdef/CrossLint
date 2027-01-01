@@ -1,0 +1,14 @@
+module CrossLint
+  class Setting
+    # Where the setting is in the configuration.
+    attr_reader place: Core::Place
+
+    # A setting with these fields.
+    def self.new: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Setting],
+                   place: Core::Place) -> instance
+
+    # A setting with these fields.
+    def initialize: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Setting],
+                     place: Core::Place) -> void
+  end
+end

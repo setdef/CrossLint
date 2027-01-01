@@ -1,0 +1,8 @@
+module CrossLint
+  class Artifacts
+    private
+
+    # Where the manifest's `artifacts` node is, set before initialize.
+    @crosslint_place: Core::Place
+  end
+end

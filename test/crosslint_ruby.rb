@@ -11,37 +11,39 @@
 # names loads as a check loads it, by a require from one that is named.
 require "cross_lint"
 
-module LoadedPlugins
-  FOLDER = File.expand_path("../plugins", __dir__)
+module CrossLint
+  module LoadedPlugins
+    FOLDER = File.expand_path("../plugins", __dir__)
 
-  # Each named file's constants, by the file's path.
-  FILES = {}
-  private_constant :FILES
+    # Each named file's constants, by the file's path.
+    FILES = {}
+    private_constant :FILES
 
-  Dir.glob("*/plugin.kdl", base: FOLDER).sort.each do |manifest|
-    folder = File.join(FOLDER, File.dirname(manifest))
-    namespace = Module.new
-    File.read(File.join(FOLDER, manifest)).scan(/\bcommand=\(crosslint\)"ruby" file="([^"]+)"/).flatten.uniq.each do |file|
-      path = File.expand_path(file, folder)
-      before = namespace.constants
-      Kernel.load(path, namespace)
-      FILES[path] = (namespace.constants - before).to_h { |name| [name, namespace.const_get(name)] }
-    end
-  end
-
-  # The port of CrossLint::Adapters::FileCrossLintRuby that gives each file
-  # the classes it defined when it loaded, and loads any other file as
-  # that port does.
-  class CrossLintRuby
-    def initialize(other = CrossLint::Adapters::FileCrossLintRuby.new)
-      @other = other
+    Dir.glob("*/plugin.kdl", base: FOLDER).sort.each do |manifest|
+      folder = File.join(FOLDER, File.dirname(manifest))
+      namespace = Module.new
+      File.read(File.join(FOLDER, manifest)).scan(/\bcommand=\(crosslint\)"ruby" file="([^"]+)"/).flatten.uniq.each do |file|
+        path = File.expand_path(file, folder)
+        before = namespace.constants
+        Kernel.load(path, namespace)
+        FILES[path] = (namespace.constants - before).to_h { |name| [name, namespace.const_get(name)] }
+      end
     end
 
-    def load(plugin, file, line, namespace)
-      defined = FILES[File.expand_path(file, plugin.folder)]
-      return @other.load(plugin, file, line, namespace) unless defined
+    # The port of CrossLint::Adapters::FileCrossLintRuby that gives each file
+    # the classes it defined when it loaded, and loads any other file as
+    # that port does.
+    class CrossLintRuby
+      def initialize(other = Adapters::FileCrossLintRuby.new)
+        @other = other
+      end
 
-      defined.each { |name, found| namespace.const_set(name, found) }
+      def load(plugin, file, line, namespace)
+        defined = FILES[File.expand_path(file, plugin.folder)]
+        return @other.load(plugin, file, line, namespace) unless defined
+
+        defined.each { |name, found| namespace.const_set(name, found) }
+      end
     end
   end
 end

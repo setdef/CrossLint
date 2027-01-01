@@ -1,0 +1,30 @@
+module CrossLint
+  module Adapters
+    # The configuration port in memory, for the use cases' tests: each
+    # project's configuration, or the mistake reading it raises, by its
+    # root. find_root looks for the nearest root among them, and read
+    # raises the mistake held for a root, or one naming `file` for a root
+    # it doesn't hold.
+    #
+    # ```ruby
+    # configuration = Core::Configuration.new(file: ".config/crosslint/config.kdl", plugins: [], policies: [],
+    #   warnings: nil, verbosity: nil)
+    # port = Adapters::MemoryConfiguration.new({"/app" => configuration})
+    # port.find_root("/app/lib/deep") # => "/app"
+    # ```
+    class MemoryConfiguration
+      include _Configuration
+
+      # A port that holds `projects`, by root, and names `file`, and whose
+      # configurations have the minimum versions in `minimums`, by root, whatever a project holds.
+      def initialize: (?Hash[String, Core::Configuration | Mistake] projects, ?file: String,
+                       ?minimums: Hash[String, Core::MinimumVersion]) -> void
+
+      private
+
+      @projects: Hash[String, Core::Configuration | Mistake]
+
+      @file: String
+    end
+  end
+end

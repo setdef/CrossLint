@@ -9,6 +9,10 @@
 # last expression must be VALUE. An example with no such line must run
 # without raising.
 #
+# An example in sig/_internal/ is for contributors, and runs inside the
+# CrossLint module, where a private class has its bare name. Any other runs
+# at the top level, as a plugin's file does, so it can use only what is public.
+#
 # An example that uses a part of CrossLint not built yet is skipped while
 # PENDING names that part, and fails the check once the part exists, so
 # that the entry is removed.
@@ -61,11 +65,16 @@ module Doctest
       return "uses #{pending}, which #{PENDING.fetch(pending)} builds"
     end
 
-    # A block's binding at the top level: an example's constants are the
-    # top level's, and its local variables are its own.
-    context = TOPLEVEL_BINDING.eval("proc { binding }.call")
+    context = binding_for(example)
     chunks(example).each { |code, line, expected, shown| check(example, context, code, line, expected, shown) }
     nil
+  end
+
+  # A block's binding: an example's constants are the module's or the top
+  # level's, and its local variables are its own.
+  def binding_for(example)
+    block = "proc { binding }.call"
+    example.file.start_with?("sig/_internal/") ? CrossLint.module_eval(block) : TOPLEVEL_BINDING.eval(block)
   end
 
   def chunks(example)

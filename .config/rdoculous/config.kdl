@@ -5,13 +5,22 @@
 // a setting only once that release has it.
 name "CrossLint"
 
+// The only Ruby on the site is what a plugin's author can use: the public
+// signatures, in sig/ outside sig/_internal/. RDoc would also give a page to
+// each private class it reads in lib/. The settings are for every release
+// too, and those before sig/_internal/ have every signature in sig/, so the
+// exclude of sig/cross_lint leaves out the paths that only they have
+// (docs/contributors/design/public-ruby.md).
+exclude "lib" "sig/_internal"
+exclude "sig/cross_lint/*/**" "sig/cross_lint/{adapters,app,cli,command_line,core,help,plugin_commands,ports,stamp,testing,usage_spec}.rbs"
+
 // sig/gems holds the signatures of another project's Ruby library.
 // AGENTS.md and CLAUDE.md are instructions for agents.
 exclude "sig/gems" "AGENTS.md" "CLAUDE.md"
 
 // RDoculous also takes every other Ruby and text file for a page. The site
-// holds the Markdown pages and sig/, so leave out the code and the settings
-// of the tools that build CrossLint and its plugins.
+// holds the Markdown pages and the public signatures, so leave out the code
+// and the settings of the tools that build CrossLint and its plugins.
 exclude "bin" "build" "tasks" "Gemfile*" "Rakefile" "Steepfile" "mise*.toml" "fledge.kdl"
 exclude "plugins/**/*.{rb,js,mjs,ts,json,kdl,license}"
 

@@ -1,0 +1,68 @@
+module CrossLint
+  class Rule
+    # The folder Ruby finds `bundler/inline` in before Bundler's: its
+    # `bundler/inline.rb` raises Core::PluginError.
+    REFUSED: String
+
+    class Piece
+      # A view of `piece` that reads files with `read`.
+      def initialize: (Core::Piece piece, ^(String path) -> String read) -> void
+
+      private
+
+      @exists: bool
+
+      @read: ^(String path) -> String
+    end
+
+    class Artifact
+      # A view of `artifact` that reads files with `read`.
+      def initialize: (Core::Artifact artifact, ^(String path) -> String read) -> void
+
+      private
+
+      @pieces: Array[Piece]
+
+      @read: ^(String path) -> String
+    end
+
+    # The check adds the plugin, policy, and severity to make a
+    # Core::Violation.
+    class Violation
+      # The path of the artifact's primary piece, relative to the project's
+      # root.
+      attr_reader path: String
+
+      # The artifact's role.
+      attr_reader role: String
+
+      # What is wrong.
+      attr_reader message: String
+
+      # What tells this violation from others of the rule on the artifact,
+      # or nil.
+      attr_reader detail: String?
+
+      # A violation with these fields.
+      def self.new: (path: String, role: String, message: String, detail: String?) -> instance
+
+      # A violation with these fields.
+      def initialize: (path: String, role: String, message: String, detail: String?) -> void
+    end
+
+    private
+
+    # What calls the plugin's helpers, by name, set before initialize.
+    @crosslint_helpers: ^(String name, untyped input) -> untyped
+
+    # The project's files, set before initialize.
+    @crosslint_files: Array[String]
+
+    # What reads a file of the project, set before initialize.
+    @crosslint_read: ^(String path) -> String
+
+    # Whether `path`, followed through . and .., stays in the project's
+    # root, which an absolute path doesn't.
+    def crosslint_inside?: (String path) -> bool
+  end
+end

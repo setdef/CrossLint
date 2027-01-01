@@ -3,4 +3,6 @@
 
 require_relative "../lib/cross_lint"
 
-exit CrossLint::CLI.new(ARGV, out: $stdout, err: $stderr, env: ENV).run
+module CrossLint
+  exit CLI.new(ARGV, out: $stdout, err: $stderr, env: ENV).run
+end

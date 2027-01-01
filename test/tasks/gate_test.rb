@@ -7,6 +7,9 @@ require_relative "../../tasks/gate"
 
 # tasks/gate.rb, with steps that are short Ruby scripts.
 class GateTest < Minitest::Test
+  TREE = CrossLint.const_get(:Adapters)::ProcessHelpers::TREE
+  PluginError = CrossLint.const_get(:Core)::PluginError
+
   # The longest a test waits for an event, in seconds. A test that waits
   # for one fails when it hasn't come by then, and nothing else decides how
   # long a test takes.
@@ -72,10 +75,10 @@ class GateTest < Minitest::Test
 
   def test_ends_and_fails_a_step_that_cant_be_put_in_a_tree
     pid_file = File.join(@folder, "pid")
-    unholding = Class.new(CrossLint::Adapters::ProcessHelpers::TREE) do
+    unholding = Class.new(TREE) do
       define_method(:initialize) do |_pid|
         Timeout.timeout(EVENT_LIMIT) { sleep 0.01 until File.size?(pid_file) }
-        raise CrossLint::Core::PluginError, "couldn't be put in a tree"
+        raise PluginError, "couldn't be put in a tree"
       end
     end
 
@@ -127,7 +130,7 @@ class GateTest < Minitest::Test
 
   # This system's tree, which writes the file `held` once it holds a step.
   private def telling(held)
-    Class.new(CrossLint::Adapters::ProcessHelpers::TREE) do
+    Class.new(TREE) do
       define_method(:initialize) do |pid|
         super(pid)
         File.write(held, "")

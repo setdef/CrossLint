@@ -9,6 +9,7 @@ module CrossLint
     # bundler/inline would install gems into CrossLint's folder. Ruby
     # finds the bundler/inline in this folder first, which refuses.
     REFUSED = File.expand_path("core/refused", File.dirname(__FILE__))
+    private_constant :REFUSED
     $LOAD_PATH.unshift(REFUSED)
 
     class Piece

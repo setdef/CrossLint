@@ -1,11 +1,16 @@
 // Every Ruby file under lib/ has its signature at the matching path under
-// sig/ (docs/contributors/design/architecture.md).
+// sig/_internal/, or under sig/ when a plugin's author can use what it
+// declares (docs/contributors/design/public-ruby.md).
 artifact "ruby-file" {
   primary "lib/{path}.rb"
-  piece "signature" "sig/{path}.rbs"
+  piece "signature" "sig/_internal/{path}.rbs"
+  piece "public-signature" "sig/{path}.rbs"
 }
 
 policy "has-signature" {
   applies-to "ruby-file"
+  when not {
+    piece-exists "public-signature"
+  }
   rule "piece-exists" piece="signature"
 }

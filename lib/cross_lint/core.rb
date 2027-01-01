@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "namespace"
+
 module CrossLint
   module Core
   end

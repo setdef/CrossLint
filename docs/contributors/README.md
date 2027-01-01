@@ -94,13 +94,13 @@ $ mise exec -- bundle exec rake check
    1. `usage lint` of `crosslint.usage.kdl`, and a check that `docs/reference/cli.md` is what `usage` generates from it.
    2. [`cutter lint`](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/cli.md#cutter-lint), which checks what Cutter reads to make [a release](#releases): its settings, the changelog, the version files, and how the workflows call it.
    3. Every Ruby example in the documentation, with the results it shows.
-   4. CrossLint's check of this repository (`.config/crosslint/config.kdl`), which finds a file under `lib/` with no signature under `sig/` and a relative Markdown link that points nowhere.
+   4. CrossLint's check of this repository (`.config/crosslint/config.kdl`), which finds a file under `lib/` with no signature under `sig/` or `sig/_internal/` and a relative Markdown link that points nowhere.
    5. Alibi, which fails on each banned pattern that has no alibi.
    6. RuboCop, and `tsc` in strict mode over the JavaScript of each built-in plugin.
-   7. `rbs validate` of `sig/`, and a check that every public part of CrossLint has a doc comment there.
+   7. `rbs validate` of `sig/`, and of [the public signatures](design/public-ruby.md) alone, and a check that every class and every method but the private ones has a doc comment in `sig/`.
    8. RubyCritic, `reuse lint`, and Steep.
    9. Each built-in plugin's tests on the oldest Node that its `package.json` supports.
-   10. A build of [the documentation site](#the-documentation-site), which the check throws away, so that a broken link or image fails before the push.
+   10. A build of [the documentation site](#the-documentation-site), which the check throws away, so that a broken link or image, or a page for a private class, fails before the push.
 2. The tests, with a coverage of 100% for each file.
 3. The same tests under RBS's runtime type checker, which write their coverage report to `coverage/rbs`.
 
@@ -215,14 +215,15 @@ On each platform that it releases an archive for, CrossLint supports the system 
 
 ## The documentation site
 
-[The site](https://setdef.github.io/CrossLint/) holds the Markdown pages of the repository and the doc comments of `sig/`, for trunk and for each minor version of each release, in the highest release of that minor version. [RDoculous](https://github.com/setdef/RDoculous) builds it, with the settings in [`.config/rdoculous/config.kdl`](../../.config/rdoculous/config.kdl). [RDoculous's calling workflow](https://github.com/setdef/RDoculous/blob/v1.0.0/.github/workflows/github-pages.yml) installs the app of the release that `docs.yml` pins, builds trunk from its tip and every release from its tag, and deploys the result.
+[The site](https://setdef.github.io/CrossLint/) holds the Markdown pages of the repository and the doc comments of [the Ruby that a plugin's author can use](design/public-ruby.md), for trunk and for each minor version of each release, in the highest release of that minor version. [RDoculous](https://github.com/setdef/RDoculous) builds it, with the settings in [`.config/rdoculous/config.kdl`](../../.config/rdoculous/config.kdl). [RDoculous's calling workflow](https://github.com/setdef/RDoculous/blob/v1.0.0/.github/workflows/github-pages.yml) installs the app of the release that `docs.yml` pins, builds trunk from its tip and every release from its tag, and deploys the result.
 
 - **The site is published after each push to `trunk` and each release.** GitHub starts `docs.yml` for your push, beside `ci.yml`, so the site has the push's docs while its tests still run. GitHub starts nothing for a push or a tag that a workflow run makes with its token, so `ci.yml`'s last job starts `docs.yml` once Cutter has published a release, and at the end of a run that tests a push by the build cop, such as a revert, if every job of that run passes.
 - **The newest docs are published last.** `docs.yml` builds and publishes in one run at a time, and a newer run replaces one that waits, which GitHub then shows as canceled. Each run builds `trunk`'s tip and every release tag as they are when its turn comes, so the last run has the newest docs, whether a push or a release started it.
 - **To publish the site again,** start `docs.yml` on `trunk` from the Actions tab. Don't rerun the failed publish job of an old run: it publishes the site that the old run built, over a newer one.
 - **The repository's settings.** Pages publishes from GitHub Actions, and the `github-pages` environment allows deployments from `trunk`, where `docs.yml` runs. Without that rule, GitHub refuses the deployment and the job fails.
 - **Move both pins to move RDoculous.** `docs.yml` and the `Gemfile` have the same release. In `docs.yml`, change the commit and the version in the comment of the job's `uses:` together, to a commit that a release tag of RDoculous points at. In the `Gemfile`, change the version, then run `bundle install`. Read the release's changelog for settings that `config.kdl` can use.
-- **The site holds no code.** RDoculous gives every Ruby and text file a page, so `config.kdl` excludes the code and the tool settings outside `lib/` and `sig/`. When you add such a file in a place that no `exclude` covers, add it there. A file that a page links to stays on the site, so `hide` it from the sidebar instead: excluding it breaks the link.
+- **The site holds no code.** RDoculous gives every Ruby and text file a page, so `config.kdl` excludes the code, the signatures in `sig/_internal/`, and the tool settings. When you add such a file in a place that no `exclude` covers, add it there. A file that a page links to stays on the site, so `hide` it from the sidebar instead: excluding it breaks the link.
+- **The only classes on the site are the public ones.** `rake site` fails when a class page of any version isn't one of a class that `sig/` declares outside `sig/_internal/`, or when such a class has no page on trunk. [Public Ruby](design/public-ruby.md#making-a-class-public) says how to make a class public. The releases up to 0.7.4 have no class pages.
 - **A broken link or image fails the build,** and `rake check` before that. RDoculous checks the links and images of every version it builds, and a build with a broken one publishes nothing. A link to a folder, such as `plugins/`, leads to the folder's index, which RDoculous writes only for a folder that a `section` of `config.kdl` lists. After a failure, put the cause right on `trunk`: your push starts `docs.yml` again. A link in an older release that fails can't be changed, so leave its file out with `exclude`, or set `oldest-version` above that release.
 
 ## Questions and corrections

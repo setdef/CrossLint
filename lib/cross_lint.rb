@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-module CrossLint
-end
+# First, so that its hook sees every constant defined after it.
+require_relative "cross_lint/namespace"
 
 require_relative "cross_lint/usage_spec"
 require_relative "cross_lint/stamp"

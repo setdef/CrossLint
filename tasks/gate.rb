@@ -13,6 +13,12 @@ require_relative "../lib/cross_lint/adapters/process_helpers"
 # CrossLint runs a plugin's helper in, so that the gate ends a step with
 # everything it started, as CrossLint ends a helper, on every system.
 class Gate
+  # The gate is CrossLint's own tool, so it reaches past the privacy of the
+  # classes that run a plugin's helper, which const_get ignores.
+  Adapters = CrossLint.const_get(:Adapters)
+  PluginError = CrossLint.const_get(:Core)::PluginError
+  private_constant :Adapters, :PluginError
+
   # A step that has ended: its name, whether it passed, how many seconds
   # it took, and what it printed.
   Ended = Data.define(:step, :passed, :seconds, :output)
@@ -22,7 +28,7 @@ class Gate
   # command that runs a step, by its name; `env` gives, by name, what to set
   # in a step's environment; `tree` starts each step and holds what it
   # starts, as CrossLint's process trees do.
-  def initialize(lanes, command:, env: {}, out: $stdout, tree: CrossLint::Adapters::ProcessHelpers::TREE, except: [])
+  def initialize(lanes, command:, env: {}, out: $stdout, tree: Adapters::ProcessHelpers::TREE, except: [])
     @lanes = lanes.map { |steps| steps - except }
     @steps = @lanes.flatten
     @command = command
@@ -67,7 +73,7 @@ class Gate
     Ended.new(step:, passed: status.success?, seconds: now - started, output: File.binread(log))
   rescue SystemCallError => error
     Ended.new(step:, passed: false, seconds: now - started, output: "#{error.message}\n")
-  rescue CrossLint::Core::PluginError => error
+  rescue PluginError => error
     Ended.new(step:, passed: false, seconds: now - started, output: "the step #{error.message}, so rake check ended it\n")
   end
 

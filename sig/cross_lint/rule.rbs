@@ -28,10 +28,6 @@ module CrossLint
   # end
   # ```
   class Rule
-    # The folder Ruby finds `bundler/inline` in before Bundler's: its
-    # `bundler/inline.rb` raises Core::PluginError.
-    REFUSED: String
-
     # One of an artifact's pieces, as a rule sees it.
     class Piece
       # The piece's name, as its artifact declares it, such as "test", or
@@ -41,21 +37,13 @@ module CrossLint
       # The piece's path, relative to the project's root, with `/`.
       attr_reader path: String
 
-      # A view of `piece` that reads files with `read`.
-      def initialize: (Core::Piece piece, ^(String path) -> String read) -> void
-
-      # Whether a file or folder exists at `path`, by its exact name.
+      # Whether a file or folder exists at `path`, by its exact name, or, for
+      # a piece with a regex, whether the file there has a match.
       def exist?: () -> bool
 
       # The piece's text, its bytes as UTF-8. Raises Errno::ENOENT when
       # it doesn't exist.
       def read: () -> String
-
-      private
-
-      @exists: bool
-
-      @read: ^(String path) -> String
     end
 
     # The artifact a rule checks: its name, role, and key, its primary
@@ -92,9 +80,6 @@ module CrossLint
       # by name, such as `{"path" => "fledge/archive"}`; frozen.
       attr_reader match: Hash[String, String]
 
-      # A view of `artifact` that reads files with `read`.
-      def initialize: (Core::Artifact artifact, ^(String path) -> String read) -> void
-
       # The piece called `name`: `primary` when `name` is "primary", which
       # no declaration can give a piece, and otherwise the piece its
       # declaration gives that name. Raises KeyError when the artifact's
@@ -104,51 +89,23 @@ module CrossLint
       # The text of the primary piece's file, its bytes as UTF-8;
       # `primary.read` gives the same.
       def read: () -> String
-
-      private
-
-      @pieces: Array[Piece]
-
-      @read: ^(String path) -> String
     end
 
-    # What a rule reports when an artifact fails it, made with `violation`:
-    # the artifact it checked, by the path of its primary piece and its
-    # role, a message, and a detail where the rule gives one. The check adds
-    # the plugin, policy, and severity to make a Core::Violation.
+    # A violation of the artifact a rule checks. `Rule#violation` makes one,
+    # for `Rule#check` to return.
     class Violation < Data
-      # The path of the artifact's primary piece, relative to the project's
-      # root.
-      attr_reader path: String
-
-      # The artifact's role.
-      attr_reader role: String
-
-      # What is wrong.
-      attr_reader message: String
-
-      # What tells this violation from others of the rule on the artifact,
-      # or nil.
-      attr_reader detail: String?
-
-      # A violation with these fields.
-      def self.new: (path: String, role: String, message: String, detail: String?) -> instance
-
-      # A violation with these fields.
-      def initialize: (path: String, role: String, message: String, detail: String?) -> void
     end
 
     # The rule's violations on `artifact`, each made with `violation`, or
-    # none. A rule's class defines it; this one raises Core::PluginError,
-    # which stops the plugin.
+    # none. A rule's class defines it; this one raises an error, which
+    # stops the plugin.
     def check: (Artifact artifact) -> Array[Violation]
 
     # The plugin's helper `name`, as something whose `call(input)` sends
     # `input` to the helper as JSON and returns the JSON it answers with.
     # The helper starts at the first call, and runs until the check ends.
     # A helper the plugin doesn't declare, or one that fails, raises
-    # Core::PluginError, which stops the plugin unless the rule rescues
-    # it.
+    # an error, which stops the plugin.
     def helper: (String name) -> ^(untyped input) -> untyped
 
     # The project's files, among which CrossLint found the artifacts: the
@@ -174,23 +131,8 @@ module CrossLint
     # A violation of `artifact`, an Artifact `check` was given, with
     # `message`, a String, and, where one artifact can fail the rule in
     # several ways, a `detail` that tells them apart, a String such as a
-    # member's name. Rule files call it with anything, so it takes
-    # anything, and raises Core::PluginError for what isn't those.
+    # member's name. Raises an error, which stops the plugin, for
+    # what isn't those.
     def violation: (untyped artifact, untyped message, ?detail: untyped) -> Violation
-
-    private
-
-    # What calls the plugin's helpers, by name, set before initialize.
-    @crosslint_helpers: ^(String name, untyped input) -> untyped
-
-    # The project's files, set before initialize.
-    @crosslint_files: Array[String]
-
-    # What reads a file of the project, set before initialize.
-    @crosslint_read: ^(String path) -> String
-
-    # Whether `path`, followed through . and .., stays in the project's
-    # root, which an absolute path doesn't.
-    def crosslint_inside?: (String path) -> bool
   end
 end
