@@ -25,7 +25,7 @@ warnings "all"
 ```
 <!-- SPDX-SnippetEnd -->
 
-CrossLint finds the configuration by looking in the current folder and then in each folder above it, or from `-C`'s folder. A project with no configuration, or one that lists no plugin, stops CrossLint with exit status 2, since no check would run. Any node or property this page doesn't list stops CrossLint the same way, with the nearest valid spelling where one is close.
+CrossLint finds the configuration by looking in the current folder and then in each folder above it, or from `-C`'s folder. A project with no configuration, or one that lists no plugin, stops CrossLint with exit status 2, since no check would run. Any node or property this page doesn't list stops CrossLint the same way, with the nearest valid spelling where one is close. The message for a node or a property starts with the file and its line, as `.config/crosslint/config.kdl:2`. A configuration that isn't valid KDL stops CrossLint with exit status 2 too, and the message gives the file and what the KDL reader found wrong, with no line.
 
 ## `crosslint`
 

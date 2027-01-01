@@ -93,10 +93,18 @@ module CrossLint
       def self.minimum(source, file, typed: {})
         new(source, file, typed:).minimum
       rescue Core::Mistake => mistake
-        before = source.lines.take((mistake.line || 1) - 1)
+        before = lines_before(source, mistake)
         first = (1..(before.size)).lazy.filter_map { |count| first_nodes(before.take(count).join, file, typed) }.first
         first&.minimum || raise(mistake)
       end
+
+      def self.lines_before(source, mistake)
+        return source.lines.take((mistake.line || 1) - 1) unless mistake.is_a?(Text::Unread)
+
+        # Only a line that ends before the parser stopped is before the mistake.
+        source.byteslice(0, mistake.stopped).to_s.lines.grep(/\n\z/)
+      end
+      private_class_method :lines_before
 
       def self.first_nodes(source, file, typed)
         document = new(source, file, typed:)

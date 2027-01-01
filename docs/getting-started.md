@@ -146,7 +146,7 @@ $ echo $?
 
 `crosslint check` exits with 1 when a violation fails the check, so CI fails the way it does for a failing test.
 
-If instead you see `crosslint: .config/crosslint/translations/plugin.kdl:3: unknown node "primay", did you mean "primary"?`, CrossLint stopped before checking anything, with exit status 2. CrossLint never skips a line it doesn't understand: a typo in a rule would otherwise leave a check that never runs. Fix the line the message gives, and run the check again.
+If instead you see `crosslint: .config/crosslint/translations/plugin.kdl:3: unknown node "primay", did you mean "primary"?`, CrossLint stopped before checking anything, with exit status 2. CrossLint never skips a line it doesn't understand: a typo in a rule would otherwise leave a check that never runs. Fix the line the message gives, and run the check again. A file that isn't valid KDL, such as a `plugin.kdl` with a `{` that no `}` closes, stops CrossLint the same way, with the file's path and what the KDL reader found wrong, and no line: `crosslint: .config/crosslint/translations/plugin.kdl: isn't valid KDL: No closing '}' for child block`.
 
 ## Fix one violation
 

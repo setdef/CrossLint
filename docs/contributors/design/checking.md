@@ -64,8 +64,8 @@ How `crosslint check` finds a project's files, runs its plugins, and reports, an
 ## Reading KDL
 
 - **CrossLint reads KDL 2 with ferro-kdl, setdef's binding of kdl-rs, through its documented API alone** (#44). Every configuration and every manifest go through `KDLDocument`, so a change of parser touches one class. The usage spec isn't one of them: ferro-usage_lib reads it with usage-lib's own KDL reader. CrossLint adds nothing around the parse: no time limit, no rewriting of the text before ferro-kdl reads it, and no patch to its classes, since each would run on every parse for good. A fault in the parser is ferro-kdl's to fix.
-- **A place's line is worked out from a byte span.** ferro-kdl gives each node, name, and value a range of byte offsets and no line, so `KDLDocument` finds where each line starts once for each file, with every line ending KDL has, and looks up the line of a span's first byte. A node's place is the line of its name, so a node written over several lines is named where it starts.
-- **A file ferro-kdl can't read is a mistake with ferro-kdl's first diagnostic,** at the line its span starts on. ferro-kdl can find several faults in one parse, and a mistake has one place, so the first is the one reported. Its words are kdl-rs's, so a newer ferro-kdl can change them.
+- **A node's line is worked out from a byte span.** ferro-kdl gives each node, name, and value a range of byte offsets and no line, so `KDLDocument` finds where each line starts once for each file, with every line ending KDL has, and looks up the line of a span's first byte. A node's place is the line of its name, so a node written over several lines is named where it starts.
+- **A file ferro-kdl can't read is a mistake in the whole file, with ferro-kdl's first diagnostic and no line** (#148). Where a parse stopped is the parser's to say, and working it out from a diagnostic's span would be code CrossLint carries and keeps in step with ferro-kdl. ferro-kdl can find several faults in one parse, and later ones can follow from the first, so only the first is said. Its words are kdl-rs's, so a newer ferro-kdl can change them. Where ferro-kdl stopped still bounds the lines that are read for [the minimum version](#the-minimum-version), so the adapter keeps that byte and never turns it into a line.
 - **`crosslint update` rewrites a ref by its bytes.** `KDLDocument` keeps, for each property, the bytes from the end of its name to the end of its value, and the update replaces only the text between the quotes, so every other byte of the file stays as it was. A string written any other way, with an escape, on several lines, or with no quotes, has text that differs from its value, and the update refuses it rather than guess.
 
 ### The schemas of config.kdl and plugin.kdl
@@ -87,7 +87,3 @@ The options weighed:
 - **A list of valid and invalid documents written by hand:** the list covers what its writer thought of, and the cases made from the schema change every part it defines.
 
 To add a node or a property to either file, read it in the reader, with a test; define it in the schema; and give it an entry in the reference, with an example. The schema's test fails until the three agree.
-
-## Known limits
-
-- **A syntax error's line is where ferro-kdl's span starts, and that isn't always the fault's line.** For a `/*` that is never closed, the span starts at the file's first byte, so the message names line 1.

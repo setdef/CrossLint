@@ -166,6 +166,9 @@ module CrossLint
 
       private
 
+      # The lines of `source` that end before `mistake`.
+      def self.lines_before: (String source, Core::Mistake mistake) -> Array[String]
+
       # The document `source` parses into, from `file`, when it parses and
       # has a node at its top, or nil.
       def self.first_nodes: (String source, String file, Hash[String, Hash[String, Array[String]]] typed) -> KDLDocument?

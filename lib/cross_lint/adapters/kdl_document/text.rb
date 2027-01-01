@@ -11,6 +11,15 @@ module CrossLint
         NONE = {} #: Hash[String, Array[String]]
         NONE.freeze
 
+        class Unread < Core::Mistake
+          attr_reader :stopped
+
+          def initialize(message, place:, stopped:)
+            super(message, place:)
+            @stopped = stopped
+          end
+        end
+
         attr_reader :nodes
 
         def initialize(source, file, typed)
@@ -42,11 +51,11 @@ module CrossLint
         private def parse
           Ferro::Kdl::KdlDocument.parse(@source)
         rescue Ferro::Kdl::KdlError => error
-          # A parse can find several faults, and a mistake has one place, so
-          # the first is the one reported.
+          # A parse can find several faults, and later ones can follow from
+          # the first, so only the first is said.
           diagnostic = error.diagnostics.first
-          raise Core::Mistake.new("isn't valid KDL: #{diagnostic || error.message}",
-            place: diagnostic ? @places.at(diagnostic.span.begin) : Core::Place.new(file: @file))
+          raise Unread.new("isn't valid KDL: #{diagnostic || error.message}", place: Core::Place.new(file: @file),
+            stopped: diagnostic&.span&.begin || 0)
         end
 
         private def convert(node, allowed)

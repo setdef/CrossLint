@@ -326,7 +326,7 @@ To uninstall CrossLint, delete the unpacked folder. If you listed a shared plugi
 ## Usage
 
 1. **Write a configuration.** In the project's root, `crosslint init` writes `.config/crosslint/config.kdl`, which lists the plugins CrossLint runs, with the recommended ones already in it. No plugin runs until the configuration lists it.
-2. **Add the project's rules.** Write a local plugin, as in [A first example](#a-first-example), or list a shared or built-in one. CrossLint stops with exit status 2 at any line of a configuration or a `plugin.kdl` it doesn't understand, and names the file and the line, so a typo never leaves a check that doesn't run.
+2. **Add the project's rules.** Write a local plugin, as in [A first example](#a-first-example), or list a shared or built-in one. CrossLint stops with exit status 2 at any line of a configuration or a `plugin.kdl` it doesn't understand, and names the file and the line, so a typo never leaves a check that doesn't run. A file that isn't valid KDL stops it the same way, with the file's path and what the KDL reader found wrong, and no line.
 3. **Run the checks** with `crosslint check` from anywhere in the project. It exits with 0 when every check passes, 1 when a check fails, and 2 when CrossLint can't run, such as for a mistake in the configuration. A warning fails the check only with `--warnings=error`.
 4. **Accept what you can't fix yet** with `crosslint debt update`, and add a comment to each new entry saying why it's there. `crosslint debt update --dry-run` lists what an update would change, and writes nothing.
 5. **Run it in CI** as you run the project's tests, so a pull request with a new violation fails. [Run CrossLint in CI](docs/how-to/run-in-ci.md) has a GitHub Actions job to copy.

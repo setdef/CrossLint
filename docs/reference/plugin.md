@@ -30,6 +30,8 @@ policy "has-test" {
 
 A plugin's name is its folder's name, here `modules`. CrossLint names each violation by the plugin and the policy that found it: `modules/has-declaration`.
 
+CrossLint stops with exit status 2 at a line of `plugin.kdl` it can't use, before it checks anything, and the message starts with the file and the line, as `.config/crosslint/modules/plugin.kdl:2`. A `plugin.kdl` that isn't valid KDL stops it the same way, with the file and what the KDL reader found wrong, and no line.
+
 ## `crosslint`
 
 In `crosslint min=VERSION`, `VERSION` is the plugin's minimum version, the oldest CrossLint that reads it. Write the line as the manifest's first line, once, when the plugin uses something an older CrossLint doesn't have, such as a kind of line added in a later release. A plugin for CrossLint 1.2.0 or later starts:

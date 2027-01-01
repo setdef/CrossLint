@@ -56,11 +56,11 @@ class KDLDocumentTest < Minitest::Test
     assert_equal({ "x" => 2 }, Document.new(%(n x=1 x=2), "a.kdl").nodes.first.properties)
   end
 
-  def test_names_the_file_and_line_of_a_syntax_error_with_the_parsers_first_diagnostic
-    assert_mistake "isn't valid KDL: No closing '}' for child block", "a.kdl", 2, %(a 1\nb {\n)
-    assert_mistake "isn't valid KDL: Expected identifier string", "a.kdl", 2, %(a 1\nb true\n)
-    assert_mistake "isn't valid KDL: Expected end of document", "a.kdl", 2, %(n {\n} "late"\n)
-    assert_mistake "isn't valid KDL: Unexpected newline in single-line quoted string", "a.kdl", 12, %(#{"x\n" * 11}n            "a\n)
+  def test_names_the_file_alone_for_a_syntax_error_with_the_parsers_first_diagnostic
+    assert_mistake "isn't valid KDL: No closing '}' for child block", "a.kdl", nil, %(a 1\nb {\n)
+    assert_mistake "isn't valid KDL: Expected identifier string", "a.kdl", nil, %(a 1\nb true\n)
+    assert_mistake "isn't valid KDL: Expected end of document", "a.kdl", nil, %(n {\n} "late"\n)
+    assert_mistake "isn't valid KDL: Unexpected newline in single-line quoted string", "a.kdl", nil, %(n "a\n)
   end
 
   # ferro-kdl's KdlError can hold no diagnostic, where the crate's parser
@@ -78,18 +78,23 @@ class KDLDocumentTest < Minitest::Test
     assert_mistake "isn't valid KDL: Failed to parse KDL document", "a.kdl", nil, "no diagnostic"
   end
 
-  # ferro-kdl's diagnostic for it spans the document from its start.
   def test_refuses_a_comment_that_is_never_closed_and_does_not_hang
-    assert_mistake "isn't valid KDL: Expected closing of multi-line comment", "a.kdl", 1, %(plugin "debt"\n/* never closed\n\n)
+    assert_mistake "isn't valid KDL: Expected closing of multi-line comment", "a.kdl", nil, %(plugin "debt"\n/* never closed\n\n)
   end
 
-  def test_refuses_a_string_that_a_backslash_ends_at_its_line
+  def test_refuses_a_string_that_a_backslash_ends
     message = "isn't valid KDL: Expected quoted string"
 
-    assert_mistake message, "a.kdl", 2, %(plugin "debt"\nnode "abc\\)
+    assert_mistake message, "a.kdl", nil, %(plugin "debt"\nnode "abc\\)
     mistake = assert_raises(Mistake) { Document.minimum(%(plugin "debt"\nnode "abc\\), "a.kdl") }
 
-    assert_equal [message, "a.kdl", 2], [mistake.message, mistake.file, mistake.line]
+    assert_equal [message, "a.kdl", nil], [mistake.message, mistake.file, mistake.line]
+  end
+
+  def test_reads_no_minimum_version_from_the_line_the_parser_stopped_on
+    mistake = assert_raises(Mistake) { Document.minimum(%(crosslint min="9" }\n), "a.kdl") }
+
+    assert_equal ["isn't valid KDL: Expected end of document", nil], [mistake.message, mistake.line]
   end
 
   def test_reads_a_space_or_a_comment_after_a_closing_brace

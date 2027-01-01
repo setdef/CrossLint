@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A configuration or a `plugin.kdl` that isn't valid KDL stops CrossLint with a message that gives the file and what the KDL reader found wrong, with no line, as `.config/crosslint/config.kdl: isn't valid KDL: Unexpected newline in single-line quoted string`. Before, the message also gave a line, the one where the KDL reader placed the fault, which for a `/*` comment that is never closed was line 1.
+
 ## [0.7.1] - 2027-01-01
 
 ### Fixed

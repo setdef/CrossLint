@@ -421,8 +421,8 @@ class KDLPluginManifestsTest < Minitest::Test
     assert_refuses 2, %(unknown node "x"; flag takes no children), inside.call(%(flag "--n" help="x" { x; }))
   end
 
-  def test_names_the_line_of_a_string_that_a_backslash_ends
-    assert_refuses 2, "isn't valid KDL: Expected quoted string", %(plugin "debt"\nnode "abc\\)
+  def test_names_the_file_alone_for_a_string_that_a_backslash_ends
+    assert_refuses nil, "isn't valid KDL: Expected quoted string", %(plugin "debt"\nnode "abc\\)
   end
 
   def test_refuses_a_flag_as_a_mistake_that_says_what_to_write_instead

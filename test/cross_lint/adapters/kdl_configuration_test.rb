@@ -180,12 +180,12 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     assert_refuses 1, %(unknown node "y"; verbosity takes no children), %(verbosity "quiet" { y; })
   end
 
-  def test_names_the_line_of_a_syntax_error
-    assert_refuses 2, "isn't valid KDL: Unexpected newline in single-line quoted string", %(plugin "a"\nplugin "b\n)
+  def test_names_the_file_alone_for_a_syntax_error
+    assert_refuses nil, "isn't valid KDL: Unexpected newline in single-line quoted string", %(plugin "a"\nplugin "b\n)
   end
 
-  def test_names_the_line_of_a_string_that_a_backslash_ends
-    assert_refuses 2, "isn't valid KDL: Expected quoted string", %(plugin "debt"\nnode "abc\\)
+  def test_names_the_file_alone_for_a_string_that_a_backslash_ends
+    assert_refuses nil, "isn't valid KDL: Expected quoted string", %(plugin "debt"\nnode "abc\\)
   end
 
   def test_reads_a_file_that_starts_with_a_byte_order_mark
@@ -513,7 +513,7 @@ CrossLint::Core::Setting.new(name: "role", arguments: ["store"], properties: { "
     write(@base, "project/#{FILE}", %(plugin "#{URL}" ref="v1" {\n))
     mistake = assert_raises(Mistake) { set_refs_in("project", [URL, nil] => "v2") }
 
-    assert_equal [FILE, 1, "isn't valid KDL: No closing '}' for child block"], [mistake.file, mistake.line, mistake.message]
+    assert_equal [FILE, nil, "isn't valid KDL: No closing '}' for child block"], [mistake.file, mistake.line, mistake.message]
   end
 
   # `text` as a configuration, after its plugins' refs are set.

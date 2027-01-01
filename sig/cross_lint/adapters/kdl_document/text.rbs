@@ -17,14 +17,25 @@ module CrossLint
         # The type annotations a node with no allowance may have: none.
         NONE: Hash[String, Array[String]]
 
+        # The mistake for a file ferro-kdl can't read, which names the file
+        # and no line.
+        class Unread < Core::Mistake
+          # The byte of the source at which ferro-kdl's first diagnostic
+          # starts, or 0 when it gives none.
+          attr_reader stopped: Integer
+
+          # The mistake `message`, at `place`, for a parser that stopped at
+          # the byte `stopped`.
+          def initialize: (String message, place: Core::Place, stopped: Integer) -> void
+        end
+
         # The nodes at the top of the file.
         attr_reader nodes: Array[Node]
 
-        # Parses `source`, from `file`. Raises Core::Mistake when it isn't
-        # valid KDL, with ferro-kdl's first diagnostic at the line where its
-        # span starts, or for the file alone when ferro-kdl gives none, and
-        # at a type annotation that `typed` doesn't allow, as
-        # KDLDocument.new takes it.
+        # Parses `source`, from `file`. Raises Unread when it isn't valid
+        # KDL, with ferro-kdl's first diagnostic, or, without one, with its
+        # error's message, and Core::Mistake at a type
+        # annotation that `typed` doesn't allow, as KDLDocument.new takes it.
         def initialize: (String source, String file, Hash[String, Hash[String, Array[String]]] typed) -> void
 
         # The bytes of the source that hold the text of the node's string
@@ -47,9 +58,8 @@ module CrossLint
         # written as plain text, at the line where `span` starts.
         def unwritable: (String name, String value, Range[Integer] span) -> bot
 
-        # ferro-kdl's document for the source. Raises Core::Mistake for the
-        # first fault ferro-kdl finds, at its line, or for the file alone
-        # when ferro-kdl names none.
+        # ferro-kdl's document for the source. Raises Unread when ferro-kdl
+        # raises its error.
         def parse: () -> Ferro::Kdl::KdlDocument
 
         # ferro-kdl's `node`, as a Node, whose properties may have the type
