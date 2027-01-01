@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2027-01-01
+
 ### Changed
 
 - **Breaking:** CrossLint takes the encoding of arguments and paths from the locale, as other Ruby programs do, and a helper on CrossLint's Ruby reads a file in that encoding unless it gives another. In 0.9.0, both were UTF-8 in any locale. In a locale that isn't UTF-8, such as `LC_ALL=C`, CrossLint can now stop with `stopped on a bug in CrossLint` and an encoding error, at an argument that isn't ASCII or in a project with such characters in its folder and file names. Run it in a UTF-8 locale.
@@ -232,7 +234,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/setdef/CrossLint/releases/tag/v0.10.0
 [0.9.0]: https://github.com/setdef/CrossLint/releases/tag/v0.9.0
 [0.8.0]: https://github.com/setdef/CrossLint/releases/tag/v0.8.0
 [0.7.4]: https://github.com/setdef/CrossLint/releases/tag/v0.7.4
