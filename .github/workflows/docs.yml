@@ -5,10 +5,21 @@
 # Pages. .config/rdoculous/config.kdl holds the site's settings. The
 # Gemfile has the same release, for rake site: change them together.
 #
-# ci.yml starts this workflow after each release, and a person starts it from
-# the Actions tab to publish the site again, such as after a failure: it
-# builds from trunk's tip, so a fix that landed meanwhile counts. The build
-# cop doesn't watch it, so a red run reverts no commit.
+# GitHub starts this workflow for each push to trunk but those that a run
+# makes with its token: Cutter's commit for a release, and the build cop's
+# reverts. ci.yml starts it after each release, and at the end of a run that
+# tests what the build cop pushed. A person starts it from the Actions tab
+# to publish the site again, such as after an outage. The build cop doesn't
+# watch it, so a red run reverts no commit.
+#
+# An older build never replaces a newer site. RDoculous's workflow has a
+# concurrency group of its own, so one run builds and publishes at a time,
+# and a newer run replaces one that waits. A run takes trunk's tip and the
+# release tags when its turn comes, whatever commit started it. So the run
+# that goes last has the newest of both, and a release whose run is replaced
+# is in the run that replaced it. Rerunning only the publish job of an old
+# run breaks this, since it publishes what that run built. Start a new run
+# instead.
 #
 # RDoculous's workflow gives its deploy job the environment github-pages,
 # whose rules must allow the branch that this workflow runs on, trunk. The
@@ -17,6 +28,8 @@
 name: Docs site
 
 on:
+  push:
+    branches: [trunk]
   workflow_dispatch:
 
 permissions: {}

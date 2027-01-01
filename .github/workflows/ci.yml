@@ -53,8 +53,9 @@
 # together; that tag's run publishes it. A run started by hand on a tag
 # fails.
 #
-# After a release, the last job starts docs.yml, which publishes the
-# documentation site.
+# After a release, and in a run that Cutter starts on trunk, the last job
+# starts docs.yml, which publishes the documentation site. GitHub starts it
+# for the other pushes to trunk.
 
 name: CI
 
@@ -473,9 +474,12 @@ jobs:
     with:
       artifact: release
 
-  # Starts docs.yml, which publishes the documentation site, once a release
-  # is out. GitHub starts no workflow for a tag or a release that a run makes
-  # with its token, but it does start one that the run asks for. The site has
+  # Starts docs.yml, which publishes the documentation site, where GitHub
+  # doesn't: it starts no workflow for a tag, a release, or a push that a run
+  # makes with its token, but it does start one that the run asks for. So
+  # this job runs once a release is out, and in a run for trunk that a push
+  # didn't start: after the build cop pushes a revert, or takes Cutter's
+  # commit back, it starts such a run to test the result. The site has
   # a workflow of its own because publishing it can fail for a reason that no
   # commit caused, and the build cop judges the commits of trunk by this
   # one's runs. For the same reason, a failure here leaves the run green:
@@ -483,7 +487,9 @@ jobs:
   docs:
     name: Start the docs site
     needs: release
-    if: ${{ needs.release.outputs.published == 'true' }}
+    if: >-
+      ${{ needs.release.outputs.published == 'true' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/trunk') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     continue-on-error: true
