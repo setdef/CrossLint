@@ -90,6 +90,27 @@ module CrossLint
         findings(check({ "docs/decisions/README.md" => index }))
     end
 
+    def test_names_records_that_share_a_number_in_order_of_name_whatever_order_git_lists_them_in
+      write(@root, "docs/decisions/0002-also-kdl.md", "")
+      [%w[init -q], %w[add docs/decisions/0002-also-kdl.md]].each { Open3.capture3("git", *it, chdir: @root) }
+      index = Dir.children(File.join(@root, "docs/decisions")).map { "[x](#{it})" }.join("\n")
+
+      assert_equal ["0002-also-kdl.md and 0002-use-kdl.md in docs/decisions have the same number, 2"],
+        check({ "docs/decisions/README.md" => index }).violations.map(&:message)
+    end
+
+    def test_reads_former_with_any_space_and_a_number_with_no_separator_and_lists_a_line_once
+      index = %w[0001-use-ruby.md 0002-use-kdl.md 0003-use-git.md].map { "[x](#{it})" }.join("\n")
+      text = "The former  ADR 5 is gone. ADR0009 and ADR0009.\n"
+
+      assert_equal [["guide.md", "citations-resolve", "line 1: ADR0009 matches no record in docs/decisions", "ADR0009"]],
+        findings(check({ "docs/decisions/README.md" => index, "guide.md" => text }))
+    end
+
+    def test_takes_a_folder_with_an_empty_part_or_a_colon_after_its_first_part
+      assert_equal ["index", "doc/v:1/README.md", "doc/v:1"], declared(%(folder "doc//v:1/")).last
+    end
+
     def test_reports_a_citation_of_a_number_no_record_has
       text = <<~MARKDOWN
         As ADR 1, ADR 0002, ADR-0003, and ADR0003 say; but ADR 7 and ADR 0004 don't exist.
