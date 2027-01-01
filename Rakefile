@@ -587,7 +587,7 @@ end
 # The environment a helper of the built app gets is the one the app was
 # started with: what the helper's `env` lists is what `env` lists when sh
 # starts with that environment, which has RUBYOPT, GEM_HOME and
-# BUNDLE_GEMFILE set, and a PATH of the folders of Git and sh alone. The
+# BUNDLE_GEMFILE set, and a PATH of the folders of Git, sh, and env alone. The
 # launcher's own settings for the Ruby it carries, saved and put back,
 # must not show.
 task "build:check:environment", [:app] do |_, arguments|
@@ -603,12 +603,15 @@ task "build:check:environment", [:app] do |_, arguments|
   }
   finder = private_ruby(:Adapters)::ProcessHelpers.new
   sh = finder.find("sh") || abort("rake build:check: no sh on the PATH")
+  env = finder.find("env") || abort("rake build:check: no env on the PATH")
   # sh's folder comes first, so that the app finds the sh that `expected`
   # is measured with. Git for Windows' bin folder holds an sh.exe that
   # starts a login shell, which sets TEMP, TMP, PATH, EXEPATH, and
   # PLINK_PROTOCOL itself, and a helper that the app starts as `sh` gets
   # that one when its folder comes first.
-  folders = [sh, finder.find("git") || abort("rake build:check: no git on the PATH")].map { |program| File.dirname(program) }.uniq
+  # env's folder comes last: on macOS it is neither sh's nor always Git's,
+  # and holds a git of its own.
+  folders = [sh, finder.find("git") || abort("rake build:check: no git on the PATH"), env].map { |program| File.dirname(program) }.uniq
   # None of these values is a path, which MSYS2 would convert.
   started = {
 "PATH" => folders.join(File::PATH_SEPARATOR),
@@ -630,7 +633,7 @@ task "build:check:environment", [:app] do |_, arguments|
 
       problems = HelperEnvironment.problems(started: expected, helper: File.read(File.join(project, "helper-env.txt")))
       unless problems.empty?
-        abort "rake build:check: a helper of #{app} got an environment that isn't the one it was started with, in:\n" +
+        abort "rake build:check: can't say that a helper of #{app} got the environment it was started with:\n" +
           problems.map { |problem| "  #{problem}" }.join("\n")
       end
 

@@ -21,4 +21,10 @@ class HelperEnvironmentTest < Minitest::Test
       'D: started with nil, the helper got "4"',
     ], problems
   end
+
+  def test_finds_a_problem_in_each_listing_that_env_did_not_write
+    assert_equal ["sh listed no environment with env", "the helper listed no environment with env"], HelperEnvironment.problems(started: "", helper: "")
+    assert_equal ["sh listed no environment with env"], HelperEnvironment.problems(started: "", helper: "A=1\n")
+    assert_equal ["the helper listed no environment with env"], HelperEnvironment.problems(started: "A=1\n", helper: "")
+  end
 end

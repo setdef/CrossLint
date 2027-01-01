@@ -7,10 +7,15 @@ module HelperEnvironment
   # sh sets these itself.
   SHELL_SETS = %w[PWD OLDPWD SHLVL _].freeze
 
-  # A line for each variable whose value differs between the two listings.
+  # A line for each listing that `env` didn't write, and, when it wrote
+  # both, for each variable whose value differs between them.
   def self.problems(started:, helper:)
-    expected = variables(started)
-    seen = variables(helper)
+    listings = { "sh" => variables(started), "the helper" => variables(helper) }
+    unread = listings.select { |_, variables| variables.empty? }.map { |lister, _| "#{lister} listed no environment with env" }
+    unread.empty? ? differences(*listings.values) : unread
+  end
+
+  private_class_method def self.differences(expected, seen)
     (expected.keys | seen.keys).reject { |name| expected[name] == seen[name] }
       .map { |name| "#{name}: started with #{expected[name].inspect}, the helper got #{seen[name].inspect}" }
   end
