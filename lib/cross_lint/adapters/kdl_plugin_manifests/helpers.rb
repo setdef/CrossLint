@@ -68,7 +68,7 @@ module CrossLint
 
         private def once(helpers)
           helpers.each_with_index do |helper, index|
-            raise Core::Mistake.twice("is declared", again: helper) if helpers.take(index).any? { |other| other.name == helper.name }
+            raise Mistake.twice("is declared", again: helper) if helpers.take(index).any? { |other| other.name == helper.name }
           end
         end
 

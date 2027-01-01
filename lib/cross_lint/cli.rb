@@ -66,7 +66,7 @@ module CrossLint
       run_line(CommandLine.read(spec, @argv, joining: plugins), spec)
     rescue CommandLine::Error => error
       say(error.message)
-    rescue Core::Mistake => mistake
+    rescue Mistake => mistake
       mistake.all.map { |each| say(each.text) }.max
     rescue StandardError, ScriptError => error
       bug(error)

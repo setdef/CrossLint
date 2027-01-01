@@ -33,7 +33,7 @@ module CrossLint
     def refusal(text)
       Adapters::KDLConfiguration::Reader.new(Adapters::KDLDocument.new(text, Adapters::KDLConfiguration::FILE)).configuration
       nil
-    rescue Core::Mistake => e
+    rescue Mistake => e
       e.message
     end
   end

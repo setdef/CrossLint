@@ -23,7 +23,7 @@ module CrossLint
         start = found.project || Dir.pwd
         listing = listing(start)
         PluginCommands.new(@spec).resolve(words, listing, -> { @app.call.built_in_commands }, helping:) if word
-        return unreadable(listing, word) if listing.is_a?(Core::Mistake)
+        return unreadable(listing, word) if listing.is_a?(Mistake)
 
         plugins = listing.plugins
         unfetched = listing.unfetched.map { |listed| Core::SharedPlugin.plugin_name(listed.name).to_s }
@@ -47,7 +47,7 @@ module CrossLint
 
       private def listing(start)
         @app.call.listing(start)
-      rescue Core::Mistake => mistake
+      rescue Mistake => mistake
         mistake
       end
     end

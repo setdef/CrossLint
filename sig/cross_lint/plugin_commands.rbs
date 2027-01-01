@@ -19,7 +19,7 @@ module CrossLint
     # `helping`, because help never fails.
     # `built_in` gives the names of the commands of each built-in plugin,
     # which a message may need to name a plugin that isn't listed.
-    def resolve: (Array[String] words, Core::PluginListing | Core::Mistake listing, ^() -> Hash[String, Array[String]] built_in, ?helping: bool) -> void
+    def resolve: (Array[String] words, Core::PluginListing | Mistake listing, ^() -> Hash[String, Array[String]] built_in, ?helping: bool) -> void
 
     private
 
@@ -31,7 +31,7 @@ module CrossLint
     # Raises Error naming the nearest command of CrossLint's to `word`, or
     # the flag it is the name of, if there is one, and else raises `mistake`
     # unless `helping`.
-    def refuse_unreadable: (String word, Core::Mistake mistake, bool helping) -> void
+    def refuse_unreadable: (String word, Mistake mistake, bool helping) -> void
 
     # Raises Error for `name`, which no listed plugin has: with the
     # command's place in a built-in plugin the project doesn't list when

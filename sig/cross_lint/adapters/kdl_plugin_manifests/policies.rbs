@@ -3,7 +3,7 @@ module CrossLint
     class KDLPluginManifests
       # Reads a manifest's `policy` nodes that have a block: the role each
       # applies to, the condition it states, and its rules. Raises
-      # Core::Mistake at the first node it can't read.
+      # Mistake at the first node it can't read.
       class Policies
         # A reader of policies.
         def initialize: () -> void

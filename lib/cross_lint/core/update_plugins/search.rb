@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../fetch_error"
-require_relative "../mistake"
+require_relative "../../mistake"
 require_relative "../shared_plugin"
 require_relative "../tag_verdicts"
 require_relative "../version_tag"

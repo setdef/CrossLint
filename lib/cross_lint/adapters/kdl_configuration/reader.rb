@@ -35,7 +35,7 @@ module CrossLint
         end
 
         private def setting(node)
-          Core::Setting.new(name: node.name, arguments: node.arguments, properties: node.properties,
+          Setting.new(name: node.name, arguments: node.arguments, properties: node.properties,
             children: node.children.map { |child| setting(child) }, place: node.place)
         end
 

@@ -9,9 +9,7 @@ module CrossLint
   # CrossLint::Rule before it runs the file, so the file requires nothing
   # to use it, and makes one instance of the class for each check, with no
   # arguments, so the instance can keep what it learns from one artifact
-  # for the next. The class is outside Core though core/ defines it,
-  # since a rule's file names it CrossLint::Rule, as the plugin reference
-  # does.
+  # for the next.
   #
   # The file runs in CrossLint's process, on CrossLint's Ruby.
   # It can require Ruby's standard library and files in its plugin's
@@ -114,10 +112,36 @@ module CrossLint
       @read: ^(String path) -> String
     end
 
+    # What a rule reports when an artifact fails it, made with `violation`:
+    # the artifact it checked, by the path of its primary piece and its
+    # role, a message, and a detail where the rule gives one. The check adds
+    # the plugin, policy, and severity to make a Core::Violation.
+    class Violation < Data
+      # The path of the artifact's primary piece, relative to the project's
+      # root.
+      attr_reader path: String
+
+      # The artifact's role.
+      attr_reader role: String
+
+      # What is wrong.
+      attr_reader message: String
+
+      # What tells this violation from others of the rule on the artifact,
+      # or nil.
+      attr_reader detail: String?
+
+      # A violation with these fields.
+      def self.new: (path: String, role: String, message: String, detail: String?) -> instance
+
+      # A violation with these fields.
+      def initialize: (path: String, role: String, message: String, detail: String?) -> void
+    end
+
     # The rule's violations on `artifact`, each made with `violation`, or
     # none. A rule's class defines it; this one raises Core::PluginError,
     # which stops the plugin.
-    def check: (Artifact artifact) -> Array[Core::RuleResult]
+    def check: (Artifact artifact) -> Array[Violation]
 
     # The plugin's helper `name`, as something whose `call(input)` sends
     # `input` to the helper as JSON and returns the JSON it answers with.
@@ -152,7 +176,7 @@ module CrossLint
     # several ways, a `detail` that tells them apart, a String such as a
     # member's name. Rule files call it with anything, so it takes
     # anything, and raises Core::PluginError for what isn't those.
-    def violation: (untyped artifact, untyped message, ?detail: untyped) -> Core::RuleResult
+    def violation: (untyped artifact, untyped message, ?detail: untyped) -> Violation
 
     private
 

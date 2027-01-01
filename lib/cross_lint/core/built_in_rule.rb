@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "artifact"
+require_relative "../rule"
 require_relative "spelling"
 
 module CrossLint
@@ -26,7 +26,7 @@ module CrossLint
 
       def results(artifact, arguments, _read)
         detail = arguments.fetch("piece")
-        messages(artifact, arguments).map { |message| RuleResult.new(path: artifact.path, role: artifact.role, message:, detail:) }
+        messages(artifact, arguments).map { |message| Rule::Violation.new(path: artifact.path, role: artifact.role, message:, detail:) }
       end
 
       def messages(artifact, arguments)

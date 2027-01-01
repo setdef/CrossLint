@@ -33,12 +33,12 @@ module CrossLint
         def test_still_refuses_a_configuration_whose_minimum_version_it_reads
           port = broken_port
 
-          assert_raises(Core::Mistake) { port.read(folder("app")) }
+          assert_raises(Mistake) { port.read(folder("app")) }
         end
 
         def test_names_the_file_when_the_project_it_reads_the_minimum_version_of_has_no_configuration
           port = configuration_port({ "app" => ["one"] })
-          mistake = assert_raises(Core::Mistake) { port.minimum(folder("elsewhere")) }
+          mistake = assert_raises(Mistake) { port.minimum(folder("elsewhere")) }
 
           assert_equal port.file, mistake.file
         end

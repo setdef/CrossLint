@@ -32,7 +32,7 @@ module CrossLint
         end
 
         def test_reads_no_settings_inside_a_setting_with_no_block
-          none = [] #: Array[Core::Setting]
+          none = [] #: Array[Setting]
 
           assert_equal [none, none], settings_with_none.map(&:children)
         end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../mistake"
+require_relative "../../mistake"
 require_relative "../spelling"
 
 module CrossLint

@@ -22,7 +22,7 @@ module CrossLint
 
       def read(root, folder, repository: nil)
         manifest = @folders[File.expand_path(folder, root)]
-        raise repository ? placed(manifest, repository) : manifest if manifest.is_a?(Core::Mistake)
+        raise repository ? placed(manifest, repository) : manifest if manifest.is_a?(Mistake)
 
         repository ? placed(manifest, repository) : manifest
       end
@@ -30,7 +30,7 @@ module CrossLint
       private def placed(held, repository)
         case held
         when Core::Place then held.with(repository:)
-        when Core::Mistake then Core::Mistake.new(held.message, place: placed(held.place, repository))
+        when Mistake then Mistake.new(held.message, place: placed(held.place, repository))
         when Data then held.with(**held.to_h.transform_values { |value| placed(value, repository) })
         when Array then held.map { |value| placed(value, repository) }
         else held

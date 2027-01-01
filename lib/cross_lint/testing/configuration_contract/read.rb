@@ -40,14 +40,14 @@ module CrossLint
 
         def test_names_the_file_of_a_mistake_and_no_line
           port = configuration_port({}, broken: "app")
-          mistake = assert_raises(Core::Mistake) { port.read(folder("app")) }
+          mistake = assert_raises(Mistake) { port.read(folder("app")) }
 
           assert_equal [port.file, nil], [mistake.file, mistake.line]
         end
 
         def test_names_the_file_when_the_project_has_no_configuration
           port = configuration_port({ "app" => ["one"] })
-          mistake = assert_raises(Core::Mistake) { port.read(folder("elsewhere")) }
+          mistake = assert_raises(Mistake) { port.read(folder("elsewhere")) }
 
           assert_equal port.file, mistake.file
         end

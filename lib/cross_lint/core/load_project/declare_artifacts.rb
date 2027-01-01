@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "../artifacts"
+require_relative "../../artifacts"
 require_relative "../fault"
 require_relative "../helper_exchange"
-require_relative "../mistake"
+require_relative "../../mistake"
 require_relative "../place"
 require_relative "../ruby_rule"
 require_relative "../started_helpers"

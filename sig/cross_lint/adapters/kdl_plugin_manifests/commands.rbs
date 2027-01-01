@@ -3,7 +3,7 @@ module CrossLint
     class KDLPluginManifests
       # Reads a manifest's `command` nodes, each with the `flag` nodes in
       # its block, written in the usage spec's syntax. Raises
-      # Core::Mistake at the first node it can't read.
+      # Mistake at the first node it can't read.
       class Commands
         # The command the `command` node `node` declares.
         def declared: (KDLDocument::Node node) -> Core::CommandDeclaration
@@ -15,12 +15,12 @@ module CrossLint
 
         # The one-letter name, the long name, and the value's name that the
         # words of a flag's first argument give, such as "-n --dry <v>".
-        # Raises Core::Mistake at `node` for a word it doesn't read and for
+        # Raises Mistake at `node` for a word it doesn't read and for
         # a flag with no long name.
         def flag_names: (String words, KDLDocument::Node node) -> [String?, String, String?]
 
         # The help= of `node`, which must be a string with text. Raises
-        # Core::Mistake when it has none or an empty one.
+        # Mistake when it has none or an empty one.
         def help: (KDLDocument::Node node) -> String
       end
     end

@@ -39,11 +39,11 @@ module CrossLint
       # The spec joined with no plugin, for a project whose plugins can't
       # be read for `mistake`, with `word`, when there is one, as a command
       # whose help gives the reason.
-      def unreadable: (Core::Mistake mistake, String? word) -> UsageSpec::_Spec
+      def unreadable: (Mistake mistake, String? word) -> UsageSpec::_Spec
 
       # The plugins the project around `start` lists that are on disk, or
       # the mistake that stopped the reading of the project.
-      def listing: (String start) -> (Core::PluginListing | Core::Mistake)
+      def listing: (String start) -> (Core::PluginListing | Mistake)
     end
   end
 end

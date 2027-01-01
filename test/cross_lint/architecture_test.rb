@@ -8,6 +8,10 @@ module CrossLint
   # How the code divides: what the core may load, what may name the Angular
   # plugin, what the app ships, and which files have signatures.
   class ArchitectureTest < Minitest::Test
+    # The files of the classes that a helper on CrossLint's Ruby uses, which
+    # the core uses too.
+    PUBLIC = %w[artifact_declaration artifacts mistake rule setting].map { |name| File.join(ROOT, "lib", "cross_lint", name) }.freeze
+
     def test_the_core_loads_with_nothing_outside_rubys_standard_library
       script = 'require "cross_lint/core"; puts $LOADED_FEATURES'
       out, err, status = Open3.capture3({ "RUBYOPT" => nil }, RbConfig.ruby, "--disable-gems", "-I", File.join(ROOT, "lib"), "-e", script)
@@ -16,7 +20,7 @@ module CrossLint
       core = File.join(ROOT, "lib", "cross_lint", "core")
       standard = [RbConfig::CONFIG.fetch("rubylibdir"), RbConfig::CONFIG.fetch("archdir")]
       outside = out.lines(chomp: true).select { |feature| File.absolute_path?(feature) }.reject do |feature|
-        feature.start_with?(*standard) || feature == "#{core}.rb" || feature.start_with?("#{core}/")
+        feature.start_with?(*standard, "#{core}/") || [core, *PUBLIC].any? { |path| feature == "#{path}.rb" }
       end
 
       assert_empty outside

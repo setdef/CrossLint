@@ -29,7 +29,7 @@ module CrossLint
 
         def test_names_the_file_when_the_project_it_sets_refs_in_has_no_configuration
           port = configuration_port({ "app" => ["one"] })
-          mistake = assert_raises(Core::Mistake) { port.set_refs(folder("elsewhere"), { ["one", nil] => "v1.0.0" }) }
+          mistake = assert_raises(Mistake) { port.set_refs(folder("elsewhere"), { ["one", nil] => "v1.0.0" }) }
 
           assert_equal port.file, mistake.file
         end

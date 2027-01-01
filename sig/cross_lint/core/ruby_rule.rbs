@@ -61,7 +61,7 @@ module CrossLint
       # Ruby rule takes no `arguments`. Raises Stopped when the rule
       # raises, runs for more than the time limit, or returns anything but
       # violations of that artifact.
-      def results: (Artifact artifact, Hash[String, untyped] arguments, ^(String path) -> String read) -> Array[RuleResult]
+      def results: (Artifact artifact, Hash[String, untyped] arguments, ^(String path) -> String read) -> Array[Rule::Violation]
 
       private
 

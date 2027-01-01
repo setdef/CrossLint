@@ -95,10 +95,10 @@ module CrossLint
         listing.call("https://example.com/o/r#SECRET"),
   ]
       configuration = Core::Configuration.new(file: "c.kdl", plugins:, policies: [], warnings: nil, verbosity: nil)
-      mistake = assert_raises(Core::Mistake) { SharedPlugin.refuse_secrets(configuration) }
+      mistake = assert_raises(Mistake) { SharedPlugin.refuse_secrets(configuration) }
 
       assert_same plugins[2].place, mistake.place
-      assert_same plugins[3].place, assert_raises(Core::Mistake) { SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.drop(3))) }.place
+      assert_same plugins[3].place, assert_raises(Mistake) { SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.drop(3))) }.place
       SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.first(2)))
     end
 
@@ -112,11 +112,11 @@ module CrossLint
         listing.call("https://v@h/o/r", "v1"),
   ]
       configuration = Core::Configuration.new(file: "c.kdl", plugins:, policies: [], warnings: nil, verbosity: nil)
-      mistake = assert_raises(Core::Mistake) { SharedPlugin.refuse_secrets(configuration) }
+      mistake = assert_raises(Mistake) { SharedPlugin.refuse_secrets(configuration) }
 
       assert_same plugins[2].place, mistake.place
       SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.first(2)))
-      assert_same plugins[3].place, assert_raises(Core::Mistake) { SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.drop(3))) }.place
+      assert_same plugins[3].place, assert_raises(Mistake) { SharedPlugin.refuse_secrets(configuration.with(plugins: plugins.drop(3))) }.place
       SharedPlugin.refuse_secrets(configuration.with(plugins: []))
     end
 

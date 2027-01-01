@@ -9,9 +9,6 @@ module CrossLint
   # while it reads the configuration and before it checks anything, and
   # adds the artifacts `declare` returns to those the plugin's manifest
   # declares. A policy with no applies-to applies to these as to any.
-  # The class is outside Core though core/ defines it, since the file of a
-  # helper names it CrossLint::Artifacts, as a Ruby rule's file names
-  # CrossLint::Rule.
   #
   # The file runs on CrossLint's Ruby, as a Ruby rule's does. A mistake from
   # `mistake` stops CrossLint with exit status 2, naming the
@@ -31,7 +28,7 @@ module CrossLint
     # in the configuration, each a setting the manifest declares. Made
     # with `artifact`. Raises Core::PluginError unless a subclass defines
     # it.
-    def declare: (Array[Core::Setting] settings) -> Array[Core::ArtifactDeclaration]
+    def declare: (Array[Setting] settings) -> Array[ArtifactDeclaration]
 
     # An artifact named `name`, found by the path pattern `primary`, with a
     # piece at each pattern of `pieces` by its name, and a key
@@ -45,12 +42,12 @@ module CrossLint
     # Core::PluginError when a name isn't a string, `pieces` isn't a
     # hash, a pattern isn't one, or `optional` or `dotfiles` isn't true or
     # false.
-    def artifact: (untyped name, primary: untyped, ?pieces: untyped, ?key: untyped, ?optional: untyped, ?dotfiles: untyped) -> Core::ArtifactDeclaration
+    def artifact: (untyped name, primary: untyped, ?pieces: untyped, ?key: untyped, ?optional: untyped, ?dotfiles: untyped) -> ArtifactDeclaration
 
     # The mistake to raise for `setting`, one of those `declare` is given,
     # at the configuration's node for the plugin. `message` says which
     # setting it is about.
-    def mistake: (String message, Core::Setting setting) -> Core::Mistake
+    def mistake: (String message, Setting setting) -> Mistake
 
     private
 

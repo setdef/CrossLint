@@ -1,0 +1,92 @@
+module CrossLint
+  # A kind of artifact a plugin declares: the pattern that finds its
+  # primary pieces, and where each of its other pieces is.
+  class ArtifactDeclaration < Data
+    # The artifact's name, unique within its plugin, such as "ruby-file".
+    attr_reader name: String
+
+    # The pattern that finds the primary pieces' files, relative to the
+    # project's root.
+    attr_reader primary: Core::PathPattern
+
+    # The artifact's pieces, in the order they are declared.
+    attr_reader pieces: Array[Core::PieceDeclaration]
+
+    # Where the declaration is in its manifest.
+    attr_reader place: Core::Place
+
+    # The pattern that gives each artifact's key, the name a debt entry
+    # can give it by in place of its primary piece's path, or nil for none.
+    attr_reader key: Core::PathPattern?
+
+    # Whether a project may well have no artifact of this role, so that a
+    # primary pattern that matches no file is reported only when no
+    # artifact of the plugin matches one.
+    attr_reader optional: bool
+
+    # Whether a file may match with a file or a folder whose name starts
+    # with `.` in what a placeholder matches. When false, a primary piece
+    # whose path has such a name is no artifact.
+    attr_reader dotfiles: bool
+
+    # The pattern that gives each artifact's name, from the primary
+    # pattern's placeholders and its regex's captures, or nil to name
+    # each by its primary piece's path.
+    attr_reader name_pattern: Core::PathPattern?
+
+    # The regex each match of which in a primary piece's file is an
+    # artifact, or nil for one artifact per primary piece's file.
+    attr_reader regex: Core::Regex?
+
+    # An artifact with these fields, with no key or name pattern and no
+    # regex, not optional, and with dot-named files unless given.
+    def self.new: (name: String, primary: Core::PathPattern, pieces: Array[Core::PieceDeclaration], place: Core::Place,
+                   ?key: Core::PathPattern?, ?optional: bool, ?dotfiles: bool, ?name_pattern: Core::PathPattern?, ?regex: Core::Regex?) -> instance
+
+    # An artifact with these fields, as for `new`.
+    def initialize: (name: String, primary: Core::PathPattern, pieces: Array[Core::PieceDeclaration], place: Core::Place,
+                     ?key: Core::PathPattern?, ?optional: bool, ?dotfiles: bool, ?name_pattern: Core::PathPattern?, ?regex: Core::Regex?) -> void
+
+    # The placeholders a piece's pattern or regex, and the name, may
+    # use: the primary pattern's, then its regex's captures.
+    def placeholders: () -> Array[String]
+
+    # The names of the captures of the regex, or none without one.
+    def captures: () -> Array[String]
+
+    # The captures that the name, a piece's pattern, or a piece's regex
+    # uses.
+    def used_captures: () -> Array[String]
+
+    # Where the role's artifacts come from, for the debug output: "from
+    # primary ..." and its regex, if any.
+    def explanation: () -> String
+
+    # Why something of the declaration can't use `placeholder`, as a
+    # verb phrase: "uses {x}, which the primary pattern ... doesn't
+    # have".
+    def lacking: (String placeholder) -> String
+
+    # The piece called `name`, or nil.
+    def piece: (String name) -> Core::PieceDeclaration?
+
+    # Whether the role leaves out a file whose primary pattern gave
+    # `match`: without dot-named files, when a placeholder matched a
+    # name that starts with ".".
+    def leaves_out?: (Hash[String, String] match) -> bool
+
+    # The first capture that the name, a piece's pattern, or a piece's
+    # regex uses and that `captures` holds nothing for, or nil.
+    def empty_capture: (Hash[String, String?] captures) -> String?
+
+    # The artifact of this role, of the plugin named `plugin`, at `path`,
+    # with the placeholders' and captures' values `match`, its `pieces`,
+    # and the `line` of its primary piece's match: keyed and named by
+    # the declaration's patterns, or named by its path.
+    def artifact: (String plugin, path: String, match: Hash[String, String], pieces: Array[Core::Piece], line: Integer?) -> Core::Artifact
+
+    # The fault of this role, of the plugin named `plugin`, that
+    # `message` describes, found while its artifacts are found.
+    def fault: (String plugin, String message) -> Core::Fault
+  end
+end

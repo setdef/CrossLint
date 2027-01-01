@@ -2,7 +2,7 @@ module CrossLint
   module Adapters
     # The configuration port for FILE, `.config/crosslint/config.kdl` in a
     # project's root, read as the configuration reference says. find_root
-    # raises Core::Mistake when the folder it starts from doesn't exist.
+    # raises Mistake when the folder it starts from doesn't exist.
     class KDLConfiguration
       include _Configuration
 
@@ -11,26 +11,26 @@ module CrossLint
 
       private
 
-      # The path of the configuration of `root`. Raises Core::Mistake,
+      # The path of the configuration of `root`. Raises Mistake,
       # naming the file, when there is none.
       def existing: (String root) -> String
 
       # `folder` and each folder above it that isn't there, deepest first.
       def missing: (String folder) -> Array[String]
 
-      # Raises Core::Mistake unless `root` is a folder.
+      # Raises Mistake unless `root` is a folder.
       def folder!: (String root) -> void
 
       # The mistake, naming the file, for a configuration the system
       # wouldn't let be `done`, as "written" or "replaced".
-      def denied: (String done) -> Core::Mistake
+      def denied: (String done) -> Mistake
 
       # What the `plugin` node `node` is listed as: its name and its path=,
       # or nil.
       def identity: (KDLDocument::Node node) -> [untyped, untyped]
 
       # The bytes of `document`'s source that hold the text of the ref of
-      # the `plugin` node `node`. Raises Core::Mistake when the node has no
+      # the `plugin` node `node`. Raises Mistake when the node has no
       # ref with a string, or the ref isn't written as plain text between
       # quotes on one line, with no escape.
       def ref_bytes: (KDLDocument document, KDLDocument::Node node) -> Range[Integer]

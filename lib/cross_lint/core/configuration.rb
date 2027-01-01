@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
+require_relative "../setting"
+
 module CrossLint
   module Core
-    class Setting < Data.define(:name, :arguments, :properties, :children, :place); end
-
     class ListedPlugin < Data.define(:name, :ref, :path, :settings, :place)
       def initialize(name:, ref:, settings:, place:, path: nil) = super
 

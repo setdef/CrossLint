@@ -36,12 +36,12 @@ module CrossLint
           bytes ? ReplaceFile.call(path, bytes) : FileUtils.rm_f(path)
           made.each { |folder| Dir.rmdir(folder) }
         rescue SystemCallError => error
-          raise Core::Mistake.new("couldn't be put back as it was: #{error.message}", place: Core::Place.new(file: FILE))
+          raise Mistake.new("couldn't be put back as it was: #{error.message}", place: Core::Place.new(file: FILE))
         end
       end
 
       def find_root(start)
-        raise Core::Mistake, "no folder #{start}" unless File.directory?(start)
+        raise Mistake, "no folder #{start}" unless File.directory?(start)
 
         folder = File.expand_path(start)
         until File.file?(File.join(folder, FILE))
@@ -74,7 +74,7 @@ module CrossLint
 
       private def existing(root)
         path = File.join(root, FILE)
-        raise Core::Mistake.new("doesn't exist", place: Core::Place.new(file: FILE)) unless File.file?(path)
+        raise Mistake.new("doesn't exist", place: Core::Place.new(file: FILE)) unless File.file?(path)
 
         path
       end
@@ -82,11 +82,11 @@ module CrossLint
       private def missing(folder) = File.directory?(folder) ? [] : [folder, *missing(File.dirname(folder))]
 
       private def folder!(root)
-        raise Core::Mistake, "no folder #{root}" unless File.directory?(root)
+        raise Mistake, "no folder #{root}" unless File.directory?(root)
       end
 
       private def denied(done)
-        Core::Mistake.new("couldn't be #{done}, since permission was denied; close any program that has it open, and run again", place: Core::Place.new(file: FILE))
+        Mistake.new("couldn't be #{done}, since permission was denied; close any program that has it open, and run again", place: Core::Place.new(file: FILE))
       end
 
       private def identity(node) = [node.arguments.first, node.properties["path"]]

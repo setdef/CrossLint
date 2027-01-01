@@ -8,7 +8,7 @@ module CrossLint
 
     def resolve(words, listing, built_in, helping: false)
       name = words.fetch(0)
-      return refuse_unreadable(name, listing, helping) if listing.is_a?(Core::Mistake)
+      return refuse_unreadable(name, listing, helping) if listing.is_a?(Mistake)
 
       plugin = listing.plugins.find { |listed| listed.name == name }
       raise error("#{name} is a plugin the configuration lists, and it adds no commands") if plugin&.manifest&.commands&.empty?

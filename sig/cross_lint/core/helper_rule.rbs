@@ -18,7 +18,7 @@ module CrossLint
       # no `arguments`, and the helper reads files itself, so `read` goes
       # unused. Raises RubyRule::Stopped when the helper fails, answers with
       # an error, or answers what isn't violations.
-      def results: (Artifact artifact, Hash[String, untyped] arguments, ^(String path) -> String read) -> Array[RuleResult]
+      def results: (Artifact artifact, Hash[String, untyped] arguments, ^(String path) -> String read) -> Array[Rule::Violation]
 
       # `artifact` as the helper is sent it: its path, role, match, key, and
       # each piece's path and whether it exists, by name.
@@ -41,7 +41,7 @@ module CrossLint
       # The result `violation`, one violation of the helper's answer, gives
       # on `artifact`. Raises PluginError unless it has a message, and a
       # detail or none.
-      def result: (Artifact artifact, untyped violation) -> RuleResult
+      def result: (Artifact artifact, untyped violation) -> Rule::Violation
     end
   end
 end

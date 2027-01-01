@@ -399,7 +399,7 @@ module CrossLint
 
     def test_stops_at_a_helper_file_the_plugins_folder_lacks
       plugin = plugin_of("missing")
-      mistake = assert_raises(Core::Mistake) { helpers_port.start(@base, [plugin]) }
+      mistake = assert_raises(Mistake) { helpers_port.start(@base, [plugin]) }
 
       assert_equal [%(tests/plugin.kdl: helper "missing"), %(no file "missing.sh" in the plugin's folder)], [mistake.location, mistake.message]
     end
@@ -595,7 +595,7 @@ module CrossLint
     end
 
     def test_finds_no_command_unless_it_is_given_some
-      assert_raises(Core::Mistake) { Adapters::MemoryHelpers.new.start(helper_root, [helper_plugin]) }
+      assert_raises(Mistake) { Adapters::MemoryHelpers.new.start(helper_root, [helper_plugin]) }
     end
   end
 end

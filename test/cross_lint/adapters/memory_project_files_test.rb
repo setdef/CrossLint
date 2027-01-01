@@ -18,7 +18,7 @@ module CrossLint
     def test_holds_no_project_unless_it_is_given_some
       port = Adapters::MemoryProjectFiles.new
 
-      assert_raises(Core::Mistake) { port.files(project_root) }
+      assert_raises(Mistake) { port.files(project_root) }
       refute port.exist?(project_root, "lib")
       assert_raises(Errno::ENOENT) { port.read(project_root, "lib/a.rb") }
     end

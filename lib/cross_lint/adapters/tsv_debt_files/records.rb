@@ -84,7 +84,7 @@ module CrossLint
 
         private def utf8(bytes) = String.new(bytes, encoding: Encoding::UTF_8)
 
-        private def mistake(message) = Core::Mistake.new(message, place: Core::Place.new(file: @path, line: @line))
+        private def mistake(message) = Mistake.new(message, place: Core::Place.new(file: @path, line: @line))
       end
     end
   end

@@ -18,7 +18,7 @@ module CrossLint
           primary = pattern(node, node.string("primary PATTERN"))
           node.allowed_properties(["regex"])
           node.allowed_children([])
-          Core::ArtifactDeclaration.new(name:, primary:, pieces: [], place: artifact.place, regex: primary_regex(node, primary))
+          ArtifactDeclaration.new(name:, primary:, pieces: [], place: artifact.place, regex: primary_regex(node, primary))
         end
 
         private def primary_regex(node, primary)

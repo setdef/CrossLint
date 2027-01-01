@@ -13,7 +13,7 @@ module CrossLint
 
       def load(plugin, file, place, namespace)
         code = @files.fetch(File.expand_path(file, plugin.folder)) do
-          raise Core::Mistake.new("no file #{file.dump} in the plugin's folder", place:)
+          raise Mistake.new("no file #{file.dump} in the plugin's folder", place:)
         end
         code.call(namespace)
       end

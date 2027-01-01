@@ -2,7 +2,7 @@
 
 require "json"
 require_relative "../configuration"
-require_relative "../mistake"
+require_relative "../../mistake"
 require_relative "../spelling"
 require_relative "files"
 require_relative "rc/reading"

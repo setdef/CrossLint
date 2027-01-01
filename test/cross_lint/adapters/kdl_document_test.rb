@@ -5,7 +5,6 @@ require "test_helper"
 module CrossLint
   class KDLDocumentTest < Minitest::Test
     Document = Adapters::KDLDocument
-    Mistake = Core::Mistake
 
     def test_names_each_node_by_its_name_and_first_argument_as_written_after_the_nodes_it_is_inside
       document = Document.new(<<~KDL, "a.kdl")

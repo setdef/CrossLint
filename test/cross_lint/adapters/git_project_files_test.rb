@@ -7,8 +7,6 @@ module CrossLint
   class GitProjectFilesTest < Minitest::Test
     include Testing::ProjectFilesContract
 
-    Mistake = Core::Mistake
-
     def setup
       @base = Dir.mktmpdir("crosslint")
     end

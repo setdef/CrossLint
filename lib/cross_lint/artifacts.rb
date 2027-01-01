@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "manifest"
+require_relative "artifact_declaration"
+require_relative "core/manifest"
+require_relative "core/fault"
+require_relative "core/path_pattern"
 require_relative "mistake"
-require_relative "fault"
-require_relative "path_pattern"
 
 module CrossLint
   class Artifacts
@@ -24,10 +25,10 @@ module CrossLint
         refuse.call("a piece named #{piece.inspect}, which is no string") unless piece.is_a?(String)
         Core::PieceDeclaration.new(name: piece, pattern: Core::PathPattern.declared(name, pattern), place: place.inside("piece #{piece.dump}"))
       end
-      Core::ArtifactDeclaration.new(name:, primary: Core::PathPattern.declared(name, primary), pieces: declared, place:,
+      ArtifactDeclaration.new(name:, primary: Core::PathPattern.declared(name, primary), pieces: declared, place:,
         key: key && Core::PathPattern.declared(name, key), optional:, dotfiles:)
     end
 
-    def mistake(message, setting) = Core::Mistake.new(message, place: setting.place.outermost)
+    def mistake(message, setting) = Mistake.new(message, place: setting.place.outermost)
   end
 end

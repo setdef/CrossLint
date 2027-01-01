@@ -42,7 +42,7 @@ module CrossLint
       write(@root, "old.tsv", "Rule\tArtifact\tComment\nr\ta\tnew\n")
       write(@root, "debt.tsv", "Rule\tArtifact\tComment\nr\ta\told\n")
       Thread.current[:crosslint_move_rename_denied] = true
-      mistake = assert_raises(Core::Mistake) { port.move(@root, "old.tsv", "debt.tsv") }
+      mistake = assert_raises(Mistake) { port.move(@root, "old.tsv", "debt.tsv") }
 
       assert_equal ["old.tsv", "couldn't be moved to debt.tsv, since permission was denied; close any program that has either file open, and run again"],
         [mistake.location, mistake.message]
@@ -58,7 +58,7 @@ module CrossLint
       write(@root, "old.tsv", "Rule\tArtifact\tComment\n")
       File.open(File.join(@root, "old.tsv"), "rb") do
         if WINDOWS
-          assert_raises(Core::Mistake) { port.move(@root, "old.tsv", "debt.tsv") }
+          assert_raises(Mistake) { port.move(@root, "old.tsv", "debt.tsv") }
         else
           port.move(@root, "old.tsv", "debt.tsv")
         end

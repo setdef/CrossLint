@@ -57,14 +57,14 @@ module CrossLint
         def example_configuration: () -> Core::Configuration
 
         # The settings of the example's "angular" plugin.
-        def angular_settings: () -> Array[Core::Setting]
+        def angular_settings: () -> Array[Setting]
 
         # The example's "role" setting.
-        def role_setting: () -> Core::Setting
+        def role_setting: () -> Setting
 
         # The example's setting with no properties and no block, and the
         # one inside a block.
-        def settings_with_none: () -> [Core::Setting, Core::Setting]
+        def settings_with_none: () -> [Setting, Setting]
       end
     end
   end

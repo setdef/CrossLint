@@ -37,7 +37,7 @@ module CrossLint
 
       def test_stops_at_a_root_outside_a_git_working_tree
         root = outside_root
-        mistake = assert_raises(Core::Mistake) { project_files_port(listed: []).files(root) }
+        mistake = assert_raises(Mistake) { project_files_port(listed: []).files(root) }
 
         assert_equal "#{root} isn't in a Git working tree, and CrossLint lists a project's files with Git; " \
           "run git init in the project's root", mistake.message

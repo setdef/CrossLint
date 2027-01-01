@@ -21,7 +21,7 @@ module CrossLint
 
       def test_stops_before_any_helper_starts_at_a_command_not_on_the_path
         plugin = helper_plugin(command: "crosslint-no-such-command")
-        mistake = assert_raises(Core::Mistake) { helpers_port.start(helper_root, [plugin]) }
+        mistake = assert_raises(Mistake) { helpers_port.start(helper_root, [plugin]) }
 
         assert_equal [%(tests/plugin.kdl: helper "echo"), %(plugin tests needs crosslint-no-such-command on the PATH for its helper "echo", and there is none)],
           [mistake.location, mistake.message]

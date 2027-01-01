@@ -125,7 +125,7 @@ module CrossLint
     def test_stops_at_the_url_of_a_shared_plugin_that_has_a_user_name_or_password_and_doesnt_print_it
       url = "https://user:secret@example.com/OWNER/one"
       configuration, shared = project([listing(ONE, "v1.0.0"), secret(url)], ONE => %w[v1.1.0])
-      mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
+      mistake = assert_raises(Mistake) { update_plugins(configuration, shared).call(APP) }
 
       assert_equal [
         "#{FILE}: plugin",
@@ -140,7 +140,7 @@ module CrossLint
     def test_stops_at_the_url_of_a_shared_plugin_that_has_a_query_or_a_fragment_and_doesnt_print_it
       ["https://example.com/OWNER/one?token=SECRET", "https://example.com/OWNER/one#SECRET"].each do |url|
         configuration, shared = project([listing(ONE, "v1.0.0"), secret(url)], ONE => %w[v1.1.0])
-        mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
+        mistake = assert_raises(Mistake) { update_plugins(configuration, shared).call(APP) }
 
         assert_equal [
           "#{FILE}: plugin",
@@ -163,7 +163,7 @@ module CrossLint
 
     def test_stops_at_a_shared_plugin_with_no_ref_naming_the_file_and_the_node
       configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, nil)], ONE => %w[v1.1.0], TWO => %w[v1.1.0])
-      mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
+      mistake = assert_raises(Mistake) { update_plugins(configuration, shared).call(APP) }
 
       assert_equal %(#{FILE}: plugin "#{TWO}": needs ref=, a tag or a full commit SHA), mistake.text
       assert_nil configuration.set
@@ -171,7 +171,7 @@ module CrossLint
 
     def test_stops_at_a_repository_whose_tags_it_cant_list_naming_the_plugin_and_changes_nothing
       configuration, shared = project([listing(ONE, "v1.0.0"), listing(TWO, "v1.0.0")], ONE => %w[v1.1.0])
-      mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
+      mistake = assert_raises(Mistake) { update_plugins(configuration, shared).call(APP) }
 
       assert_equal %(#{FILE}: plugin "#{TWO}": couldn't list the tags of shared plugin #{TWO}: no repository at #{TWO}), mistake.text
       assert_nil configuration.set
@@ -181,7 +181,7 @@ module CrossLint
     def test_finds_the_project_from_a_folder_inside_it_and_says_how_to_write_a_configuration_when_there_is_none
       configuration, shared = project([listing(ONE, "v1.0.0")], ONE => %w[v1.1.0])
       use_case = update_plugins(configuration, shared)
-      mistake = assert_raises(Core::Mistake) { use_case.call(File.expand_path("/elsewhere/lib")) }
+      mistake = assert_raises(Mistake) { use_case.call(File.expand_path("/elsewhere/lib")) }
 
       assert_equal 1, use_case.call(File.join(APP, "lib", "deep")).changes.size
       assert_equal "no #{FILE} in #{File.expand_path('/elsewhere/lib')} or any folder above it; run crosslint init in the project's root to write one", mistake.message
@@ -254,10 +254,10 @@ module CrossLint
     end
 
     def test_stops_before_reading_a_configuration_that_needs_a_newer_crosslint_and_makes_no_request
-      configuration = Memory::MemoryConfiguration.new({ APP => Core::Mistake.new("unknown node", place: Core::Place.new(file: FILE)) },
+      configuration = Memory::MemoryConfiguration.new({ APP => Mistake.new("unknown node", place: Core::Place.new(file: FILE)) },
         minimums: { APP => Core::MinimumVersion.parse("2", place: Core::Place.new(file: FILE, nodes: ["crosslint"])) })
       _, shared = project([], ONE => %w[v1.1.0])
-      mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
+      mistake = assert_raises(Mistake) { update_plugins(configuration, shared).call(APP) }
 
       assert_equal ["#{FILE}: crosslint", "needs CrossLint 2 or later, and this is CrossLint 1.4.0; upgrade CrossLint"], [mistake.location, mistake.message]
       assert_empty @err.string
@@ -308,7 +308,7 @@ module CrossLint
 
     def test_stops_at_a_path_no_plugin_can_have_before_it_fetches_a_tag_or_reads_a_manifest_and_changes_nothing
       configuration, shared = project([listing(ONE, "v1.0.0", path: "../..")], { ONE => %w[v1.0.0 v1.1.0] })
-      mistake = assert_raises(Core::Mistake) { update_plugins(configuration, shared).call(APP) }
+      mistake = assert_raises(Mistake) { update_plugins(configuration, shared).call(APP) }
 
       assert_equal %(#{FILE}: plugin "#{ONE}": has a path= that has ".."; write each folder's name, with a single / between them: "../.."), mistake.text
       assert_equal [[], nil], [shared.fetched, configuration.set]
@@ -316,7 +316,7 @@ module CrossLint
 
     def test_skips_a_tag_whose_manifest_this_crosslint_cant_read
       configuration, shared = project([listing(ONE, "v1.0.0")], ONE => %w[v1.0.0 v1.1.0 v1.2.0])
-      broken = Core::Mistake.new("has no min=", place: Core::Place.new(file: "plugin.kdl", nodes: ["crosslint"]))
+      broken = Mistake.new("has no min=", place: Core::Place.new(file: "plugin.kdl", nodes: ["crosslint"]))
       @manifests = BrokenManifests.new(File.expand_path("/cache/v1.2.0") => broken)
       result = update_plugins(configuration, shared).call(APP)
 
@@ -331,7 +331,7 @@ module CrossLint
       repository = Memory::MemorySharedPlugins::Repository.new(tags: { "v1.0.0" => "/cache/v1.0.0" }, branches: ["v1.1.0"], commits: {})
       shared = Memory::MemorySharedPlugins.new({ ONE => repository }, err: StringIO.new)
       listed = Class.new(SimpleDelegator) { def tags(_url) = %w[v1.0.0 v1.1.0] }.new(shared)
-      mistake = assert_raises(Core::Mistake) { update_plugins(configuration, listed).call(APP) }
+      mistake = assert_raises(Mistake) { update_plugins(configuration, listed).call(APP) }
 
       assert_equal %(#{FILE}: plugin "#{ONE}": couldn't fetch shared plugin one from #{ONE} at v1.1.0: v1.1.0 is a branch, and a ref is a tag or a full 40-character commit SHA),
         mistake.text
@@ -392,7 +392,7 @@ module CrossLint
 
     def test_says_under_debug_that_it_skipped_a_tag_whose_manifest_it_cant_read
       configuration, shared = project([listing(ONE, "v1.0.0")], ONE => %w[v1.0.0 v1.1.0 v1.2.0])
-      broken = Core::Mistake.new("has no min=", place: Core::Place.new(file: "plugin.kdl", nodes: ["crosslint"]))
+      broken = Mistake.new("has no min=", place: Core::Place.new(file: "plugin.kdl", nodes: ["crosslint"]))
       @manifests = BrokenManifests.new(File.expand_path("/cache/v1.2.0") => broken)
       update_plugins(configuration, shared, debug: debug = Memory::MemoryDebugOutput.new).call(APP)
 
@@ -458,7 +458,7 @@ module CrossLint
       configuration, shared = project([listing(secret, "v1.0.0")], {})
       debug = Memory::MemoryDebugOutput.new
 
-      assert_raises(Core::Mistake) { update_plugins(configuration, shared, debug:).call(APP) }
+      assert_raises(Mistake) { update_plugins(configuration, shared, debug:).call(APP) }
       assert_empty debug.lines
     end
 

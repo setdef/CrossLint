@@ -8,7 +8,7 @@ module CrossLint
   class CLITest < Minitest::Test
     # A mistake of a kind that no code of CrossLint's raises, to tell a mistake
     # from one of its subclasses.
-    class RareMistake < Core::Mistake; end
+    class RareMistake < Mistake; end
     # Absolute paths as File.expand_path gives them, with a drive on Windows.
     TOP = File.expand_path("/")
     WORK = File.expand_path("/work")
@@ -350,7 +350,7 @@ module CrossLint
     def test_a_flag_of_a_plugin_that_isnt_listed_stops_as_its_command_does_and_one_of_a_project_that_cant_be_read_with_its_mistake
       assert_equal ["", "crosslint: debt update is a command of the debt plugin, which .config/crosslint/config.kdl doesn't list\n", 2],
         check("debt", "update", "--dry-run", app:)
-      broken = app(broken: Core::Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl")))
+      broken = app(broken: Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl")))
 
       assert_equal ["", "crosslint: .config/crosslint/config.kdl: lists nothing\n", 2], check("debt", "update", "--dry-run", app: broken)
     end
@@ -388,7 +388,7 @@ module CrossLint
     end
 
     def test_a_word_when_the_project_cant_be_read_stops_with_the_mistake_unless_it_is_a_typo_or_a_flags_name_or_help_is_asked
-      mistake = Core::Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))
+      mistake = Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))
       broken = app(broken: mistake)
 
       assert_equal ["", "crosslint: .config/crosslint/config.kdl: lists nothing\n", 2], check("bogus", app: broken)
@@ -421,7 +421,7 @@ module CrossLint
     end
 
     def test_a_plugins_command_stops_with_2_at_a_mistake_in_the_project_and_names_a_typo_of_a_command_of_crosslint
-      mistake = Core::Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))
+      mistake = Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))
 
       assert_equal ["", "crosslint: .config/crosslint/config.kdl: lists nothing\n", 2], check("debt", "update", app: app(broken: mistake))
       assert_equal ["", "crosslint: crosslint has no command chekc; did you mean check?\n", 2], check("chekc", "now", app: app(broken: mistake))
@@ -444,14 +444,14 @@ module CrossLint
     end
 
     def test_help_of_a_command_of_crosslint_reads_no_project
-      broken = app(broken: Core::Mistake.new("lists nothing", place: Core::Place.new(file: "x")))
+      broken = app(broken: Mistake.new("lists nothing", place: Core::Place.new(file: "x")))
       check_help = Ferro::UsageLib::Docs::Cli.render_help(shipped_spec, shipped_spec.cmd.subcommands.fetch("check"), true)
 
       assert_equal [check_help, "", 0], helping("check", "--help", app: broken)
     end
 
     def test_the_program_help_says_why_it_shows_no_plugin_commands_and_exits_with_0
-      mistake = Core::Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))
+      mistake = Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))
       out, err, status = helping("--help", app: app(broken: mistake))
       note = "Plugin commands aren't shown, because CrossLint couldn't read the project's plugins: .config/crosslint/config.kdl: lists nothing"
 
@@ -494,7 +494,7 @@ module CrossLint
     end
 
     def test_help_for_a_plugin_in_a_project_that_cant_be_read_says_why_its_commands_arent_shown
-      mistake = Core::Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))
+      mistake = Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))
       out, err, status = helping("debt", "update", "--help", app: app(broken: mistake))
 
       assert_equal ["", 0], [err, status]
@@ -515,7 +515,7 @@ module CrossLint
     end
 
     def test_help_for_a_plugin_that_cant_be_read_says_why_unless_the_word_is_a_typo_of_a_command
-      mistake = Core::Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))
+      mistake = Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))
       out, err, status = helping("debt", "--help", app: app(broken: mistake))
 
       assert_equal [["", 0], true], [[err, status], out.start_with?("Plugin commands aren't shown, because")]
@@ -700,12 +700,12 @@ module CrossLint
     end
 
     def test_check_names_the_file_of_a_mistake
-      mistake = Core::Mistake.new(%(unknown node "file", did you mean "files"?), place: Core::Place.new(file: ".config/tests/plugin.kdl"))
+      mistake = Mistake.new(%(unknown node "file", did you mean "files"?), place: Core::Place.new(file: ".config/tests/plugin.kdl"))
 
       assert_equal ["", %(crosslint: .config/tests/plugin.kdl: unknown node "file", did you mean "files"?\n), 2],
         check("check", app: app(broken: mistake))
       assert_equal "crosslint: .config/crosslint/config.kdl: lists nothing\n",
-        check("check", app: app(broken: Core::Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))))[1]
+        check("check", app: app(broken: Mistake.new("lists nothing", place: Core::Place.new(file: ".config/crosslint/config.kdl"))))[1]
     end
 
     def test_update_moves_each_shared_plugin_and_says_so_on_standard_error
@@ -1251,7 +1251,7 @@ module CrossLint
       listed << core::ListedPlugin.new(name: SHARED, ref: "v1.0.0", settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", nodes: ["plugin #{SHARED.dump}"])) if shared
       rules = unused ? [core::RuleDeclaration.new(name: "unused", ruby: "unused.rb", place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(rule "unused")]))] : []
       rules << core::RuleDeclaration.new(name: "raises", ruby: "raises.rb", place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(rule "raises")])) if raises
-      artifact = core::ArtifactDeclaration.new(name: "ruby-file", primary: core::PathPattern.new(source: "lib/{path}.rb"), place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(artifact "ruby-file")]),
+      artifact = ArtifactDeclaration.new(name: "ruby-file", primary: core::PathPattern.new(source: "lib/{path}.rb"), place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(artifact "ruby-file")]),
         pieces: [core::PieceDeclaration.new(name: "test", pattern: core::PathPattern.new(source: "test/{path}_test.rb"), place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(piece "test")]))])
       policy = core::Policy.new(name: "has-test", applies_to: core::AppliesTo.new(artifact: "ruby-file", place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(applies-to "ruby-file")])), condition: nil, place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(policy "has-test")]),
         rules: [core::PolicyRule.new(name: "piece-exists", arguments: { "piece" => "test" }, severity:, place: core::Place.new(file: ".config/tests/plugin.kdl", nodes: [%(rule "piece-exists")]))] +

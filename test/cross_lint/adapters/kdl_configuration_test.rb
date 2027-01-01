@@ -6,7 +6,6 @@ module CrossLint
   class KDLConfigurationTest < Minitest::Test
     include Testing::ConfigurationContract
 
-    Mistake = Core::Mistake
     FILE = ".config/crosslint/config.kdl"
 
     WINDOWS = RbConfig::CONFIG.fetch("host_os").match?(/mswin|mingw/)
@@ -106,7 +105,7 @@ module CrossLint
       plugin = read(%(plugin "angular" {\n  role "store" files="{path}.store.ts" {\n    expects "spec"\n  }\n}\n)).plugins.fetch(0)
 
       assert_equal [
-  Core::Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" },
+  Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" },
     children: [setting("expects", ["spec"], {}, [%(plugin "angular"), %(role "store"), %(expects "spec")])],
     place: Core::Place.new(file: FILE, nodes: [%(plugin "angular"), %(role "store")])),
   ], plugin.settings
@@ -352,8 +351,8 @@ module CrossLint
         core::ListedPlugin.new(name: URL, ref: "v1", settings: [], place: core::Place.new(file: FILE, nodes: ["plugin #{URL.dump}"])),
         core::ListedPlugin.new(name: URL, ref: "v1", path: "plugins/a", settings: [], place: core::Place.new(file: FILE, nodes: ["plugin #{URL.dump}"])),
         core::ListedPlugin.new(name: "angular", ref: nil, place: core::Place.new(file: FILE, nodes: [%(plugin "angular")]), settings: [
-          core::Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" }, place: core::Place.new(file: FILE, nodes: ["role"]),
-            children: [core::Setting.new(name: "expects", arguments: [], properties: {}, children: [], place: core::Place.new(file: FILE, nodes: ["expects"]))]),
+          Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" }, place: core::Place.new(file: FILE, nodes: ["role"]),
+            children: [Setting.new(name: "expects", arguments: [], properties: {}, children: [], place: core::Place.new(file: FILE, nodes: ["expects"]))]),
         ]),
   ]
       policies = [
@@ -379,7 +378,7 @@ module CrossLint
     end
 
     def test_writes_a_string_with_the_short_escape_kdl_has_for_each_character_that_has_one_and_u_for_the_rest
-      setting = Core::Setting.new(name: "text", arguments: ["a\"b\\c\nd\te\rf\u0001g\u007fh\u0085i j k é"], properties: {}, children: [], place: Core::Place.new(file: FILE, nodes: ["text"]))
+      setting = Setting.new(name: "text", arguments: ["a\"b\\c\nd\te\rf\u0001g\u007fh\u0085i j k é"], properties: {}, children: [], place: Core::Place.new(file: FILE, nodes: ["text"]))
       plugin = Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: Core::Place.new(file: FILE, nodes: [%(plugin "a")]))
       Adapters::KDLConfiguration.new.write(folder("project"),
         Core::Configuration.new(file: FILE, plugins: [plugin], policies: [], warnings: nil, verbosity: nil))
@@ -388,7 +387,7 @@ module CrossLint
     end
 
     def test_writes_a_value_that_is_not_a_string_as_kdl_does
-      setting = Core::Setting.new(name: "limit", arguments: [nil, true], properties: { "on" => false }, children: [], place: Core::Place.new(file: FILE, nodes: ["limit"]))
+      setting = Setting.new(name: "limit", arguments: [nil, true], properties: { "on" => false }, children: [], place: Core::Place.new(file: FILE, nodes: ["limit"]))
       plugin = Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: Core::Place.new(file: FILE, nodes: [%(plugin "a")]))
       Adapters::KDLConfiguration.new.write(folder("project"),
         Core::Configuration.new(file: FILE, plugins: [plugin], policies: [], warnings: nil, verbosity: nil))
@@ -397,7 +396,7 @@ module CrossLint
     end
 
     def test_refuses_to_write_a_value_that_kdl_has_no_use_for_here_and_writes_nothing
-      setting = Core::Setting.new(name: "limit", arguments: [:three], properties: {}, children: [], place: Core::Place.new(file: FILE, nodes: ["limit"]))
+      setting = Setting.new(name: "limit", arguments: [:three], properties: {}, children: [], place: Core::Place.new(file: FILE, nodes: ["limit"]))
       plugin = Core::ListedPlugin.new(name: "a", ref: nil, settings: [setting], place: Core::Place.new(file: FILE, nodes: [%(plugin "a")]))
       configuration = Core::Configuration.new(file: FILE, plugins: [plugin], policies: [], warnings: nil, verbosity: nil)
       error = assert_raises(ArgumentError) { Adapters::KDLConfiguration.new.write(folder("project"), configuration) }
@@ -547,7 +546,7 @@ module CrossLint
     end
 
     private def setting(name, arguments, properties, nodes)
-      Core::Setting.new(name:, arguments:, properties:, children: [], place: Core::Place.new(file: FILE, nodes:))
+      Setting.new(name:, arguments:, properties:, children: [], place: Core::Place.new(file: FILE, nodes:))
     end
 
     private def policy(name, enabled, severity) = Core::PolicySetting.new(name:, enabled:, severity:, place: Core::Place.new(file: FILE, nodes: ["policy #{name.dump}"]))

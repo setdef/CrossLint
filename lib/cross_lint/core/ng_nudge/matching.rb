@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../javascript_error"
-require_relative "../mistake"
+require_relative "../../mistake"
 require_relative "files"
 
 module CrossLint

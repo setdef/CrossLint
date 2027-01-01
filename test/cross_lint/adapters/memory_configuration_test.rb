@@ -13,7 +13,7 @@ module CrossLint
         listed = plugins.map { |name| Core::ListedPlugin.new(name:, ref: nil, settings: [], place: Core::Place.new(file: FILE, nodes: [%(plugin "#{name}")])) }
         [folder(project), Core::Configuration.new(file: FILE, plugins: listed, policies: [], warnings: nil, verbosity: nil)]
       end
-      held[folder(broken)] = Core::Mistake.new("unknown node", place: Core::Place.new(file: FILE)) if broken
+      held[folder(broken)] = Mistake.new("unknown node", place: Core::Place.new(file: FILE)) if broken
       minimums = minimum.to_h { |project, text| [folder(project), Core::MinimumVersion.parse(text, place: Core::Place.new(file: FILE, nodes: ["crosslint"]))] }
       Adapters::MemoryConfiguration.new(held, minimums:)
     end
@@ -23,9 +23,9 @@ module CrossLint
       plugins = [
         core::ListedPlugin.new(name: "https://github.com/OWNER/REPO", ref: "v1.2.0", settings: [], place: core::Place.new(file: FILE, nodes: [%(plugin "https://github.com/OWNER/REPO")])),
         core::ListedPlugin.new(name: "angular", ref: nil, place: core::Place.new(file: FILE, nodes: [%(plugin "angular")]), settings: [
-          core::Setting.new(name: "src-dir", arguments: ["src"], properties: {}, children: [], place: core::Place.new(file: FILE, nodes: [%(plugin "angular"), %(src-dir "src")])),
-          core::Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" }, place: core::Place.new(file: FILE, nodes: [%(plugin "angular"), %(role "store")]),
-            children: [core::Setting.new(name: "expects", arguments: ["spec"], properties: {}, children: [], place: core::Place.new(file: FILE, nodes: [%(plugin "angular"), %(role "store"), %(expects "spec")]))]),
+          Setting.new(name: "src-dir", arguments: ["src"], properties: {}, children: [], place: core::Place.new(file: FILE, nodes: [%(plugin "angular"), %(src-dir "src")])),
+          Setting.new(name: "role", arguments: ["store"], properties: { "files" => "{path}.store.ts" }, place: core::Place.new(file: FILE, nodes: [%(plugin "angular"), %(role "store")]),
+            children: [Setting.new(name: "expects", arguments: ["spec"], properties: {}, children: [], place: core::Place.new(file: FILE, nodes: [%(plugin "angular"), %(role "store"), %(expects "spec")]))]),
         ]),
         core::ListedPlugin.new(name: ".config/crosslint/signatures", ref: nil, settings: [], place: core::Place.new(file: FILE, nodes: [%(plugin ".config/crosslint/signatures")])),
       ]
@@ -44,14 +44,14 @@ module CrossLint
 
     def test_holds_no_project_unless_it_is_given_some
       port = Adapters::MemoryConfiguration.new
-      mistake = assert_raises(Core::Mistake) { port.read("/memory/app") }
+      mistake = assert_raises(Mistake) { port.read("/memory/app") }
 
       assert_nil port.find_root("/memory/app")
       assert_equal [FILE, "doesn't exist"], [mistake.file, mistake.message]
     end
 
     def test_raises_a_mistake_of_any_kind_it_holds
-      kind = Class.new(Core::Mistake)
+      kind = Class.new(Mistake)
       port = Adapters::MemoryConfiguration.new({ "/memory/app" => kind.new("broken") })
 
       assert_raises(kind) { port.read("/memory/app") }

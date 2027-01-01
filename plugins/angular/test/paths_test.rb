@@ -272,7 +272,7 @@ module CrossLint
         %(role "store" {\n    expects "spec"\n    bad\n    worse\n  }) => %(role "store" takes one thing in its block, expects PIECE ...),
         %(srcDir "src") => %(unknown setting "srcDir", did you mean "src-dir"?),
       }.each do |settings, message|
-        mistake = assert_raises(Core::Mistake, settings) { check(settings) }
+        mistake = assert_raises(Mistake, settings) { check(settings) }
 
         assert_equal %(.config/crosslint/config.kdl: plugin "angular": #{message}), mistake.text, settings
       end

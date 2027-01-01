@@ -152,7 +152,7 @@ module CrossLint
   %(folder "a/../..") => %(folder takes a path inside the project, relative to its root, with / between folders, not "a/../.."),
   %(index "./") => %(index takes a path inside the project, relative to its root, with / between folders, not "./"),
   }.each do |settings, message|
-        mistake = assert_raises(Core::Mistake, settings) { check({}, settings:) }
+        mistake = assert_raises(Mistake, settings) { check({}, settings:) }
 
         assert_equal %(.config/crosslint/config.kdl: plugin "#{URL}": #{message}), mistake.text, settings
       end

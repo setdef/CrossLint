@@ -7,7 +7,7 @@ module CrossLint
   module Adapters
     class KDLDocument
       class Node < Data.define(:name, :place, :arguments, :properties, :children, :property_spans)
-        def mistake(message) = Core::Mistake.new(message, place:)
+        def mistake(message) = Mistake.new(message, place:)
 
         def counted_arguments(usage, count)
           return arguments if arguments.size == count
@@ -76,12 +76,12 @@ module CrossLint
 
       def self.allowed(nodes, names, holder, none: "there are none")
         stray = nodes.find { |node| !names.include?(node.name) }
-        raise Core::Mistake.new(Core::Spelling.unknown("node", stray.name, names, none:), place: holder) if stray
+        raise Mistake.new(Core::Spelling.unknown("node", stray.name, names, none:), place: holder) if stray
       end
 
       def self.only(nodes, name, holder)
         first, again = nodes.select { |node| node.name == name }
-        raise Core::Mistake.new("has #{name} twice; keep one", place: holder) if again
+        raise Mistake.new("has #{name} twice; keep one", place: holder) if again
 
         first
       end
@@ -95,7 +95,7 @@ module CrossLint
       def initialize(source, file, typed: {}, repository: nil)
         @file = file
         @place = Core::Place.new(file:, repository:)
-        raise Core::Mistake.new("isn't valid UTF-8", place: @place) unless source.valid_encoding?
+        raise Mistake.new("isn't valid UTF-8", place: @place) unless source.valid_encoding?
 
         @text = Text.new(source, @place, typed)
       end

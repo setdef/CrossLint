@@ -46,7 +46,5 @@ module CrossLint
 
       def sort_key = [path, line || 0, artifact, plugin, policy, message, severity]
     end
-
-    class RuleResult < Data.define(:path, :role, :message, :detail); end
   end
 end

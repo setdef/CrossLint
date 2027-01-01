@@ -44,14 +44,14 @@ module CrossLint
         end
 
         def test_names_the_file_it_is_asked_to_move_when_there_is_none
-          mistake = assert_raises(Core::Mistake) { debt_files_port.move(debt_root, "missing.tsv", "debt.tsv") }
+          mistake = assert_raises(Mistake) { debt_files_port.move(debt_root, "missing.tsv", "debt.tsv") }
 
           assert_equal ["missing.tsv", "doesn't exist"], [mistake.file, mistake.message]
         end
 
         def test_makes_no_file_at_the_new_path_when_there_is_none_to_move
           port = debt_files_port
-          assert_raises(Core::Mistake) { port.move(debt_root, "missing.tsv", "debt.tsv") }
+          assert_raises(Mistake) { port.move(debt_root, "missing.tsv", "debt.tsv") }
 
           refute port.exist?(debt_root, "debt.tsv")
         end

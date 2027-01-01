@@ -4,27 +4,27 @@ module CrossLint
       # Reads a manifest's `artifact` nodes: each role's primary pattern and
       # its regex, its name, and its pieces, whose patterns and regexes may
       # use only the placeholders the primary gives them. Raises
-      # Core::Mistake at the first node it can't read.
+      # Mistake at the first node it can't read.
       class ArtifactDeclarations
         # The role the `artifact` node `node` declares.
-        def declared: (KDLDocument::Node node) -> Core::ArtifactDeclaration
+        def declared: (KDLDocument::Node node) -> ArtifactDeclaration
 
         private
 
         # The role `name`, declared at the `artifact` node `artifact`, with
         # the pattern and regex of its `primary` node and no pieces.
-        def primary: (KDLDocument::Node artifact, String name) -> Core::ArtifactDeclaration
+        def primary: (KDLDocument::Node artifact, String name) -> ArtifactDeclaration
 
         # The regex= of a `primary` node, which may use the placeholders of
         # `primary`, and whose captures can't have their names.
         def primary_regex: (KDLDocument::Node node, Core::PathPattern primary) -> Core::Regex?
 
         # Reads a `piece` node of the artifact `declared`.
-        def piece: (KDLDocument::Node node, Core::ArtifactDeclaration declared) -> Core::PieceDeclaration
+        def piece: (KDLDocument::Node node, ArtifactDeclaration declared) -> Core::PieceDeclaration
 
         # The pattern of a `name` node, which may use only the placeholders
         # of `declared`'s primary pattern and the captures of its regex.
-        def name_pattern: (KDLDocument::Node node, Core::ArtifactDeclaration declared) -> Core::PathPattern
+        def name_pattern: (KDLDocument::Node node, ArtifactDeclaration declared) -> Core::PathPattern
 
         # The regex= of `node`, which may use the placeholders in `known`, or
         # nil when it has none.

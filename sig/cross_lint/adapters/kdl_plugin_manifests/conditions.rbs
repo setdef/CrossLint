@@ -2,7 +2,7 @@ module CrossLint
   module Adapters
     class KDLPluginManifests
       # Reads the condition a policy's `when` states, and the conditions
-      # inside it, each named by its keyword. Raises Core::Mistake at the
+      # inside it, each named by its keyword. Raises Mistake at the
       # first one it can't read.
       class Conditions
         # The conditions on the conditions inside them, by their keyword.

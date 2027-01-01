@@ -42,14 +42,14 @@ module CrossLint
       end
 
       def minimum(root)
-        raise Core::Mistake.new("doesn't exist", place: Core::Place.new(file:)) unless @projects.key?(root)
+        raise Mistake.new("doesn't exist", place: Core::Place.new(file:)) unless @projects.key?(root)
 
         @minimums[root]
       end
 
       def read(root)
-        configuration = @projects.fetch(root) { Core::Mistake.new("doesn't exist", place: Core::Place.new(file:)) }
-        raise configuration if configuration.is_a?(Core::Mistake)
+        configuration = @projects.fetch(root) { Mistake.new("doesn't exist", place: Core::Place.new(file:)) }
+        raise configuration if configuration.is_a?(Mistake)
 
         configuration
       end

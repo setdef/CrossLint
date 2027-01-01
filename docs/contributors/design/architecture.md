@@ -6,7 +6,8 @@ How CrossLint's code divides, and which way dependencies point. The decision is 
 
 | Part | Where | Holds | Requires |
 | --- | --- | --- | --- |
-| Core | `lib/cross_lint/core/` | The domain's value objects, one use case per command, and `CrossLint::Rule` and `CrossLint::Artifacts`, the classes a helper on CrossLint's Ruby inherits from | Ruby's core and standard library |
+| Helpers' classes | `lib/cross_lint/`: `rule.rb`, `artifacts.rb`, `setting.rb`, `artifact_declaration.rb`, and `mistake.rb` | `CrossLint::Rule` and `CrossLint::Artifacts`, the classes a helper on CrossLint's Ruby inherits from, and the class of each object they give it | The core |
+| Core | `lib/cross_lint/core/` | The domain's other value objects, and one use case per command | The helpers' classes, and Ruby's core and standard library |
 | Ports | `sig/cross_lint/ports.rbs` | One RBS interface for each thing outside the core | Nothing; Ruby never loads them |
 | Adapters | `lib/cross_lint/adapters/` | One implementation of a port per format or system, and an in-memory one of each | The core, and gems |
 | Contract tests | `lib/cross_lint/testing.rb` and beside it | For each port, the Minitest tests every adapter of it passes | The core, and Minitest |

@@ -17,7 +17,7 @@ module CrossLint
         return empty(path) unless File.file?(full)
 
         data = File.binread(full)
-        raise Core::Mistake.new("isn't valid UTF-8", place: Core::Place.new(file: path)) unless data.dup.force_encoding(Encoding::UTF_8).valid_encoding?
+        raise Mistake.new("isn't valid UTF-8", place: Core::Place.new(file: path)) unless data.dup.force_encoding(Encoding::UTF_8).valid_encoding?
 
         records = Records.of(data, path)
         header = records.fetch(0)
@@ -40,13 +40,13 @@ module CrossLint
 
       def move(root, from, to)
         source = File.join(root, from)
-        raise Core::Mistake.new("doesn't exist", place: Core::Place.new(file: from)) unless File.file?(source)
+        raise Mistake.new("doesn't exist", place: Core::Place.new(file: from)) unless File.file?(source)
 
         target = File.join(root, to)
         FileUtils.mkdir_p(File.dirname(target))
         File.rename(source, target)
       rescue Errno::EACCES
-        raise Core::Mistake.new("couldn't be moved to #{to}, since permission was denied; close any program that has either file open, and run again",
+        raise Mistake.new("couldn't be moved to #{to}, since permission was denied; close any program that has either file open, and run again",
           place: Core::Place.new(file: from))
       end
 
@@ -77,7 +77,7 @@ module CrossLint
       rescue Errno::EACCES
         # Windows refuses to rename over a file another program has open, and
         # the file is left as it was.
-        raise Core::Mistake.new("couldn't be replaced, since permission was denied; close any program that has it open, and run again",
+        raise Mistake.new("couldn't be replaced, since permission was denied; close any program that has it open, and run again",
           place: Core::Place.new(file: path))
       end
 
@@ -85,7 +85,7 @@ module CrossLint
         columns = header.fields
         return columns if [COLUMNS, [*COLUMNS, DETAIL]].include?(columns)
 
-        raise Core::Mistake.new("has the columns #{columns.map(&:dump).join(', ')} in its header, " \
+        raise Mistake.new("has the columns #{columns.map(&:dump).join(', ')} in its header, " \
           "where CrossLint reads \"Rule\", \"Artifact\", \"Comment\", and an optional \"Detail\"", place: Core::Place.new(file: path, line: 1))
       end
 
@@ -93,14 +93,14 @@ module CrossLint
         fields = row.fields
         line = row.line
         if fields.size > columns.size
-          raise Core::Mistake.new("has #{fields.size} fields, where the header has #{columns.size} columns", place: Core::Place.new(file: path, line:))
+          raise Mistake.new("has #{fields.size} fields, where the header has #{columns.size} columns", place: Core::Place.new(file: path, line:))
         end
 
         rule = fields.fetch(0)
         artifact = fields.fetch(1, "")
         detail = fields.fetch(3, "")
         { "rule" => rule, "artifact" => artifact }.each do |column, value|
-          raise Core::Mistake.new("has an entry with no #{column}", place: Core::Place.new(file: path, line:)) if value.empty?
+          raise Mistake.new("has an entry with no #{column}", place: Core::Place.new(file: path, line:)) if value.empty?
         end
 
         Core::DebtEntry.new(rule:, artifact:, comment: fields.fetch(2, ""), detail: (detail unless detail.empty?), line:, source: row.source)

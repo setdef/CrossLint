@@ -126,7 +126,7 @@ module CrossLint
 
     # Ctrl-C and SIGTERM raise in whatever CrossLint is doing when they
     # come, and Windows refuses to move a file another program has open.
-    STOPS = [Interrupt.new, SignalException.new("TERM"), Core::Mistake.new("couldn't be moved", place: Core::Place.new(file: NG_DEBT))].freeze
+    STOPS = [Interrupt.new, SignalException.new("TERM"), Mistake.new("couldn't be moved", place: Core::Place.new(file: NG_DEBT))].freeze
 
     def test_leaves_the_project_as_it_was_when_a_signal_or_a_failure_stops_it_before_the_debt_file_moves
       STOPS.each do |stop|
@@ -177,7 +177,7 @@ module CrossLint
           debt_files: Adapters::TSVDebtFiles.new, javascript: Memory::MemoryJavaScript.new({}), project_files: Memory::MemoryProjectFiles.new({ root => [] }))
         File.open(File.join(root, NG_DEBT), "rb") do
           if windows
-            assert_raises(Core::Mistake) { move.call(root) }
+            assert_raises(Mistake) { move.call(root) }
           else
             move.call(root)
           end
@@ -207,7 +207,7 @@ module CrossLint
     def test_refuses_an_artifact_or_a_policy_of_ng_nudges_since_it_changes_what_ng_nudge_checks_and_changes_nothing
       %w[artifacts/store.artifact.js policies/x.policy.js].each do |path|
         world = world({}, files: { ".config/ng-nudge/#{path}" => "", ".config/ng-nudge/rules/a.rule.js" => "" })
-        mistake = assert_raises(Core::Mistake) { world.move }
+        mistake = assert_raises(Mistake) { world.move }
 
         assert_equal [
           ".config/ng-nudge/#{path}",
@@ -267,30 +267,30 @@ module CrossLint
     def test_lists_a_matching_that_javascript_rejects_even_when_the_debt_file_cannot_be_read
       json = { "rules" => { "has-debt" => { "withComment" => { "maxSeverity" => "warning", "matching" => "^*" } } } }
       expressions = { "^*" => Core::InvalidExpression.new("Invalid regular expression: /^*/: Nothing to repeat") }
-      broken = Core::Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
+      broken = Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
       mistakes = assert_raises(Core::Mistakes) { world(json, expressions:, debt_file: broken).move }
 
       assert_equal [[NG_DEBT, 3], [RC, nil]], mistakes.all.map { |mistake| [mistake.file, mistake.line] }
     end
 
     def test_lists_a_debt_file_it_cannot_read_with_the_other_problems
-      broken = Core::Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
+      broken = Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
       mistakes = assert_raises(Core::Mistakes) { world({ "srcDir" => "../x" }, debt_file: broken).move }
 
       assert_equal [[RC, nil], [NG_DEBT, 3]], mistakes.all.map { |mistake| [mistake.file, mistake.line] }
     end
 
     def test_says_under_debug_that_a_debt_file_it_cannot_read_is_there_without_how_many_entries_it_has
-      broken = Core::Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
+      broken = Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
       debug = Memory::MemoryDebugOutput.new
-      assert_raises(Core::Mistake) { world({}, debt_file: broken).move(debug:) }
+      assert_raises(Mistake) { world({}, debt_file: broken).move(debug:) }
 
       assert_equal ["#{RC}: is there", "#{NG_DEBT}: is there", "#{CONFIG}: isn't there"], debug.written("read")
     end
 
     def test_refuses_to_replace_a_configuration_unless_forced
       world = world({}, existing: true)
-      mistake = assert_raises(Core::Mistake) { world.move }
+      mistake = assert_raises(Mistake) { world.move }
 
       assert_equal [
         CONFIG,
@@ -319,7 +319,7 @@ module CrossLint
 
     def test_refuses_to_replace_a_debt_file_unless_forced_and_changes_nothing
       world = world({}, own_debt: true)
-      mistake = assert_raises(Core::Mistake) { world.move }
+      mistake = assert_raises(Mistake) { world.move }
 
       assert_equal [
         DEBT,
@@ -356,16 +356,16 @@ module CrossLint
 
     def test_refuses_a_key_it_cannot_carry_before_it_changes_anything
       world = world({ "srcDir" => "../x" })
-      mistake = assert_raises(Core::Mistake) { world.move }
+      mistake = assert_raises(Mistake) { world.move }
 
       assert_equal [RC, %(srcDir: is "../x", which is outside the project; write a path inside it, relative to the project's root)], [mistake.file, mistake.message]
       assert_unchanged world
     end
 
     def test_refuses_a_debt_file_with_a_mistake_in_it_before_it_changes_anything
-      broken = Core::Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
+      broken = Mistake.new("has an entry with no rule", place: Core::Place.new(file: NG_DEBT, line: 3))
       world = world({}, debt_file: broken)
-      mistake = assert_raises(Core::Mistake) { world.move }
+      mistake = assert_raises(Mistake) { world.move }
 
       assert_equal [NG_DEBT, 3], [mistake.file, mistake.line]
       refute world.configuration.exist?(APP)
@@ -387,7 +387,7 @@ module CrossLint
       json = { "rules" => { "has-debt" => { "withComment" => { "maxSeverity" => "warning", "matching" => "^TODO" } } } }
       { true => ["later", "doesn't"], false => ["TODO", "does"] }.each do |javascript, (comment, translation)|
         world = world(json, comments: [comment], expressions: { "^TODO" => -> (_) { javascript } })
-        mistake = assert_raises(Core::Mistake) { world.move }
+        mistake = assert_raises(Mistake) { world.move }
         same = javascript ? "matches" : "doesn't match"
 
         assert_equal [
@@ -402,7 +402,7 @@ module CrossLint
     def test_refuses_a_matching_when_javascript_cannot_test_it_and_says_what_javascript_said
       json = { "rules" => { "has-debt" => { "withComment" => { "maxSeverity" => "warning", "matching" => "^TODO" } } } }
       world = world(json, comments: %w[TODO], expressions: { "^TODO" => Core::JavaScriptError.new("couldn't run node") })
-      mistake = assert_raises(Core::Mistake) { world.move }
+      mistake = assert_raises(Mistake) { world.move }
 
       assert_equal [RC, %(rules.has-debt.withComment.matching: CrossLint tests the expression, "^TODO", with JavaScript on each comment of the debt file, and couldn't run node)],
         [mistake.file, mistake.message]
@@ -430,7 +430,7 @@ module CrossLint
         json = { "rules" => { "has-debt" => { "withComment" => { "maxSeverity" => "warning", "matching" => expression } } } }
         [{ comments: %w[TODO] }, { comments: [], debt: false }].each do |options|
           world = world(json, expressions: { expression => Core::InvalidExpression.new(said) }, **options)
-          mistake = assert_raises(Core::Mistake) { world.move }
+          mistake = assert_raises(Mistake) { world.move }
 
           assert_equal [RC, %(rules.has-debt.withComment.matching: is #{expression.dump}, which JavaScript refuses: #{said}; write it another way, or remove it)],
             [mistake.file, mistake.message]
@@ -551,7 +551,7 @@ module CrossLint
 
     def test_says_under_debug_what_it_read_but_no_setting_and_nothing_it_will_write_when_it_refuses
       debug = Memory::MemoryDebugOutput.new
-      assert_raises(Core::Mistake) { world({ "srcDir" => "../x" }).move(debug:) }
+      assert_raises(Mistake) { world({ "srcDir" => "../x" }).move(debug:) }
 
       assert_equal ["#{RC}: is there", "#{NG_DEBT}: is there, with 1 entry", "#{CONFIG}: isn't there"], debug.written("read")
       assert_empty debug.written("setting") + debug.written("write")
@@ -578,7 +578,7 @@ module CrossLint
     private def world(json, comments: %w[legacy], debt: true, rc: true, existing: false, own_debt: false, files: {}, expressions: nil, debt_file: nil, globs: nil, project: [])
       files = files.merge(RC => JSON.generate(json)) if rc
       configuration = Memory::MemoryConfiguration.new
-      held = {} #: Hash[String, Core::DebtFile | Core::Mistake]
+      held = {} #: Hash[String, Core::DebtFile | Mistake]
       if debt
         entries = comments.each_with_index.map do |comment, index|
           Core::DebtEntry.new(rule: "spec-exists", artifact: "app/card", comment:, detail: nil, line: index + 2, source: "spec-exists\tapp/card\t#{comment}\n")

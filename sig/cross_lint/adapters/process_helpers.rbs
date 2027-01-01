@@ -111,7 +111,7 @@ module CrossLint
 
       @tree_class: _Tree
 
-      # The program and file `plugin`'s `helper` runs. Raises Core::Mistake
+      # The program and file `plugin`'s `helper` runs. Raises Mistake
       # when the program isn't on the PATH or the file isn't in the
       # plugin's folder.
       def command: (Core::Plugin plugin, Core::HelperDeclaration helper) -> Array[String]

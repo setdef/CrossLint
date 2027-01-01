@@ -41,7 +41,7 @@ module CrossLint
         def test_still_refuses_a_manifest_whose_minimum_version_it_reads
           port = broken_port
 
-          assert_raises(Core::Mistake) { port.read(base, "plugins/broken") }
+          assert_raises(Mistake) { port.read(base, "plugins/broken") }
         end
 
         private def minimum_port = manifests_port(example: ["plugins/signatures"], minimum: { "plugins/signatures" => "1.2" })

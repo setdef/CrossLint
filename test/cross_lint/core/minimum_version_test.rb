@@ -25,13 +25,13 @@ module CrossLint
     end
 
     def test_names_both_versions_and_says_to_upgrade_when_crosslint_is_older
-      mistake = assert_raises(Core::Mistake) { minimum("1.2").check(version("1.1.9")) }
+      mistake = assert_raises(Mistake) { minimum("1.2").check(version("1.1.9")) }
 
       assert_equal "plugin.kdl: crosslint: needs CrossLint 1.2 or later, and this is CrossLint 1.1.9; upgrade CrossLint", mistake.text
     end
 
     def test_names_what_needs_the_newer_crosslint_when_it_is_told
-      mistake = assert_raises(Core::Mistake) { minimum("2").check(version("1.4.0"), of: "plugin links") }
+      mistake = assert_raises(Mistake) { minimum("2").check(version("1.4.0"), of: "plugin links") }
 
       assert_equal "plugin links needs CrossLint 2 or later, and this is CrossLint 1.4.0; upgrade CrossLint", mistake.message
     end

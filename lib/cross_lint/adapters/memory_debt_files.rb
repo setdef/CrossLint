@@ -13,7 +13,7 @@ module CrossLint
 
       def read(root, path)
         held = @files.fetch(File.join(root, path)) { Core::DebtFile.new(file: path, entries: [], header: nil) }
-        raise held if held.instance_of?(Core::Mistake)
+        raise held if held.instance_of?(Mistake)
 
         held
       end
@@ -21,9 +21,9 @@ module CrossLint
       def exist?(root, path) = @files.key?(File.join(root, path))
 
       def move(root, from, to)
-        held = @files.delete(File.join(root, from)) || raise(Core::Mistake.new("doesn't exist", place: Core::Place.new(file: from)))
+        held = @files.delete(File.join(root, from)) || raise(Mistake.new("doesn't exist", place: Core::Place.new(file: from)))
         # A file that can't be read moves as it is, as bytes do.
-        @files[File.join(root, to)] = held.instance_of?(Core::Mistake) ? held : held.with(file: to)
+        @files[File.join(root, to)] = held.instance_of?(Mistake) ? held : held.with(file: to)
       end
 
       def write(root, path, debt)

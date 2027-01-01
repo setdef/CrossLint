@@ -19,11 +19,11 @@ module CrossLint
       HEADER: String
 
       # A port that holds `files`, each by its root and path joined.
-      def initialize: (?Hash[String, Core::DebtFile | Core::Mistake] files) -> void
+      def initialize: (?Hash[String, Core::DebtFile | Mistake] files) -> void
 
       private
 
-      @files: Hash[String, Core::DebtFile | Core::Mistake]
+      @files: Hash[String, Core::DebtFile | Mistake]
     end
   end
 end

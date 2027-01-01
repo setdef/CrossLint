@@ -53,7 +53,7 @@ module CrossLint
           # A parse can find several faults, and later ones can follow from
           # the first, so only the first is said.
           diagnostic = error.diagnostics.first
-          raise Core::Mistake.new("isn't valid KDL: #{diagnostic || error.message}", place: @whole)
+          raise Mistake.new("isn't valid KDL: #{diagnostic || error.message}", place: @whole)
         end
 
         private def top(node) = convert(node, @whole, @typed.fetch(node.name.value, NONE))
@@ -110,7 +110,7 @@ module CrossLint
           end
 
           def untyped(type)
-            raise Core::Mistake.new("has the type annotation (#{type.value}), which CrossLint doesn't read", place: @place) if type
+            raise Mistake.new("has the type annotation (#{type.value}), which CrossLint doesn't read", place: @place) if type
           end
 
           private def argument(entry)

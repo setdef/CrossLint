@@ -22,14 +22,14 @@ module CrossLint
 
     def test_refuses_to_replace_a_configuration_and_leaves_it_as_it_is
       port = project("one")
-      mistake = assert_raises(Core::Mistake) { Core::InitConfiguration.new(configuration: port).call(APP) }
+      mistake = assert_raises(Mistake) { Core::InitConfiguration.new(configuration: port).call(APP) }
 
       assert_equal [FILE, "already exists, and crosslint init changes nothing in it; crosslint init --force replaces it"], [mistake.file, mistake.message]
       assert_equal ["one"], port.read(APP).plugins.map(&:name)
     end
 
     def test_refuses_to_replace_a_configuration_even_to_list_what_it_would_do
-      assert_raises(Core::Mistake) { Core::InitConfiguration.new(configuration: project("one")).call(APP, dry_run: true) }
+      assert_raises(Mistake) { Core::InitConfiguration.new(configuration: project("one")).call(APP, dry_run: true) }
     end
 
     def test_replaces_a_configuration_with_force
@@ -88,7 +88,7 @@ module CrossLint
     def test_says_under_debug_what_it_read_and_nothing_it_wrote_when_it_refuses_to_replace_a_configuration
       debug = Memory::MemoryDebugOutput.new
 
-      assert_raises(Core::Mistake) { Core::InitConfiguration.new(configuration: project("one"), debug:).call(APP) }
+      assert_raises(Mistake) { Core::InitConfiguration.new(configuration: project("one"), debug:).call(APP) }
       assert_equal [["read", "#{FILE}: is there"]], debug.lines
     end
 

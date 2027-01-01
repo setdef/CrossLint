@@ -42,7 +42,7 @@ module CrossLint
     def test_takes_a_folder_for_no_file
       FileUtils.mkdir_p(File.join(@base, "tests/rules"))
 
-      assert_raises(Core::Mistake) { Adapters::FileCrossLintRuby.new.load(ruby_plugin("tests"), "rules", manifest_place("tests"), Module.new) }
+      assert_raises(Mistake) { Adapters::FileCrossLintRuby.new.load(ruby_plugin("tests"), "rules", manifest_place("tests"), Module.new) }
     end
   end
 
@@ -69,7 +69,7 @@ module CrossLint
     end
 
     def test_holds_no_file_unless_it_is_given_some
-      assert_raises(Core::Mistake) { Adapters::MemoryCrossLintRuby.new.load(ruby_plugin("tests"), "a.rb", manifest_place("tests"), Module.new) }
+      assert_raises(Mistake) { Adapters::MemoryCrossLintRuby.new.load(ruby_plugin("tests"), "a.rb", manifest_place("tests"), Module.new) }
     end
   end
 end

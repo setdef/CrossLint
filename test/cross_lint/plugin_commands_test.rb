@@ -51,14 +51,14 @@ module CrossLint
     end
 
     def test_names_the_nearest_command_of_crosslint_for_a_word_when_the_project_cant_be_read
-      broken = Core::Mistake.new("lists nothing", place: Core::Place.new(file: FILE))
+      broken = Mistake.new("lists nothing", place: Core::Place.new(file: FILE))
       refusal = assert_raises(CommandLine::Error) { @commands.resolve(%w[chek], broken, -> { {} }) }
 
       assert_equal "crosslint has no command chek; did you mean check?", refusal.message
       assert_nil @commands.resolve(%w[debt], broken, -> { {} }, helping: true)
-      assert_same broken, assert_raises(Core::Mistake) { @commands.resolve(%w[debt], broken, -> { {} }) }
+      assert_same broken, assert_raises(Mistake) { @commands.resolve(%w[debt], broken, -> { {} }) }
       # Whatever kind of mistake stopped the reading.
-      kind = Class.new(Core::Mistake).new("lists nothing", place: Core::Place.new(file: FILE))
+      kind = Class.new(Mistake).new("lists nothing", place: Core::Place.new(file: FILE))
 
       assert_equal "crosslint has no command chek; did you mean check?",
         assert_raises(CommandLine::Error) { @commands.resolve(%w[chek], kind, -> { {} }) }.message
@@ -69,7 +69,7 @@ module CrossLint
     def test_points_a_word_that_is_a_flags_name_at_the_flag
       assert_refused "crosslint has no command version, and the configuration lists no plugin of that name; did you mean --version?", %w[version]
       assert_refused "crosslint has no command debug, and the configuration lists no plugin of that name; did you mean --debug?", %w[debug], plugins: [@plain]
-      broken = Core::Mistake.new("lists nothing", place: Core::Place.new(file: FILE))
+      broken = Mistake.new("lists nothing", place: Core::Place.new(file: FILE))
 
       assert_equal "crosslint has no command version; did you mean --version?",
         assert_raises(CommandLine::Error) { @commands.resolve(%w[version], broken, -> { {} }, helping: true) }.message

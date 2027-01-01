@@ -4,8 +4,8 @@ require "timeout"
 
 require_relative "artifact"
 require_relative "fault"
-require_relative "rule"
-require_relative "mistake"
+require_relative "../rule"
+require_relative "../mistake"
 
 module CrossLint
   module Core
@@ -78,7 +78,7 @@ module CrossLint
         raise PluginError, "returned #{results.class} from check, where check returns an array of violations" unless results.instance_of?(Array)
 
         results.each do |result|
-          raise PluginError, "returned an array holding #{result.class}, where check returns violations" unless result.instance_of?(RuleResult)
+          raise PluginError, "returned an array holding #{result.class}, where check returns violations" unless result.instance_of?(Rule::Violation)
           next if [result.path, result.role] == [artifact.path, artifact.role]
 
           raise PluginError, "returned a violation of #{result.path}, which isn't the artifact it checked"

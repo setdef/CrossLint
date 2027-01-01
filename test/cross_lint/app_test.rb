@@ -6,8 +6,6 @@ require "open3"
 
 module CrossLint
   class AppTest < Minitest::Test
-    Mistake = Core::Mistake
-
     MANIFEST = %(artifact "a" {\n  primary "{path}.md"\n  piece "c" "{path}.txt"\n}\n) +
       %(policy "p" {\n  applies-to "a"\n  rule "piece-exists" piece="c"\n}\n)
 
@@ -460,7 +458,7 @@ module CrossLint
 
     def test_runs_helpers_through_the_port_it_is_given
       helpers = Adapters::MemoryHelpers.new
-      def helpers.start(*) = raise(Core::Mistake, "asked")
+      def helpers.start(*) = raise(Mistake, "asked")
 
       assert_equal "asked", assert_raises(Mistake) { memory_app(helpers:).check("/app") }.message
     end
@@ -525,7 +523,7 @@ module CrossLint
       core = Core
       configuration = core::Configuration.new(file: ".config/crosslint/config.kdl", warnings: nil, verbosity: nil, policies: [],
         plugins: [core::ListedPlugin.new(name: "./local", ref: nil, settings: [], place: core::Place.new(file: ".config/crosslint/config.kdl", nodes: [%(plugin "./local")]))])
-      artifact = core::ArtifactDeclaration.new(name: "a", primary: core::PathPattern.new(source: "{path}.md"), place: core::Place.new(file: "plugin.kdl", nodes: [%(artifact "a")]),
+      artifact = ArtifactDeclaration.new(name: "a", primary: core::PathPattern.new(source: "{path}.md"), place: core::Place.new(file: "plugin.kdl", nodes: [%(artifact "a")]),
         pieces: [core::PieceDeclaration.new(name: "c", pattern: core::PathPattern.new(source: "{path}.txt"), place: core::Place.new(file: "plugin.kdl", nodes: [%(piece "c")]))])
       policy = core::Policy.new(name: "p", applies_to: core::AppliesTo.new(artifact: "a", place: core::Place.new(file: "plugin.kdl", nodes: [%(applies-to "a")])), condition: nil, place: core::Place.new(file: "plugin.kdl", nodes: [%(policy "p")]),
         rules: [core::PolicyRule.new(name: "piece-exists", arguments: { "piece" => "c" }, severity: :warning, place: core::Place.new(file: "plugin.kdl", nodes: [%(rule "piece-exists")]))] +

@@ -9,8 +9,8 @@ module CrossLint
     def debt_root = File.expand_path("/app")
 
     def debt_files_port(broken: nil)
-      held = {} #: Hash[String, Core::DebtFile | Core::Mistake]
-      held[File.join(debt_root, broken)] = Core::Mistake.new("has an entry with no rule", place: Core::Place.new(file: broken, line: 3)) if broken
+      held = {} #: Hash[String, Core::DebtFile | Mistake]
+      held[File.join(debt_root, broken)] = Mistake.new("has an entry with no rule", place: Core::Place.new(file: broken, line: 3)) if broken
       Adapters::MemoryDebtFiles.new(held)
     end
 
@@ -147,7 +147,7 @@ module CrossLint
     end
 
     def test_stops_at_an_empty_line_before_the_last_line_ending
-      mistake = assert_raises(Core::Mistake) { file("Rule\tArtifact\tComment\nr\ta\t\n\n") }
+      mistake = assert_raises(Mistake) { file("Rule\tArtifact\tComment\nr\ta\t\n\n") }
 
       assert_equal ["debt.tsv:3", "has an entry with no rule"], [mistake.location, mistake.message]
     end
@@ -181,7 +181,7 @@ module CrossLint
   "" => "has an entry with no rule",
   "r" => "has an entry with no artifact",
   }.each do |row, message|
-        mistake = assert_raises(Core::Mistake) { file(%(Rule\tArtifact\tComment\n"x\ny"\ta\t\n#{row}\nr\ta\t\n)) }
+        mistake = assert_raises(Mistake) { file(%(Rule\tArtifact\tComment\n"x\ny"\ta\t\n#{row}\nr\ta\t\n)) }
 
         assert_equal ["debt.tsv:4", message], [mistake.location, mistake.message], row.dump
       end
@@ -189,7 +189,7 @@ module CrossLint
 
     def test_stops_at_a_header_that_isnt_a_debt_files
       ["Rule\tArtifact", "Rule\tArtifact\tComment\tDetail\tMore", "Rule\tArtifact\tCommnet", "﻿Rule\tArtifact\tComment"].each do |header|
-        mistake = assert_raises(Core::Mistake) { file("#{header}\nr\ta\t\n") }
+        mistake = assert_raises(Mistake) { file("#{header}\nr\ta\t\n") }
 
         assert_equal "debt.tsv:1", mistake.location, header.dump
         assert_match(/\Ahas the columns .* in its header, where CrossLint reads "Rule", "Artifact", "Comment", and an optional "Detail"\z/,
@@ -198,21 +198,21 @@ module CrossLint
     end
 
     def test_stops_at_a_row_with_more_fields_than_columns
-      mistake = assert_raises(Core::Mistake) { file("Rule\tArtifact\tComment\nr\ta\tc\td\n") }
+      mistake = assert_raises(Mistake) { file("Rule\tArtifact\tComment\nr\ta\tc\td\n") }
 
       assert_equal ["debt.tsv:2", "has 4 fields, where the header has 3 columns"], [mistake.location, mistake.message]
     end
 
     def test_stops_at_a_quote_that_doesnt_end_or_has_text_after_it
       { %(r\t"a\n) => "has a quote that doesn't end", %(r\t"a"b\tc\n) => "has text after a closing quote" }.each do |row, message|
-        mistake = assert_raises(Core::Mistake) { file("Rule\tArtifact\tComment\n#{row}") }
+        mistake = assert_raises(Mistake) { file("Rule\tArtifact\tComment\n#{row}") }
 
         assert_equal ["debt.tsv:2", message], [mistake.location, mistake.message]
       end
     end
 
     def test_stops_at_a_file_that_isnt_utf_8
-      mistake = assert_raises(Core::Mistake) { file("Rule\tArtifact\tComment\nr\t\xFF\t\n".b) }
+      mistake = assert_raises(Mistake) { file("Rule\tArtifact\tComment\nr\t\xFF\t\n".b) }
 
       assert_equal ["debt.tsv", "isn't valid UTF-8"], [mistake.location, mistake.message]
     end
@@ -283,7 +283,7 @@ module CrossLint
       FileUtils.mkdir_p(File.join(@root, "debt.tsv", "inside"))
 
       # Windows denies the rename; macOS and Linux find a folder there.
-      assert_raises(SystemCallError, Core::Mistake) { port.write(@root, "debt.tsv", Core::DebtFile.new(file: "debt.tsv", entries: [], header: nil)) }
+      assert_raises(SystemCallError, Mistake) { port.write(@root, "debt.tsv", Core::DebtFile.new(file: "debt.tsv", entries: [], header: nil)) }
       assert_equal ["debt.tsv"], Dir.children(@root)
       assert_equal ["inside"], Dir.children(File.join(@root, "debt.tsv"))
     end
@@ -291,7 +291,7 @@ module CrossLint
     def test_stops_naming_the_file_and_leaves_it_when_the_rename_is_denied
       write(@root, "debt.tsv", "Rule\tArtifact\tComment\n")
       Thread.current[:crosslint_rename_denied] = true
-      mistake = assert_raises(Core::Mistake) { rewrite(port.read(@root, "debt.tsv"), [fresh("lib/a.rb")]) }
+      mistake = assert_raises(Mistake) { rewrite(port.read(@root, "debt.tsv"), [fresh("lib/a.rb")]) }
 
       assert_equal ["debt.tsv", "couldn't be replaced, since permission was denied; close any program that has it open, and run again"],
         [mistake.location, mistake.message]
@@ -306,7 +306,7 @@ module CrossLint
       write(@root, "debt.tsv", "Rule\tArtifact\tComment\n")
       File.open(File.join(@root, "debt.tsv"), "rb") do |open|
         if WINDOWS
-          assert_raises(Core::Mistake) { rewrite(port.read(@root, "debt.tsv"), [fresh("lib/a.rb")]) }
+          assert_raises(Mistake) { rewrite(port.read(@root, "debt.tsv"), [fresh("lib/a.rb")]) }
         else
           rewrite(port.read(@root, "debt.tsv"), [fresh("lib/a.rb")])
         end

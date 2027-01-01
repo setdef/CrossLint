@@ -17,12 +17,12 @@ module CrossLint
 
       # A port that holds `projects`, by root, and names `file`, and whose
       # configurations have the minimum versions in `minimums`, by root, whatever a project holds.
-      def initialize: (?Hash[String, Core::Configuration | Core::Mistake] projects, ?file: String,
+      def initialize: (?Hash[String, Core::Configuration | Mistake] projects, ?file: String,
                        ?minimums: Hash[String, Core::MinimumVersion]) -> void
 
       private
 
-      @projects: Hash[String, Core::Configuration | Core::Mistake]
+      @projects: Hash[String, Core::Configuration | Mistake]
 
       @file: String
     end

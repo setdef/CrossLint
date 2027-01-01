@@ -18,7 +18,7 @@ module CrossLint
         # RBS types Open3's env values as String, though nil unsets one.
         env = environment #: untyped
         listed, error, status = Open3.capture3(env, @git, "-C", root, *LIST)
-        raise Core::Mistake, refusal(env, root, error) unless status.success?
+        raise Mistake, refusal(env, root, error) unless status.success?
 
         # --cached lists a tracked file deleted from the working tree, and
         # --others lists an untracked repository as a folder.
@@ -27,7 +27,7 @@ module CrossLint
           File.file?(full)
         end
       rescue Errno::ENOENT
-        raise Core::Mistake, "CrossLint lists a project's files with Git, and found no #{@git} command on the PATH; install Git"
+        raise Mistake, "CrossLint lists a project's files with Git, and found no #{@git} command on the PATH; install Git"
       end
 
       def exist?(root, path)

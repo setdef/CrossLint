@@ -50,7 +50,7 @@ module CrossLint
       document = Adapters::KDLDocument.new(text, manifests::FILE, typed: manifests::TYPED)
       manifests::Reader.new(document).manifest
       nil
-    rescue Core::Mistake => e
+    rescue Mistake => e
       e.message
     end
   end

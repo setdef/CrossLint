@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "artifact"
+require_relative "../rule"
 require_relative "fault"
 require_relative "ruby_rule"
 
@@ -46,7 +46,7 @@ module CrossLint
         given = message.is_a?(String) && (detail.nil? || detail.is_a?(String))
         raise PluginError, %(got a violation from helper #{@helper.dump} that isn't {"message": TEXT, "detail": TEXT}) unless given
 
-        RuleResult.new(path: artifact.path, role: artifact.role, message:, detail:)
+        Rule::Violation.new(path: artifact.path, role: artifact.role, message:, detail:)
       end
     end
   end

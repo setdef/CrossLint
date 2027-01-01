@@ -43,7 +43,7 @@ module CrossLint
         end
 
         def test_names_the_file_and_line_of_a_mistake
-          mistake = assert_raises(Core::Mistake) { debt_files_port(broken: "debt.tsv").read(debt_root, "debt.tsv") }
+          mistake = assert_raises(Mistake) { debt_files_port(broken: "debt.tsv").read(debt_root, "debt.tsv") }
 
           assert_equal ["debt.tsv", 3], [mistake.file, mistake.line]
         end

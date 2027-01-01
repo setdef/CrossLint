@@ -12,7 +12,7 @@ module CrossLint
         @contents = contents
       end
 
-      def files(root) = @projects.fetch(root) { raise Core::Mistake, GitProjectFiles.outside(root) }
+      def files(root) = @projects.fetch(root) { raise Mistake, GitProjectFiles.outside(root) }
 
       def exist?(root, path)
         (@projects.fetch(root, []) + @ignored.fetch(root, [])).any? { |file| file == path || file.start_with?("#{path}/") }

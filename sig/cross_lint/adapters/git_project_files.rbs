@@ -13,7 +13,7 @@ module CrossLint
       LIST: Array[String]
 
       # A port that runs `git`, the command found on the PATH unless it
-      # names another. Raises Core::Mistake from `files` when the command
+      # names another. Raises Mistake from `files` when the command
       # isn't there.
       def initialize: (?git: String) -> void
 

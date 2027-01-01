@@ -52,7 +52,7 @@ module CrossLint
         QUOTED: Regexp
 
         # The records of `data`, the bytes of the file at `path`. Raises
-        # Core::Mistake, naming the file and the record's line, for a
+        # Mistake, naming the file and the record's line, for a
         # quote that doesn't end, or text after one that does.
         def self.of: (String data, String path) -> Array[Record]
 
@@ -97,7 +97,7 @@ module CrossLint
         def utf8: (String bytes) -> String
 
         # A mistake in the record at `@line`.
-        def mistake: (String message) -> Core::Mistake
+        def mistake: (String message) -> Mistake
       end
     end
   end

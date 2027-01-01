@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../mistake"
+require_relative "../../mistake"
 require_relative "../mistakes"
 require_relative "../track_debt"
 require_relative "carried"

@@ -2,7 +2,7 @@
 
 require_relative "artifact"
 require_relative "debt_file"
-require_relative "mistake"
+require_relative "../mistake"
 require_relative "step"
 require_relative "track_debt/settings"
 require_relative "track_debt/matching"

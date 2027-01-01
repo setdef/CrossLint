@@ -40,7 +40,7 @@ module CrossLint
 
         def test_names_the_file_of_a_mistake_and_no_line
           port = manifests_port(broken: ["plugins/broken"])
-          mistake = assert_raises(Core::Mistake) { port.read(base, "plugins/broken") }
+          mistake = assert_raises(Mistake) { port.read(base, "plugins/broken") }
 
           assert_equal ["plugins/broken/#{port.file}", nil], [mistake.file, mistake.line]
         end
@@ -75,7 +75,7 @@ module CrossLint
 
         def test_names_the_repository_it_is_given_in_the_place_of_a_mistake
           port = manifests_port(broken: ["plugins/broken"])
-          mistake = assert_raises(Core::Mistake) { port.read(base, "plugins/broken", repository: "URL at v1") }
+          mistake = assert_raises(Mistake) { port.read(base, "plugins/broken", repository: "URL at v1") }
 
           places = [mistake.place].compact.map { |place| [place.repository, place.file] }
 

@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-require_relative "artifact"
-require_relative "fault"
+require_relative "core/artifact"
+require_relative "core/fault"
 
 module CrossLint
   class Rule
     # Rule files run in CrossLint's process, where Bundler is loaded, and
     # bundler/inline would install gems into CrossLint's folder. Ruby
     # finds the bundler/inline in this folder first, which refuses.
-    REFUSED = File.expand_path("refused", File.dirname(__FILE__))
+    REFUSED = File.expand_path("core/refused", File.dirname(__FILE__))
     $LOAD_PATH.unshift(REFUSED)
 
     class Piece
@@ -50,6 +50,8 @@ module CrossLint
       def read = @read.call(path)
     end
 
+    class Violation < Data.define(:path, :role, :message, :detail); end
+
     def check(_artifact)
       raise Core::PluginError, "has no check method"
     end
@@ -69,7 +71,7 @@ module CrossLint
       raise Core::PluginError, "made a violation whose message is #{message.inspect}, which is no string" unless message.instance_of?(String)
       raise Core::PluginError, "made a violation whose detail is #{detail.inspect}, which is no string" unless detail.nil? || detail.instance_of?(String)
 
-      Core::RuleResult.new(path: artifact.path, role: artifact.role, message:, detail:)
+      Violation.new(path: artifact.path, role: artifact.role, message:, detail:)
     end
 
     private def crosslint_inside?(path)

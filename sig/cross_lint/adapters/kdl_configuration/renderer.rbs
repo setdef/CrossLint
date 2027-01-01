@@ -14,7 +14,7 @@ module CrossLint
         # The short escape KDL has for each of those that has one.
         ESCAPES: Hash[String, String]
 
-        # A line of the configuration that no Core::Setting holds: a plugin,
+        # A line of the configuration that no Setting holds: a plugin,
         # a policy, or a mode, as a node with its arguments and properties
         # and the settings in its block.
         class Line < Data
@@ -28,13 +28,13 @@ module CrossLint
           attr_reader properties: Hash[String, untyped]
 
           # The settings in the node's block.
-          attr_reader children: Array[Core::Setting]
+          attr_reader children: Array[Setting]
 
           # A line with these fields.
-          def self.new: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Core::Setting]) -> instance
+          def self.new: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Setting]) -> instance
 
           # A line with these fields.
-          def initialize: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Core::Setting]) -> void
+          def initialize: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Setting]) -> void
         end
 
         # A renderer of `configuration`.
@@ -59,7 +59,7 @@ module CrossLint
 
         # One line as KDL text, after `indent`, with the lines in its block
         # indented two spaces more, and a line break at its end.
-        def node: (Line | Core::Setting line, String indent) -> String
+        def node: (Line | Setting line, String indent) -> String
 
         # `each` as KDL writes a value: a string in quotes, with escapes,
         # `#true`, `#false`, or `#null`.

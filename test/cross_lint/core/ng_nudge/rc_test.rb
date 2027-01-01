@@ -377,20 +377,20 @@ module CrossLint
     end
 
     def test_still_stops_at_once_for_a_file_that_is_not_an_object_or_not_json_since_there_is_nothing_else_to_read
-      assert_raises(Core::Mistake) { Core::NgNudge::Rc.new("[1]").call }.then { |mistake| refute_kind_of Core::Mistakes, mistake }
+      assert_raises(Mistake) { Core::NgNudge::Rc.new("[1]").call }.then { |mistake| refute_kind_of Core::Mistakes, mistake }
     end
 
     def test_refuses_a_file_that_is_not_an_object_or_not_json
       assert_refused "holds [1], and it takes one object in braces", "[1]"
       assert_refused "holds \"x\", and it takes one object in braces", '"x"'
-      mistake = assert_raises(Core::Mistake) { Core::NgNudge::Rc.new("{").call }
+      mistake = assert_raises(Mistake) { Core::NgNudge::Rc.new("{").call }
 
       assert_equal FILE, mistake.file
       assert_match(/\Aisn't valid JSON; fix it, as ng-nudge's schema says: .+/, mistake.message)
     end
 
     def test_names_the_file_it_is_given
-      mistake = assert_raises(Core::Mistake) { Core::NgNudge::Rc.new("[]", file: "other.json").call }
+      mistake = assert_raises(Mistake) { Core::NgNudge::Rc.new("[]", file: "other.json").call }
 
       assert_equal "other.json", mistake.file
     end
@@ -425,7 +425,7 @@ module CrossLint
     end
 
     private def assert_refused(message, data)
-      mistake = assert_raises(Core::Mistake, message) { Core::NgNudge::Rc.new(data.is_a?(String) ? data : JSON.generate(data)).call }
+      mistake = assert_raises(Mistake, message) { Core::NgNudge::Rc.new(data.is_a?(String) ? data : JSON.generate(data)).call }
 
       assert_equal [FILE, nil, message], [mistake.file, mistake.line, mistake.message]
     end

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../check_result"
-require_relative "../mistake"
+require_relative "../../mistake"
 require_relative "../place"
 require_relative "../spelling"
 require_relative "../step"

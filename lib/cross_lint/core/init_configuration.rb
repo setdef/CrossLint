@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "configuration"
-require_relative "mistake"
+require_relative "../mistake"
 
 module CrossLint
   module Core

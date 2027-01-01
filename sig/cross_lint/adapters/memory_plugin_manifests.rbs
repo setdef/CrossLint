@@ -9,7 +9,7 @@ module CrossLint
       # A port that holds `folders`, by absolute path, and names `file`,
       # and whose manifests have the minimum versions in `minimums`, by
       # absolute path, whatever a folder holds.
-      def initialize: (?Hash[String, Core::Manifest | Core::Mistake] folders, ?file: String,
+      def initialize: (?Hash[String, Core::Manifest | Mistake] folders, ?file: String,
                        ?minimums: Hash[String, Core::MinimumVersion]) -> void
 
       private
@@ -17,7 +17,7 @@ module CrossLint
       # `held`, with `repository` in each place.
       def placed: (untyped held, String repository) -> untyped
 
-      @folders: Hash[String, Core::Manifest | Core::Mistake]
+      @folders: Hash[String, Core::Manifest | Mistake]
 
       @file: String
     end

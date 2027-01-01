@@ -87,7 +87,7 @@ module CrossLint
         private def written_configuration(file)
           place = Core::Place.new(file:)
           plugin = -> (name, ref, settings) { Core::ListedPlugin.new(name:, ref:, settings:, place:) }
-          setting = -> (name, arguments, properties, children) { Core::Setting.new(name:, arguments:, properties:, children:, place:) }
+          setting = -> (name, arguments, properties, children) { Setting.new(name:, arguments:, properties:, children:, place:) }
           angular = plugin.call("angular", nil, [
             setting.call("src-dir", ["a \"b\"\\c\td\ne\u0001f\u2028g é"], {}, []),
             setting.call("role", ["store"], { "files" => "{path}.store.ts" }, [setting.call("expects", [], {}, [])]),

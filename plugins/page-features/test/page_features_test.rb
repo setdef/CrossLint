@@ -113,7 +113,7 @@ module CrossLint
   %(page "src/{name}.tsx"\n  feature "f/{path}/{name}.feature") =>
          %(feature has {path}, which page "src/{name}.tsx" doesn't, so a page gives it no value),
   }.each do |settings, message|
-        mistake = assert_raises(Core::Mistake, settings) { check(settings) }
+        mistake = assert_raises(Mistake, settings) { check(settings) }
 
         assert_equal %(.config/crosslint/config.kdl: plugin "#{URL}": #{message}), mistake.text, settings
       end

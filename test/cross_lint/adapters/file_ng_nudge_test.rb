@@ -23,7 +23,7 @@ module CrossLint
 
     def test_refuses_an_rc_json_that_is_not_utf_8
       write(@root, ".config/ng-nudge/rc.json", "{\"srcDir\": \"\xFF\"}")
-      mistake = assert_raises(Core::Mistake) { Adapters::FileNgNudge.new.settings(@root) }
+      mistake = assert_raises(Mistake) { Adapters::FileNgNudge.new.settings(@root) }
 
       assert_equal [".config/ng-nudge/rc.json", nil, "isn't valid UTF-8"], [mistake.file, mistake.line, mistake.message]
     end

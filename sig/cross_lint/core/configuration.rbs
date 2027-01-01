@@ -1,33 +1,5 @@
 module CrossLint
   module Core
-    # A setting in a plugin's block in the configuration, as written: its
-    # name, its arguments and properties, and the settings inside it. The
-    # plugin whose block it is in reads it.
-    class Setting < Data
-      # The setting's name, such as "src-dir".
-      attr_reader name: String
-
-      # The setting's arguments, such as `["src"]`.
-      attr_reader arguments: Array[untyped]
-
-      # The setting's properties, such as `{"files" => "{path}.ts"}`.
-      attr_reader properties: Hash[String, untyped]
-
-      # The settings inside this one.
-      attr_reader children: Array[Setting]
-
-      # Where the setting is in the configuration.
-      attr_reader place: Place
-
-      # A setting with these fields.
-      def self.new: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Setting],
-                     place: Place) -> instance
-
-      # A setting with these fields.
-      def initialize: (name: String, arguments: Array[untyped], properties: Hash[String, untyped], children: Array[Setting],
-                       place: Place) -> void
-    end
-
     # A plugin the configuration lists: its name as listed, the ref of a
     # shared plugin, and its settings.
     #
