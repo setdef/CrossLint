@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# CrossLint isn't published as a gem. This gemspec lists CrossLint's
-# program and gems for Bundler, and for Fledge, which builds the app from
-# it.
+# This gemspec lists CrossLint's program and gems for Bundler, and for
+# Fledge, which builds the app from it. Nobody publishes the gem it describes:
+# the gem on RubyGems.org, crosslint, holds the whole app, and Fledge writes it
+# as fledge.kdl says.
 Gem::Specification.new do |spec|
   spec.name = "cross_lint"
   # The version crosslint.usage.kdl gives, read with a pattern so that

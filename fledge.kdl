@@ -1,11 +1,53 @@
 // What Fledge builds (rake build): a folder named CrossLint, whose one
-// program, crosslint, runs in a terminal. Its version is the gemspec's,
-// which is crosslint.usage.kdl's.
+// program, crosslint, runs in a terminal, and the packages that install it
+// from RubyGems.org, npm, and PyPI. Its version and its license are the
+// gemspec's, and the version there is crosslint.usage.kdl's.
 name "CrossLint"
 publisher "setdef"
 description "Checks the rules that span files"
-homepage "https://github.com/setdef/CrossLint"
 program "exe/crosslint" name="crosslint" kind=console
+
+// The links on each registry's page. Fledge has none for the documentation,
+// so that is the homepage.
+homepage "https://setdef.github.io/CrossLint/latest/"
+links {
+    source "https://github.com/setdef/CrossLint"
+    changelog "https://github.com/setdef/CrossLint/blob/trunk/CHANGELOG.md"
+    issues "https://forum.setdef.com/c/crosslint"
+}
+
+// The gem's page on RubyGems.org, which doesn't show the README, as npm's and
+// PyPI's pages do. RubyGems.org reads a description as RDoc once a line of it
+// starts with "== ". The systems are the README's: see "Moving Fledge" in
+// docs/contributors/README.md.
+long-description """
+    CrossLint is a linter for the rules that span files, in any project and any language: every database migration has a way back, every component has its test, every link in the docs leads somewhere. Use the rules that CrossLint and its plugins have, or write your own, as data or as code in any language.
+
+    This gem installs the command crosslint. CrossLint is a command, not a library, so your code never requires it. It runs on the Ruby inside the gem, never on your project's, and nothing compiles when you install it.
+
+    == Where it runs
+
+    * macOS 26 or later, on Apple silicon
+    * Linux on x86-64, with glibc 2.28 or later
+    * Windows 11 or later, on x86-64
+
+    CrossLint needs Git on the PATH. The gem has no build for Alpine Linux and others with musl, or for a Mac with an Intel processor, and doesn't install there. On Linux, every computer that runs Bundler in a project with this gem needs RubyGems 3.3.21 or later.
+
+    == Documentation and license
+
+    Start with {the documentation}[https://setdef.github.io/CrossLint/latest/], and ask questions on {the forum}[https://forum.setdef.com/c/crosslint]. CrossLint is under {the MIT License}[https://github.com/setdef/CrossLint/blob/trunk/LICENSE]. The gem also contains Ruby and other projects' software, with their licenses and notices.
+    """
+
+// What Cutter publishes (ci.yml). npm's platforms are those of ci.yml's build
+// job: a platform that is listed and not built has no package on npm, and
+// crosslint then fails there.
+packages {
+    rubygems "crosslint"
+    npm "crosslint" {
+        platforms arm64-darwin x86_64-linux x64-mingw-ucrt
+    }
+    pypi "crosslint"
+}
 
 // Fledge leaves what Git ignores out of the app, and the app needs four
 // such things: the stamp that rake build writes, the commit and the

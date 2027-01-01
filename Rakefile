@@ -293,7 +293,7 @@ end
 # the smoke test of each archive checks its platform, which this task
 # isn't told.
 desc "Run the built app with nothing on PATH, and check its --version and --help, its notices and SBOM, its rules in Ruby and helpers, " \
-  "the environment of a helper, its built-in plugins and their commands, a shared plugin, and Ctrl-C and SIGTERM"
+  "the environment of a helper, its built-in plugins and their commands, a shared plugin, Ctrl-C and SIGTERM, and the packages that install it"
 task "build:check" do
   require_relative "lib/cross_lint"
   app = Dir["build/dist/*/crosslint{,.exe}"].first || abort("rake build:check: no app in build/dist; run rake build")
@@ -320,6 +320,34 @@ task "build:check" do
   Rake::Task["build:check:angular"].invoke(app)
   Rake::Task["build:check:shared"].invoke(app)
   Rake::Task["build:check:signals"].invoke(app)
+  Rake::Task["build:check:packages"].invoke(app)
+end
+
+# The packages that Fledge wrote beside the app. The command lines end with
+# each of CrossLint's exit statuses, since a package starts the app through a
+# script of its own, which could change one.
+task "build:check:packages", [:app] do |_, arguments|
+  require_relative "tasks/installed_packages"
+  app = File.expand_path(arguments.fetch(:app))
+  Dir.mktmpdir do |project|
+    {
+      ".config/crosslint/config.kdl" => %(plugin "debt"\nplugin ".config/crosslint/docs"\n),
+      ".config/crosslint/docs/plugin.kdl" => %(artifact "doc" {\n  primary "{path}.md"\n  piece "note" "{path}.txt"\n}\n) +
+        %(policy "has-note" {\n  applies-to "doc"\n  rule "piece-exists" piece="note"\n}\n),
+      "a.md" => "",
+    }.each do |file, text|
+      FileUtils.mkdir_p(File.dirname(File.join(project, file)))
+      File.binwrite(File.join(project, file), text)
+    end
+    Bundler.with_unbundled_env do
+      system("git", "init", "-q", chdir: project) || abort("rake build:check: git init failed")
+      InstalledPackages.new(packages: File.join(File.dirname(app), ".."), program: app).check(project, [%w[--version], %w[--help], %w[check], %w[check --no-such-flag]]) do |tool|
+        puts "crosslint, installed with #{tool}: holds the app's files and answers as the app does"
+      end
+    end
+  rescue InstalledPackages::Failure => failure
+    abort "rake build:check: #{failure.message}"
+  end
 end
 
 # Each signal this system can send, sent to the built app while a
