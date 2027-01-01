@@ -17,8 +17,7 @@ class LinksResolve < CrossLint::Rule
     @files = project_files.to_h { [it, true] }
     @folders = { "" => true }
     project_files.each do |file|
-      parts = file.split("/")
-      (1...(parts.size)).each { |size| @folders[parts.take(size).join("/")] = true }
+      file.scan("/") { @folders[Regexp.last_match.pre_match] = true }
     end
     @anchors = {}
   end
@@ -85,6 +84,8 @@ class LinksResolve < CrossLint::Rule
 
     INLINE = /!?\[(?:[^\[\]]|\[[^\[\]]*\](?!\())*\]\(\s*(<[^<>\n]*>|(?:[^\s()]|\([^\s()]*\))*)(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)/
 
+    CODE = /(`+)(?!`).+?(?<!`)\1(?!`)/m
+
     DEFINITION = /^ {0,3}\[([^\]^][^\]]*)\]:[ \t]*\n?[ \t]*(<[^<>\n]*>|\S+)/
 
     TAG = /<[A-Za-z][^<>]*>/
@@ -101,21 +102,20 @@ class LinksResolve < CrossLint::Rule
       text = text.scrub.delete_prefix("\uFEFF").gsub("\r\n", "\n")
       text = mask(text, /\A---\n.*?^(?:---|\.\.\.)$/m)
       text = mask(text, /<!--.*?-->/m)
-      @lines = unfenced(text.split("\n", -1))
-      @text = @lines.join("\n").gsub(/\\([!-\/:-@\[-`{-~])/) { (ESCAPED + Regexp.last_match(1).ord).chr(Encoding::UTF_8) }
+      @text = unfenced(text.split("\n")).join("\n").gsub(/\\([!-\/:-@\[-`{-~])/) { (ESCAPED + Regexp.last_match(1).ord).chr(Encoding::UTF_8) }
     end
 
     # Each link's destination as written, with the line it is on.
     def links
-      text = mask(@text, /(`+)(?!`).+?(?<!`)\1(?!`)/m)
-      found = text.to_enum(:scan, DEFINITION).map { [Regexp.last_match(2), line(text, Regexp.last_match.begin(0))] }
+      text = mask(@text, CODE)
+      found = text.to_enum(:scan, DEFINITION).map { [Regexp.last_match(2), line(Regexp.last_match.pre_match)] }
       text.to_enum(:scan, TAG).each do
-        start = Regexp.last_match.begin(0)
-        Regexp.last_match(0).scan(/\s(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/) { found << [$1 || $2, line(text, start)] }
+        at = line(Regexp.last_match.pre_match)
+        Regexp.last_match(0).scan(/\s(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/) { found << [$1 || $2, at] }
       end
       while (match = INLINE.match(text))
-        found << [match[1], line(text, match.begin(0))]
-        text = text[0...(match.begin(0))] + fill(match[0]) + text[(match.end(0))..]
+        found << [match[1], line(match.pre_match)]
+        text = match.pre_match + fill(match[0]) + match.post_match
       end
       found.map { |written, at| [restore(written.delete_prefix("<").delete_suffix(">")), at] }.reject { |written, _| written.empty? }
     end
@@ -123,8 +123,8 @@ class LinksResolve < CrossLint::Rule
     # The anchor of each heading, as GitHub makes it, and each id and name
     # in HTML.
     def anchors
-      seen = Hash.new(0)
-      headings.map { slug(it, seen) } + mask(@text, /(`+)(?!`).+?(?<!`)\1(?!`)/m).scan(TAG).flat_map do |tag|
+      seen = {}
+      headings.map { slug(it, seen) } + mask(@text, CODE).scan(TAG).flat_map do |tag|
         tag.scan(/\s(?:id|name)\s*=\s*(?:"([^"]*)"|'([^']*)')/).map { |double, single| restore(double || single) }
       end
     end
@@ -133,7 +133,8 @@ class LinksResolve < CrossLint::Rule
 
     private def fill(text) = text.gsub(/[^\n]/, FILL)
 
-    private def line(text, offset) = text[0...offset].count("\n") + 1
+    # The number of the line that `before`, the text ahead of a match, leads to.
+    private def line(before) = before.count("\n") + 1
 
     private def restore(text) = text.gsub(/[\u{F0021}-\u{F007E}]/) { (it.ord - ESCAPED).chr }
 
@@ -144,7 +145,7 @@ class LinksResolve < CrossLint::Rule
       lines.map do |line|
         opening = line[FENCE, 1]
         if fence
-          fence = nil if line.match?(/\A {0,3}#{Regexp.escape(fence[0])}{#{fence.size},}[ \t]*\z/)
+          fence = nil if line.match?(/\A {0,3}#{fence}+[ \t]*\z/)
           next ""
         end
         next line unless opening
@@ -155,7 +156,7 @@ class LinksResolve < CrossLint::Rule
     end
 
     private def headings
-      lines = @text.split("\n", -1)
+      lines = @text.split("\n")
       lines.each_with_index.filter_map do |line, index|
         next line[ATX, 1].to_s if line.match?(ATX)
 
@@ -170,7 +171,7 @@ class LinksResolve < CrossLint::Rule
     # -2, and so on.
     private def slug(heading, seen)
       text = restore(heading.gsub(/!\[[^\]]*\]\([^)]*\)/, "").gsub(/\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/, '\1').gsub(%r{</?[A-Za-z][^<>]*>}, ""))
-      text = text.gsub(/[`*~]/, "").gsub(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/, "")
+      text = text.gsub(/[`*~]/, "").gsub(/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/, "")
       base = text.downcase.gsub(/[^\p{L}\p{M}\p{N}\p{Pc} -]/, "").tr(" ", "-")
       anchor = base
       anchor = "#{base}-#{seen[base] += 1}" while seen.key?(anchor)
