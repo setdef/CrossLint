@@ -120,6 +120,11 @@ os = ["windows"]
 platforms.windows-x64 = { url = "https://github.com/ruby/setup-msys2-gcc/releases/download/v20261217.001846/msys2-ucrt64.7z", checksum = "sha256:a01fcb2d843425e78ef276f3bcef2c2b9e95da85f2da916805cd7f6d7b205592", bin_path = "usr/bin" }
 
 [env]
+# The project's files are UTF-8. In a C locale, which many containers start
+# with, Ruby would read them as US-ASCII, so that tests and checks fail
+# with "invalid byte sequence". test/cross_lint/locale_test.rb takes this
+# off the CrossLint it starts.
+RUBYOPT = "-EUTF-8"
 MSYS2_PATH = { value = '{% if os() == "windows" %}{{ tools["http:msys2"].path }}{% endif %}', tools = true }
 # Empty, which Bundler takes as no option, where http:libffi isn't installed.
 BUNDLE_BUILD__FIDDLE = { value = '{% if "http:libffi" in tools %}--with-libffi-dir={{ tools["http:libffi"].path }}/built{% endif %}', tools = true }
