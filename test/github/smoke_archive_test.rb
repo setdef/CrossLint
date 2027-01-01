@@ -37,6 +37,10 @@ class SmokeArchiveTest < Minitest::Test
     app/ext.so: /lib/x86_64-linux-gnu/libstdc++.so.6: version `GLIBCXX_3.4.99' not found (required by app/ext.so)
     \tlibabsent.so.1 => not found
   LDD
+  NEEDS_NEWER_LIBGCC = <<~LDD
+    app/ext.so: /lib/x86_64-linux-gnu/libgcc_s.so.1: version `GCC_99.0.0' not found (required by app/ext.so)
+    \tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007f0000000000)
+  LDD
 
   def setup = @folder = Dir.mktmpdir("smoke-archive")
 
@@ -56,6 +60,10 @@ class SmokeArchiveTest < Minitest::Test
 
   def test_rejects_an_archive_with_a_library_that_needs_a_newer_libstdcxx_and_lacks_a_dependency
     assert_rejects_compiled_file "lib/native extension.so", NEEDS_NEWER_LIBSTDCXX_AND_LACKS_A_LIBRARY
+  end
+
+  def test_rejects_an_archive_with_a_library_that_needs_a_newer_version_of_another_library
+    assert_rejects_compiled_file "lib/native/ext.so", NEEDS_NEWER_LIBGCC
   end
 
   def test_rejects_an_archive_with_a_program_that_needs_a_newer_glibc
