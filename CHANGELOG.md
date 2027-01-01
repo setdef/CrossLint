@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.3] - 2027-01-01
+
 ### Changed
 
 - CrossLint supports Linux on x86-64 with glibc 2.28 or later, as on Debian 10, Ubuntu 20.04, and AlmaLinux 8, where it supported 2.39 or later. On Windows, it supports Windows 11 or later, and not Windows 10.
@@ -193,7 +195,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.7.3...HEAD
+[0.7.3]: https://github.com/setdef/CrossLint/releases/tag/v0.7.3
 [0.7.2]: https://github.com/setdef/CrossLint/releases/tag/v0.7.2
 [0.7.1]: https://github.com/setdef/CrossLint/releases/tag/v0.7.1
 [0.7.0]: https://github.com/setdef/CrossLint/releases/tag/v0.7.0
