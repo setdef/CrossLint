@@ -32,7 +32,7 @@ The gate fails when the three disagree. `PublicNamesTest` compares the constants
 - **Code outside the module can't use a private class.** The tests are inside `module CrossLint` for that reason, and so is the code of `exe/crosslint`. The Rakefile and the tools in `tasks/` use `CrossLint.const_get`, which ignores privacy.
 - **RBS has no private class,** so the folder says it. Steep, RBS's runtime checker, and the checks of the doc comments read all of `sig/`, `sig/_internal/` included, so a private class has its signature and its contract like any other.
 - **An example in a doc comment runs where its reader is.** `rake doctest` runs the examples in `sig/_internal/` inside the module, so they write `Core::Place`, and every other example outside it, as a helper's file runs.
-- **The documentation site leaves out `lib/` and `sig/_internal/`.** RDoc gives a page to every class it reads in a `.rb` file, `private_constant` or not. The releases up to 0.7.4 have every signature in `sig/`, so the site has no class pages for them, and their plugin reference describes the classes.
+- **The documentation site leaves out `lib/` and `sig/_internal/`.** RDoc gives a page to every class it reads in a `.rb` file, `private_constant` or not. A release from before `sig/_internal/` has every signature in `sig/`, so the site has no class pages for it, and its plugin reference describes the classes.
 
 These lost:
 
