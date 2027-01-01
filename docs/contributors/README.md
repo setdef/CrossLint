@@ -22,7 +22,7 @@ $ mise x -- ruby tasks/setup.rb
 $ bin/setup
 ```
 
-- **Tools.** The script installs the tools `mise.toml` pins: Ruby, Node, `usage`, Python with `uv` and the REUSE tool, and Alibi. On Linux, it also compiles libffi, the C library that the `fiddle` gem needs, from the source that `mise.toml` pins. Tools listed only in your mise configuration stay uninstalled. To install fewer, set `MISE_ENABLE_TOOLS` to a comma-separated list of tools, such as `ruby,node`, or `ruby,node,http:libffi` on Linux.
+- **Tools.** The script installs the tools `mise.toml` pins: Ruby, Node, `usage`, Python with `uv` and the REUSE tool, Alibi, and the command line of Cutter. On Linux, it also compiles libffi, the C library that the `fiddle` gem needs, from the source that `mise.toml` pins. Tools listed only in your mise configuration stay uninstalled. To install fewer, set `MISE_ENABLE_TOOLS` to a comma-separated list of tools, such as `ruby,node`, or `ruby,node,http:libffi` on Linux.
 - **Gems and packages.** The script runs `bundle install`, which installs the gems that `Gemfile.lock` locks, then `bundle exec rake fixtures`, which runs `npm ci` for each built-in plugin and each of its test fixtures, so that the tests find the packages they lock.
 - **Where the gems go.** Bundler puts the gems in `~/.cache/crosslint/bundle`, outside the repository, because RuboCop and `reuse lint` read gems in any folder inside it. To use another folder, set `BUNDLE_PATH` before you run the script. `bundle exec` reads `BUNDLE_PATH` from the environment too, so set it again for every `bundle exec`:
 
@@ -92,14 +92,15 @@ $ mise exec -- bundle exec rake check
 
 1. The short checks, one after another, cheapest first:
    1. `usage lint` of `crosslint.usage.kdl`, and a check that `docs/reference/cli.md` is what `usage` generates from it.
-   2. Every Ruby example in the documentation, with the results it shows.
-   3. CrossLint's check of this repository (`.config/crosslint/config.kdl`), which finds a file under `lib/` with no signature under `sig/` and a relative Markdown link that points nowhere.
-   4. Alibi, which fails on each banned pattern that has no alibi.
-   5. RuboCop, and `tsc` in strict mode over the JavaScript of each built-in plugin.
-   6. `rbs validate` of `sig/`, and a check that every public part of CrossLint has a doc comment there.
-   7. RubyCritic, `reuse lint`, and Steep.
-   8. Each built-in plugin's tests on the oldest Node that its `package.json` supports.
-   9. A build of [the documentation site](#the-documentation-site), which the check throws away, so that a broken link or image fails before the push.
+   2. [`cutter lint`](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/cli.md#cutter-lint), which checks what Cutter reads to make [a release](#releases): its settings, the changelog, the version files, and how the workflows call it.
+   3. Every Ruby example in the documentation, with the results it shows.
+   4. CrossLint's check of this repository (`.config/crosslint/config.kdl`), which finds a file under `lib/` with no signature under `sig/` and a relative Markdown link that points nowhere.
+   5. Alibi, which fails on each banned pattern that has no alibi.
+   6. RuboCop, and `tsc` in strict mode over the JavaScript of each built-in plugin.
+   7. `rbs validate` of `sig/`, and a check that every public part of CrossLint has a doc comment there.
+   8. RubyCritic, `reuse lint`, and Steep.
+   9. Each built-in plugin's tests on the oldest Node that its `package.json` supports.
+   10. A build of [the documentation site](#the-documentation-site), which the check throws away, so that a broken link or image fails before the push.
 2. The tests, with a coverage of 100% for each file.
 3. The same tests under RBS's runtime type checker, which write their coverage report to `coverage/rbs`.
 
@@ -172,10 +173,10 @@ When a job before the release fails twice, the build cop takes Cutter's commit b
 - **After a rebase, look where your entry went.** When Cutter has dated the section meanwhile, Git can put the entry under the released version's heading without a conflict. Move it back to `## [Unreleased]`.
 - **Leave the version in the files alone.** Cutter never lowers a number, and releases nothing while a file states a higher one than the next release's. [`.config/cutter.yml`](../../.config/cutter.yml) lists the places that state it.
 - **1.0.0 is the maintainer's.** Cutter releases it only when its commit and the tag `v1.0.0` are pushed together: [How to release 1.0.0](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/release-1.0.md).
-- **Move every pin of Cutter together,** in `ci.yml` and `build-cop.yml`, and the release in the first line of `.config/cutter.yml`. Then check the project with the `cutter` of that release, from [Cutter's releases](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/get-cutter.md):
+- **Move every pin of Cutter together:** each workflow that calls it, `mise.toml`, and the release in the first line of `.config/cutter.yml`. Then see each line where the new release will write the next version number:
 
   ```console
-  $ cutter lint --places
+  $ mise exec -- cutter lint --places
   ```
 
 To stop a release that is under way, follow [How to stop a release](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/stop-a-release.md). When Cutter needs a person, it files an issue in this repository, labeled `cutter`, that says what to do.
@@ -186,7 +187,7 @@ Every release goes to RubyGems.org, npm, and PyPI as the package `crosslint`, fr
 
 ### Connecting a registry
 
-The repository doesn't store a token for any registry. Each registry trusts a workflow of this repository instead, when it runs in the GitHub environment named for the registry's job, which only `trunk`, release branches, and version tags may use. An admin of the repository who owns an account on the registry, with two-factor authentication, makes that connection once. Take the `cutter` of the release that `ci.yml` pins, from [Cutter's releases](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/get-cutter.md), and run each command with `--dry-run` first to read what it would do:
+The repository doesn't store a token for any registry. Each registry trusts a workflow of this repository instead, when it runs in the GitHub environment named for the registry's job, which only `trunk`, release branches, and version tags may use. An admin of the repository who owns an account on the registry, with two-factor authentication, makes that connection once. Run each command as `mise exec -- cutter …`, which is the `cutter` that `mise.toml` pins, with `--dry-run` first to read what it would do:
 
 - **RubyGems.org:** `cutter connect rubygems` pushes the gems of the newest release, if RubyGems.org lacks them, and has it trust Cutter's `rubygems.yml`. That release has to have gems.
 - **npm:** `cutter connect npm` publishes the packages that the newest release's run built, and has npm trust `ci.yml` for each of the four. Release again within 2 days, or npm forgets the connection.

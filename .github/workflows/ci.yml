@@ -12,8 +12,8 @@
 # checker, every Ruby example in the documentation, CrossLint's own check
 # of this repository, Alibi's check that no banned pattern lacks an
 # alibi, usage lint, the check that docs/reference/cli.md is what usage
-# generates, and REUSE), which fast.yml also runs on every push of its
-# own; and on macOS and Windows the tests, each with the Ruby, the Node,
+# generates, cutter lint, and REUSE), which fast.yml also runs on every push
+# of its own; and on macOS and Windows the tests, each with the Ruby, the Node,
 # and tools mise.toml pins, and then the plugins' tests again on
 # the oldest Node their package.json files support (rake check runs those on
 # Linux). The macOS and Windows jobs leave out the Gemfile's check group,

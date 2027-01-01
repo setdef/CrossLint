@@ -186,6 +186,13 @@ namespace :usage do
   end
 end
 
+namespace :cutter do
+  desc "Check Cutter's settings, the changelog, the version files, and the workflows' calls of Cutter, with cutter lint"
+  task :lint do
+    sh "cutter", "lint"
+  end
+end
+
 desc "Check every file's copyright and license (REUSE.toml)"
 task :reuse do
   sh "reuse", "lint"
@@ -219,7 +226,7 @@ end
 # tests' Node does, and the plugins' packages are installed first, since
 # typecheck would install them while the tests read them.
 CHECK_LANES = [
-  ["usage:lint", "usage:reference", "doctest", "crosslint", "alibi", "rubocop", "typecheck", "rbs:comments", "rbs:validate", "rubycritic", "reuse", "steep", "test:oldest_node", "site"],
+  ["usage:lint", "usage:reference", "cutter:lint", "doctest", "crosslint", "alibi", "rubocop", "typecheck", "rbs:comments", "rbs:validate", "rubycritic", "reuse", "steep", "test:oldest_node", "site"],
   ["test"],
   ["test:rbs"],
 ].freeze

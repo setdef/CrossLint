@@ -49,6 +49,21 @@ linux-x64 = { asset_pattern = "alibi-x86_64-linux.tar.gz" }
 linux-arm64 = { asset_pattern = "alibi-aarch64-linux.tar.gz" }
 windows-x64 = { asset_pattern = "alibi-x64-mingw-ucrt.zip" }
 
+# Cutter's command line, whose cutter lint checks what Cutter's jobs read
+# (rake cutter:lint). Keep it on the release that the workflows call, which
+# test/github/cutter_pin_test.rb checks. Its releases include their own
+# Ruby, as Alibi's do. Cutter isn't built for Intel Macs or Linux with musl.
+[tools."github:setdef/Cutter"]
+version = "3.2.1"
+strip_components = 1
+bin_path = "."
+
+[tools."github:setdef/Cutter".platforms]
+macos-arm64 = { asset_pattern = "cutter-arm64-darwin.tar.gz" }
+linux-x64 = { asset_pattern = "cutter-x86_64-linux.tar.gz" }
+linux-arm64 = { asset_pattern = "cutter-aarch64-linux.tar.gz" }
+windows-x64 = { asset_pattern = "cutter-x64-mingw-ucrt.zip" }
+
 # On Linux, libffi, the C library that fiddle compiles against, for a
 # computer that lacks its headers. The Ruby above has the headers there,
 # and not the library. This is the source of a libffi release, by the
