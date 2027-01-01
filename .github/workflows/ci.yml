@@ -123,6 +123,9 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
+          # rake site builds each release from its tag, and a clone without
+          # the tags builds none and passes.
+          fetch-depth: 0
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:

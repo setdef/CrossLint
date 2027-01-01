@@ -1,7 +1,8 @@
 // The settings of CrossLint's documentation site, which docs.yml builds with
-// RDoculous after each release (docs/contributors/README.md). The app comes
-// from the release that docs.yml pins, and the settings from trunk's tip, so
-// use a setting only once the pinned release has it.
+// RDoculous after each release, and rake site builds before a push
+// (docs/contributors/README.md). The app comes from the release that
+// docs.yml and the Gemfile pin, and the settings from trunk's tip, so use a
+// setting only once that release has it.
 name "CrossLint"
 
 // sig/gems holds the signatures of another project's Ruby library.

@@ -2,7 +2,8 @@
 # which is the setdef/RDoculous commit that tag v1.0.0 points to: RDoculous's
 # workflow finds its release by the commit it was called at. It builds the
 # site from trunk's tip and every release tag, and deploys it to GitHub
-# Pages. .config/rdoculous/config.kdl holds the site's settings.
+# Pages. .config/rdoculous/config.kdl holds the site's settings. The
+# Gemfile has the same release, for rake site: change them together.
 #
 # ci.yml starts this workflow after each release, and a person starts it from
 # the Actions tab to publish the site again, such as after a failure: it

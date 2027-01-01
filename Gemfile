@@ -41,4 +41,7 @@ group :check do
   # RubyCritic runs Flay, Flog, and Reek over exe/, lib/, and sig/, and
   # fails below the minimum score in .rubycritic.yml (rake rubycritic).
   gem "rubycritic", "~> 5.0"
+  # RDoculous builds the documentation site, which stops at a broken link
+  # (rake site). docs.yml pins the same version: change them together.
+  gem "rdoculous", "1.0.0"
 end

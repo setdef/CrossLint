@@ -99,10 +99,13 @@ $ mise exec -- bundle exec rake check
    6. `rbs validate` of `sig/`, and a check that every public part of CrossLint has a doc comment there.
    7. RubyCritic, `reuse lint`, and Steep.
    8. Each built-in plugin's tests on the oldest Node that its `package.json` supports.
+   9. A build of [the documentation site](#the-documentation-site), which the check throws away, so that a broken link or image fails before the push.
 2. The tests, with a coverage of 100% for each file.
 3. The same tests under RBS's runtime type checker, which write their coverage report to `coverage/rbs`.
 
 A test run (`test`, `test:rbs`, and `test:oldest_node`) fails on any Ruby warning about a file of the project, in `lib/`, `exe/`, `tasks/`, `test/`, or `plugins/`, and prints each warning with its file and line at the end; warnings about gems and Ruby's own files don't fail it.
+
+The build of the site is `rake site`. RDoculous builds the commit that `HEAD` points to and each release tag, so commit your change before you check it. The pre-commit hook runs before its commit exists, and so builds the commit before it. When that commit has a broken link, commit the fix with `git commit --no-verify`, then run `rake check`.
 
 Each check runs as a `rake` of its own and runs to its end, whichever check fails. `rake check` prints each check's output whole, in the order above, once that check and the ones before it have ended, then names the checks that failed. Each check runs in a process tree of its own, as a plugin's helper does: a process group on macOS and Linux, and a job object on Windows. Ctrl-C ends every check that is running at once, with every process in its tree, and when a check exits, `rake check` ends whatever it left running in the tree. A process that leaves the tree, such as one that calls `setsid` on macOS or Linux, keeps running; [the plugins page](design/plugins.md#known-limits) lists the limits.
 
@@ -145,7 +148,7 @@ Without `-s`, `pym` makes red rabbits from every file in scope: more than ten th
 
 GitHub runs two workflows for a push to `trunk`, `fast.yml` and `ci.yml`, and a third, `build-cop.yml`, when a run of either ends. `ci.yml` starts a fourth, `docs.yml`, after a release, and a fifth, `mutation.yml`, runs on a schedule.
 
-- [`fast.yml`](../../.github/workflows/fast.yml) runs for each push to `trunk` or a release branch, and for each pull request. On Linux, it sets the clone up with `tasks/setup.rb` and runs `rake check`, so that each commit gets a verdict.
+- [`fast.yml`](../../.github/workflows/fast.yml) runs for each push to `trunk` or a release branch, and for each pull request. On Linux, it sets the clone up with `tasks/setup.rb` and runs `rake check`, so that each commit gets a verdict. Its checkout, like `ci.yml`'s for `rake check`, has the whole history, since the build of the site reads every release tag.
 - [`ci.yml`](../../.github/workflows/ci.yml) runs on pushes to `trunk` in batches, for every pull request, and for the tag `v1.0.0`. It runs `rake check` on Linux, and the tests on macOS and Windows. It also builds the app with Fledge for each platform, and smoke-tests each archive. Its first and last jobs call `setdef/Cutter`, which [releases](#releases) what the run tested.
 - [`build-cop.yml`](../../.github/workflows/build-cop.yml) calls the build cop of `setdef/Cutter`, which watches both workflows on `trunk`. When a run is red, the build cop runs the failed jobs again. When they fail again, it takes back Cutter's commit for the release, if the run made one, finds the commit that broke `trunk`, bisecting the batch when the run tested several commits, and reverts that commit.
 - [`docs.yml`](../../.github/workflows/docs.yml) builds [the documentation site](#the-documentation-site) and publishes it to GitHub Pages. `ci.yml`'s last job starts it after a release, and you can start it by hand. The build cop doesn't watch it, since publishing the site can fail for a reason that no commit caused.
@@ -182,9 +185,9 @@ To stop a release that is under way, follow [How to stop a release](https://gith
 
 - **The site is published after a release.** `ci.yml` starts `docs.yml` once Cutter has published one, so a push that releases nothing doesn't change the site. The site's trunk docs are those of `trunk`'s tip when `docs.yml` last ran. To publish the site again, start `docs.yml` on `trunk` from the Actions tab.
 - **The repository's settings.** Pages publishes from GitHub Actions, and the `github-pages` environment allows deployments from `trunk`, where `docs.yml` runs. Without that rule, GitHub refuses the deployment and the job fails.
-- **Move the pin to move RDoculous.** Change the commit and the version in the comment of the job's `uses:` together, to a commit that a release tag of RDoculous points at, and read the release's changelog for settings that `config.kdl` can use.
+- **Move both pins to move RDoculous.** `docs.yml` and the `Gemfile` have the same release. In `docs.yml`, change the commit and the version in the comment of the job's `uses:` together, to a commit that a release tag of RDoculous points at. In the `Gemfile`, change the version, then run `bundle install`. Read the release's changelog for settings that `config.kdl` can use.
 - **The site holds no code.** RDoculous gives every Ruby and text file a page, so `config.kdl` excludes the code and the tool settings outside `lib/` and `sig/`. When you add such a file in a place that no `exclude` covers, add it there. A file that a page links to stays on the site, so `hide` it from the sidebar instead: excluding it breaks the link.
-- **A broken link or image fails the build.** RDoculous checks the links and images of every version it builds, and a build with a broken one publishes nothing. A link to a folder, such as `plugins/`, leads to the folder's index, which RDoculous writes only for a folder that a `section` of `config.kdl` lists. After a failure, put the cause right on `trunk` and start `docs.yml` again: it builds from `trunk`'s tip, so the fix counts. A link in an older release that fails can't be changed, so leave its file out with `exclude`, or set `oldest-version` above that release.
+- **A broken link or image fails the build,** and `rake check` before that. RDoculous checks the links and images of every version it builds, and a build with a broken one publishes nothing. A link to a folder, such as `plugins/`, leads to the folder's index, which RDoculous writes only for a folder that a `section` of `config.kdl` lists. After a failure, put the cause right on `trunk` and start `docs.yml` again: it builds from `trunk`'s tip, so the fix counts. A link in an older release that fails can't be changed, so leave its file out with `exclude`, or set `oldest-version` above that release.
 
 ## Questions and corrections
 

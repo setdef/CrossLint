@@ -196,6 +196,13 @@ task :alibi do
   sh "alibi"
 end
 
+desc "Build the documentation site with RDoculous from HEAD and each release tag, and throw it away, failing on a broken link or image (.config/rdoculous/config.kdl)"
+task :site do
+  Dir.mktmpdir("crosslint-site") do |folder|
+    sh "rdoculous", "build", "--output", File.join(folder, "site")
+  end
+end
+
 desc "Check CrossLint with CrossLint itself (.config/crosslint/config.kdl): each file under lib/ has its signature under sig/, and each relative Markdown link resolves"
 task :crosslint do
   ruby "exe/crosslint", "check"
@@ -212,7 +219,7 @@ end
 # tests' Node does, and the plugins' packages are installed first, since
 # typecheck would install them while the tests read them.
 CHECK_LANES = [
-  ["usage:lint", "usage:reference", "doctest", "crosslint", "alibi", "rubocop", "typecheck", "rbs:comments", "rbs:validate", "rubycritic", "reuse", "steep", "test:oldest_node"],
+  ["usage:lint", "usage:reference", "doctest", "crosslint", "alibi", "rubocop", "typecheck", "rbs:comments", "rbs:validate", "rubycritic", "reuse", "steep", "test:oldest_node", "site"],
   ["test"],
   ["test:rbs"],
 ].freeze
