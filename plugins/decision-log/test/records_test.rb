@@ -15,9 +15,9 @@ module CrossLint
     end
 
     def test_numbers_each_record_directly_in_the_folder
-      files = %w[d/0010-a.md d/2-b.md d/old/3-c.md d/index.md]
+      files = %w[d/0010-a.md d/2-b.md d/12_3-c.md d/old/3-d.md d/index.md]
 
-      assert_equal({ "d/0010-a.md" => 10, "d/2-b.md" => 2 }, DecisionLogRecords.in(files, "d"))
+      assert_equal({ "d/0010-a.md" => 10, "d/2-b.md" => 2, "d/12_3-c.md" => 12 }, DecisionLogRecords.in(files, "d"))
     end
 
     def test_leads_a_relative_link_from_the_files_folder_and_a_rooted_one_from_the_root

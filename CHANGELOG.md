@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The `decision-log` shared plugin takes a record's number from the digits its name starts with, so `12_3-use-ruby.md` is record 12. In 0.9.0 it was record 123, so a citation of record 12 matched nothing.
+
 ## [0.9.0] - 2027-01-01
 
 ### Fixed

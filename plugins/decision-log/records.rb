@@ -17,7 +17,7 @@ module DecisionLogRecords
 
   # Each record directly in `folder`, by its path, with its number.
   def self.in(files, folder)
-    files.select { File.dirname(it) == folder && record?(it) }.to_h { [it, File.basename(it).to_i] }
+    files.select { File.dirname(it) == folder && record?(it) }.to_h { [it, File.basename(it)[/\d+/].to_i] }
   end
 
   # The path from the project's root that the link `written` in the file
