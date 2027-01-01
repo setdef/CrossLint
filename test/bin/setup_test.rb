@@ -18,7 +18,8 @@ class SetupTest < Minitest::Test
     FileUtils.cp(File.join(BIN, "setup"), File.join(@clone, "bin", "setup"))
     File.binwrite(File.join(@tools, "mise"), <<~MISE)
       #!/usr/bin/env bash
-      echo "mise $* [$(pwd -P)]" >> "$FAKE_LOG"
+      echo "mise $*${MISE_ENABLE_TOOLS:+ (tools: $MISE_ENABLE_TOOLS)} [$(pwd -P)]" >> "$FAKE_LOG"
+      if [ "$1" = install ]; then exit "${FAKE_INSTALL_STATUS:-0}"; fi
       if [ "$1" = x ]; then exit "${FAKE_SETUP_STATUS:-0}"; fi
     MISE
     File.chmod(0o755, File.join(@tools, "mise"))
@@ -32,13 +33,23 @@ class SetupTest < Minitest::Test
     status, = run_setup
 
     assert_equal 0, status.exitstatus
-    assert_equal ["mise trust -q mise.toml", "mise x ruby -- ruby tasks/setup.rb"], calls.map { |call| call.sub(/ \[.*/, "") }
+    assert_equal ["mise trust -q mise.toml", "mise install (tools: ruby)", "mise x ruby -- ruby tasks/setup.rb"], calls.map { |call| call.sub(/ \[.*/, "") }
+  end
+
+  # mise x runs its command on whatever Ruby it finds, and exits with 0,
+  # when it can't fetch the pinned one.
+  def test_stops_and_says_what_to_do_when_mise_cannot_install_the_pinned_ruby
+    status, _, err = run_setup(settings: { "FAKE_INSTALL_STATUS" => "1" })
+
+    assert_equal 1, status.exitstatus
+    assert_equal "bin/setup: mise couldn't install the Ruby that mise.toml pins. Read mise's error, which is often a network problem, and run bin/setup again.\n", err
+    assert_empty calls.grep(/\Amise x /)
   end
 
   def test_runs_in_the_clone_whatever_folder_it_starts_in
     run_setup(chdir: @elsewhere)
 
-    assert_equal [File.realpath(@clone)] * 2, calls.map { |call| call[/\[(.*)\]/, 1].sub(%r{\A/([a-z])/}) { "#{$1.upcase}:/" } }
+    assert_equal [File.realpath(@clone)] * 3, calls.map { |call| call[/\[(.*)\]/, 1].sub(%r{\A/([a-z])/}) { "#{$1.upcase}:/" } }
   end
 
   def test_ends_with_the_status_of_the_script
@@ -61,7 +72,7 @@ class SetupTest < Minitest::Test
   end
 
   private def env(extra)
-    { "PATH" => [@tools, ENV.fetch("PATH")].join(File::PATH_SEPARATOR), "FAKE_LOG" => @log }.merge(extra)
+    { "PATH" => [@tools, ENV.fetch("PATH")].join(File::PATH_SEPARATOR), "FAKE_LOG" => @log, "MISE_ENABLE_TOOLS" => nil }.merge(extra)
   end
 
   private def calls

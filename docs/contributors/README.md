@@ -16,13 +16,15 @@ $ mise trust -q mise.toml
 $ mise x -- ruby tasks/setup.rb
 ```
 
-`mise trust` lets mise read `mise.toml`, which pins the tools. `mise x --` installs the Ruby that `mise.toml` pins, and runs `tasks/setup.rb` on it. The script asks nothing, needs no sudo, and is safe to run again, which takes a few seconds when nothing has changed. On macOS and Linux, `bin/setup` is a shell script that runs those two commands, and prints where to get mise when mise is missing:
+`mise trust` lets mise read `mise.toml`, which pins the tools. `mise x --` installs the tools you lack of those that `mise.toml` and your mise configuration list, and runs `tasks/setup.rb` on the Ruby that `mise.toml` pins. The script asks nothing, needs no sudo, and is safe to run again, which takes a few seconds when nothing has changed. On macOS and Linux, you can run `bin/setup` instead. It installs only that Ruby before it starts the script, so the tools in your mise configuration stay uninstalled, and it prints where to get mise when mise is missing:
 
 ```console
 $ bin/setup
 ```
 
-- **Tools.** The script installs the tools `mise.toml` pins: Ruby, Node, `usage`, Python with `uv` and the REUSE tool, Alibi, and the command line of Cutter. On Linux, it also compiles libffi, the C library that the `fiddle` gem needs, from the source that `mise.toml` pins. Tools listed only in your mise configuration stay uninstalled. To install fewer, set `MISE_ENABLE_TOOLS` to a comma-separated list of tools, such as `ruby,node`, or `ruby,node,http:libffi` on Linux.
+When mise can't download that Ruby, as on a poor network, both ways stop with mise's error. Run the command again.
+
+- **Tools.** The script installs the tools `mise.toml` pins: Ruby, Node, `usage`, Python with `uv` and the REUSE tool, Alibi, and the command line of Cutter. On Linux, it also compiles libffi, the C library that the `fiddle` gem needs, from the source that `mise.toml` pins. The script itself installs no tool that only your mise configuration lists. To install fewer, set `MISE_ENABLE_TOOLS` to a comma-separated list of tools, such as `ruby,node`, or `ruby,node,http:libffi` on Linux.
 - **Gems and packages.** The script runs `bundle install`, which installs the gems that `Gemfile.lock` locks, then `bundle exec rake fixtures`, which runs `npm ci` for each built-in plugin and each of its test fixtures, so that the tests find the packages they lock.
 - **Where the gems go.** Bundler puts the gems in `~/.cache/crosslint/bundle`, outside the repository, because RuboCop and `reuse lint` read gems in any folder inside it. To use another folder, set `BUNDLE_PATH` before you run the script. `bundle exec` reads `BUNDLE_PATH` from the environment too, so set it again for every `bundle exec`:
 

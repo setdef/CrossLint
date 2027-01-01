@@ -10,11 +10,12 @@
 #   mise trust -q mise.toml
 #   mise x -- ruby tasks/setup.rb
 #
-# bin/setup is those two lines in a shell, for a habit's sake. The script
-# installs only the tools mise.toml pins, never the ones in a contributor's
-# mise configuration. MISE_ENABLE_TOOLS, mise's setting for the tools it
-# uses (names with commas between them, such as ruby,node), narrows that to
-# the ones named, as a CI job that needs fewer sets it.
+# bin/setup, a shell script, starts this one too, and installs no tool from
+# a contributor's mise configuration first, which mise x -- does. This
+# script installs only the tools mise.toml pins. MISE_ENABLE_TOOLS, mise's
+# setting for the tools it uses (names with commas between them, such as
+# ruby,node), narrows that to the ones named, as a CI job that needs fewer
+# sets it.
 #
 # BUNDLE_PATH, if set, is where Bundler puts the gems (the default is the
 # one bin/bundle-path gives). The hook goes in the clone's hooks folder,

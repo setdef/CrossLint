@@ -1,15 +1,11 @@
 #!/bin/sh
-# Sets up a clone of CrossLint for work, on a machine that has mise
-# (https://mise.jdx.dev): a shell over tasks/setup.rb, which holds every
-# step and runs on every system, Windows included:
-#
-#   mise trust -q mise.toml
-#   mise x -- ruby tasks/setup.rb
-#
-# This starts that script on the Ruby that mise.toml pins, and installs only
-# that Ruby first, so that the tools in a contributor's mise
-# configuration stay uninstalled. The script installs the rest of the tools
-# mise.toml pins.
+# Sets up a clone of CrossLint for work, on macOS or Linux, on a machine
+# that has mise (https://mise.jdx.dev). tasks/setup.rb holds every step,
+# and this installs the Ruby that mise.toml pins, and starts the script on
+# it. Both commands name Ruby, so that the tools in a contributor's mise
+# configuration stay uninstalled, which `mise x -- ruby tasks/setup.rb`,
+# the way to start the script on every system, would install. The script
+# installs the rest of the tools mise.toml pins.
 
 set -eu
 
@@ -20,4 +16,10 @@ fi
 
 cd "$(dirname "$0")/.."
 mise trust -q mise.toml
+# mise x runs its command on another Ruby, and exits with 0, when it can't
+# fetch the pinned one (seen with mise 2026.12.16). mise install stops.
+if ! MISE_ENABLE_TOOLS=ruby mise install; then
+  echo "bin/setup: mise couldn't install the Ruby that mise.toml pins. Read mise's error, which is often a network problem, and run bin/setup again." >&2
+  exit 1
+fi
 exec mise x ruby -- ruby tasks/setup.rb
