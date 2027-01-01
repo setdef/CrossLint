@@ -5,7 +5,7 @@ The wheels of `crosslint` on PyPI hold no app. Each has a launcher in Python, `p
 ## How it fits together
 
 - **A wheel for each platform.** Its platform tag has pip and uv refuse a system that CrossLint has no build for, or one that is too old, so the launcher has no such check.
-- **One archive for each wheel.** `tasks/pypi_wheels.rb` writes a wheel from a release archive that has passed its smoke test, with the archive's URL and SHA-256 in `release.json`. A lockfile that pins the wheel's hash so pins the app.
+- **One archive for each wheel.** `tasks/pypi_wheels.rb` writes a wheel from a release archive that has passed its smoke test, with the archive's URL and SHA-256 in `release.json`. When somebody runs every job of a release's run again, CI writes the wheels from the archives on GitHub instead, since the archives that it builds then can have other SHA-256s. A lockfile that pins the wheel's hash so pins the app.
 - **The app in CrossLint's cache folder.** It is there once for each version and user, however many projects use it. The folder is ready when it has a file named `complete`, which the launcher writes last, and the launcher starts over in a folder that lacks it. A lock has a second `crosslint` wait for the first one's download.
 - **CrossLint's process.** On macOS and Linux, the launcher becomes the app, so a signal or an exit status is the app's. Windows has no such call, so the launcher waits there, ignores Ctrl-C, which reaches the app too, and passes the status on.
 

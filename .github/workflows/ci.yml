@@ -490,10 +490,31 @@ jobs:
           cp built/packages-linux-x86_64/crosslint-[0-9]*.tgz npm/
           ls -l release npm
 
+      # The launcher in a wheel refuses every archive but the one that the wheel
+      # was written from, and downloads that one from the GitHub release. When
+      # somebody runs every job again after the release is out, the archives
+      # built then can differ from the release's, so the wheels are written
+      # from the release's. Only a rerun can find its release out already, so a
+      # first attempt doesn't ask GitHub.
       - name: Write the wheels for PyPI
         timeout-minutes: 5
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          ruby tasks/pypi_wheels.rb release wheels
+          archives=release
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            tag="v$(.github/scripts/spec-version.sh)"
+            echo "Asking GitHub whether the release $tag of $GH_REPO is out" >&2
+            out=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | .tag_name')
+            if grep -qxF -- "$tag" <<< "$out"; then
+              echo "Downloading the archives of $tag from GitHub, to write the wheels from them" >&2
+              archives=released
+              gh release download "$tag" --dir "$archives" --pattern 'crosslint-*.tar.gz' --pattern 'crosslint-*.zip' --pattern SHA256SUMS
+              (cd "$archives" && sha256sum --check --ignore-missing SHA256SUMS)
+            fi
+          fi
+          ruby tasks/pypi_wheels.rb "$archives" wheels
           [ "$(ls wheels/*.whl | wc -l)" -eq 3 ]
 
       # Before SHA256SUMS is written there: Cutter stops a release whose
