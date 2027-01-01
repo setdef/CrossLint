@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
 ### Fixed
 
 - **Breaking:** CrossLint refuses a plugin's name with an `@`, a `?`, or a `#` that isn't the path of a local plugin's folder, and doesn't print it. Before, `crosslint check` and `crosslint update` could print a password or token in such a name, as in `https://u:pa/SECRET@example.com/o/r`, in a mistyped URL such as `https:/u:SECRET@example.com/o/r`, and in a URL with a no-break space before it. A shared plugin whose URL has an `@` after the host, such as in a folder's name, ran before and is refused now.
@@ -220,7 +222,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/setdef/CrossLint/releases/tag/v0.9.0
 [0.8.0]: https://github.com/setdef/CrossLint/releases/tag/v0.8.0
 [0.7.4]: https://github.com/setdef/CrossLint/releases/tag/v0.7.4
 [0.7.3]: https://github.com/setdef/CrossLint/releases/tag/v0.7.3
