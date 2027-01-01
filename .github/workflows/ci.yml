@@ -78,16 +78,8 @@
 # by hand on a tag builds and checks it, and releases and signs nothing:
 # only a tag's push releases.
 #
-# How the documentation site is published. When the Release job of a tag's
-# push published a release, the Docs site job calls RDoculous's workflow
-# (setdef/RDoculous, .github/workflows/github-pages.yml at the commit the
-# job pins). The workflow installs the release of RDoculous whose tag is
-# that commit, builds the site from trunk's tip and every release tag, and
-# deploys it to GitHub Pages. .config/rdoculous/config.kdl holds the site's
-# settings. The job runs only after a release, which only a tag's run
-# makes, so the github-pages environment must allow the tags v*, as
-# docs/contributors/README.md says. After a failure, run only that job
-# again: it builds from trunk's tip, so a fix that landed meanwhile counts.
+# After a release, the last job starts docs.yml, which publishes the
+# documentation site.
 
 name: CI
 
@@ -542,22 +534,27 @@ jobs:
     with:
       artifact: release
 
-  # The documentation site, built by the RDoculous release this job pins,
-  # which is the setdef/RDoculous commit that tag v0.8.2 points to: the
-  # workflow finds its release by the commit it was called at. Only a
-  # release published by this run builds it, since the Release job's
-  # published output is false for a trunk run, for a run that stopped, and
-  # for a run started by hand. GitHub starts no workflow for a release that
-  # a run publishes with its token, so the site is a job of this run, after
-  # the Release job. The reusable workflow sets its deploy job's
-  # environment, github-pages, whose rules must allow this run's tag, and
-  # the calling job grants the permissions that the workflow's jobs take.
+  # Starts docs.yml, which publishes the documentation site, once a release
+  # is out. GitHub starts no workflow for a tag or a release that a run makes
+  # with its token, but it does start one that the run asks for. The site has
+  # a workflow of its own because publishing it can fail for a reason that no
+  # commit caused, and the build cop judges the commits of trunk by this
+  # one's runs. For the same reason, a failure here leaves the run green:
+  # start docs.yml by hand then.
   docs:
-    name: Docs site
+    name: Start the docs site
     needs: release
     if: ${{ needs.release.outputs.published == 'true' }}
-    uses: setdef/RDoculous/.github/workflows/github-pages.yml@8630f03e5fdf44c159633a99adea13d02e3764fb # v0.8.2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
     permissions:
-      contents: read
-      pages: write
-      id-token: write
+      actions: write
+    steps:
+      - name: Start docs.yml on trunk
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "Asking GitHub to run docs.yml of $GH_REPO on trunk" >&2
+          gh workflow run docs.yml --ref trunk

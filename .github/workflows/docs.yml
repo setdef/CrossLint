@@ -1,0 +1,30 @@
+# The documentation site, built by the RDoculous release this workflow pins,
+# which is the setdef/RDoculous commit that tag v0.8.2 points to: RDoculous's
+# workflow finds its release by the commit it was called at. It builds the
+# site from trunk's tip and every release tag, and deploys it to GitHub
+# Pages. .config/rdoculous/config.kdl holds the site's settings.
+#
+# ci.yml starts this workflow after each release, and a person starts it from
+# the Actions tab to publish the site again, such as after a failure: it
+# builds from trunk's tip, so a fix that landed meanwhile counts. The build
+# cop doesn't watch it, so a red run reverts no commit.
+#
+# RDoculous's workflow gives its deploy job the environment github-pages,
+# whose rules must allow the branch that this workflow runs on, trunk. The
+# calling job grants the permissions that the workflow's jobs take.
+
+name: Docs site
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  docs:
+    name: Docs site
+    uses: setdef/RDoculous/.github/workflows/github-pages.yml@8630f03e5fdf44c159633a99adea13d02e3764fb # v0.8.2
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
