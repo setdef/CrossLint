@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-01
+
 ### Changed
 
 - A message about a mistake in `.config/crosslint/config.kdl` or a `plugin.kdl`, or a warning about one, names the node, with the nodes it is inside, in place of a line: `plugin.kdl: policy "has-test": rule "piece-exists": unknown piece "tset", did you mean "test"?`, where it was `plugin.kdl:9: unknown piece "tset", did you mean "test"?`. A node that is there twice is named, without the line of the first. Under `--debug`, the lines that say where a plugin is listed or a policy is off give the configuration's path and no line.
@@ -213,7 +215,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.7.4...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/setdef/CrossLint/releases/tag/v0.8.0
 [0.7.4]: https://github.com/setdef/CrossLint/releases/tag/v0.7.4
 [0.7.3]: https://github.com/setdef/CrossLint/releases/tag/v0.7.3
 [0.7.2]: https://github.com/setdef/CrossLint/releases/tag/v0.7.2
