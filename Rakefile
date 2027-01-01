@@ -589,9 +589,9 @@ end
 # starts with that environment, which has RUBYOPT, GEM_HOME and
 # BUNDLE_GEMFILE set, and a PATH of the folders of Git and sh alone. The
 # launcher's own settings for the Ruby it carries, saved and put back,
-# must not show. sh sets PWD, OLDPWD, SHLVL and _ itself, and MSYS2's
-# entries that start with "!" hold each drive's current folder.
+# must not show.
 task "build:check:environment", [:app] do |_, arguments|
+  require_relative "tasks/helper_environment"
   app = File.expand_path(arguments.fetch(:app))
   files = {
     ".config/crosslint/config.kdl" => %(plugin ".config/crosslint/dumps"\n),
@@ -617,9 +617,6 @@ task "build:check:environment", [:app] do |_, arguments|
 "BUNDLE_GEMFILE" => "crosslint-check-gemfile",
 "CROSSLINT_CHECK" => "kept",
 }
-  listed = lambda do |text|
-    text.lines(chomp: true).filter_map { |line| line.split("=", 2) if line.include?("=") && !line.start_with?("!") }.to_h.except("PWD", "OLDPWD", "SHLVL", "_")
-  end
   Dir.mktmpdir do |project|
     files.each do |file, text|
       FileUtils.mkdir_p(File.dirname(File.join(project, file)))
@@ -627,15 +624,14 @@ task "build:check:environment", [:app] do |_, arguments|
     end
     Bundler.with_unbundled_env do
       system("git", "init", "-q", chdir: project) || abort("rake build:check: git init failed")
-      expected = listed.call(IO.popen(started, [sh, "-c", "env"], &:read))
+      expected = IO.popen(started, [sh, "-c", "env"], &:read)
       actual = IO.popen(started, [app, "check", "-C", project], err: %i[child out], &:read)
       abort "rake build:check: #{app} check exited with #{$?.exitstatus}, not 0:\n#{actual}" unless $?.success?
 
-      seen = listed.call(File.read(File.join(project, "helper-env.txt")))
-      differences = (expected.keys | seen.keys).reject { |name| expected[name] == seen[name] }
-      unless differences.empty?
+      problems = HelperEnvironment.problems(started: expected, helper: File.read(File.join(project, "helper-env.txt")))
+      unless problems.empty?
         abort "rake build:check: a helper of #{app} got an environment that isn't the one it was started with, in:\n" +
-          differences.map { |name| "  #{name}: started with #{expected[name].inspect}, the helper got #{seen[name].inspect}" }.join("\n")
+          problems.map { |problem| "  #{problem}" }.join("\n")
       end
 
       puts "#{app} check: starts a helper with the environment it was started with"
