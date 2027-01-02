@@ -428,7 +428,7 @@ jobs:
   # Sorts what the build jobs made, once the archives have passed their
   # smoke tests, into an artifact for each place it goes to: release, with
   # the archives and the gems, which Cutter publishes on GitHub, and takes the
-  # gems from there to RubyGems.org; npm-packages; and wheels, which this job
+  # gems from there to RubyGems.org; npm-built; and wheels, which this job
   # writes, since each wheel has the SHA-256 of the archive that it downloads.
   # An npm package in the GitHub release would break `mise use`: mise picks it
   # over the archive. In a run that is to release a version, the job also
@@ -531,7 +531,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: npm-packages
+          name: npm-built
           path: npm/
           if-no-files-found: error
           overwrite: true
@@ -593,10 +593,53 @@ jobs:
       artifact: release
       environment: rubygems
 
+  # Chooses, of the packages that collect sorted, those that npm can take: a
+  # platform whose package npm lacks would hold back the others
+  # (tasks/npm_packages.rb). It asks npm after the release, so that an npm that
+  # doesn't answer holds back npm alone: the job then uploads nothing, and the
+  # npm job after it files an issue. Run this job again then, which runs that
+  # one too.
+  npm-packages:
+    name: Choose the npm packages
+    needs: [prepare, release]
+    if: ${{ needs.release.outputs.published == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          persist-credentials: false
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache_save: ${{ github.ref == 'refs/heads/trunk' }}
+          version: 2026.12.10
+          install_args: ruby
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-built
+          path: built
+
+      - name: Leave out the platforms that npm lacks
+        timeout-minutes: 5
+        run: ruby tasks/npm_packages.rb built chosen
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: chosen/
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+
+  # Starts when the job before it failed, too, and then files the issue.
   npm:
     name: npm
-    needs: release
-    if: ${{ needs.release.outputs.published == 'true' }}
+    needs: [release, npm-packages]
+    if: ${{ !cancelled() && needs.release.outputs.published == 'true' }}
     uses: setdef/Cutter/.github/workflows/npm.yml@af27d72582dca70eefb36c76942c289784d66bdc # v3.2.1
     permissions:
       contents: read

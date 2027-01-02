@@ -193,17 +193,31 @@ Every release goes to RubyGems.org, npm, and PyPI as the package `crosslint`, fr
 The repository doesn't store a token for any registry. Each registry trusts a workflow of this repository instead, when it runs in the GitHub environment named for the registry's job, which only `trunk`, release branches, and version tags may use. An admin of the repository who owns an account on the registry, with two-factor authentication, makes that connection once. Run each command as `mise exec -- cutter …`, which is the `cutter` that `mise.toml` pins, with `--dry-run` first to read what it would do:
 
 - **RubyGems.org:** `cutter connect rubygems` pushes the gems of the newest release, if RubyGems.org lacks them, and has it trust Cutter's `rubygems.yml`. That release has to have gems.
-- **npm:** `cutter connect npm` publishes the packages that the newest release's run built, and has npm trust `ci.yml` for each of the four. Release again within 2 days, or npm forgets the connection.
+- **npm:** `cutter connect npm` publishes the packages that the newest release's run built, and has npm trust `ci.yml` for each. Release again within 2 days, or npm forgets the connection.
 - **PyPI:** `cutter connect pypi crosslint` shows the page on PyPI where you enter the values. The next release creates the project, and until then anyone can take the name.
 
-Run the command for a registry again after you rename `ci.yml`, or for npm after you add a platform. [Publish a gem](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/push-gems.md), [Publish packages to npm](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/publish-to-npm.md), and [Publish wheels to PyPI](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/publish-to-pypi.md) have the details.
+Run the command for a registry again after you rename `ci.yml`. [Publish a gem](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/push-gems.md), [Publish packages to npm](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/publish-to-npm.md), and [Publish wheels to PyPI](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/publish-to-pypi.md) have the details.
+
+### A platform that npm lacks
+
+npm lets a workflow publish only a package that it has, so a person publishes the first version of each platform's package, and npm can refuse it. Cutter holds back every npm package of a release when one can't go out. So the job "Choose the npm packages" asks npm, after each release, which of the packages it has. It leaves the others out of the artifact that Cutter publishes, and out of what the package `crosslint` installs (`tasks/npm_packages.rb`). Where npm lacks the package for a person's system, `npm install crosslint` succeeds, and the command stops and says which package isn't installed.
+
+To add a platform to npm, here Windows, publish its package from the newest release's run, whose ID is `RUN_ID`, and then connect it at once. A release that finds the package on npm before npm trusts `ci.yml` for it publishes nothing to npm:
+
+```console
+$ gh run download RUN_ID --repo setdef/CrossLint --name packages-windows-x86_64 --dir npm-first
+$ npm publish ./npm-first/crosslint-win32-x64-*.tgz --access public
+$ mise exec -- cutter connect npm crosslint-win32-x64
+```
+
+The next release has the platform, and has to come within 2 days, or npm forgets the connection. Then take out what the [README](../../README.md#from-rubygemsorg-npm-or-pypi) and [Run CrossLint in CI](../how-to/run-in-ci.md#run-the-crosslint-that-the-project-pins) say of npm and Windows, and "on macOS or Linux" from the message in `pypi/crosslint/__init__.py`, and add a changelog entry.
 
 ### When a publication fails
 
 The GitHub release and the other registries go on, and the run stays green. Cutter files an issue in this repository, such as "Cutter can't publish `v1.2.3` to npm", that says why.
 
 1. Find the reason in Cutter's table for [RubyGems.org](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/rubygems.md#what-a-run-says), [npm](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/npm.md#what-a-run-says), or [PyPI](https://github.com/setdef/Cutter/blob/v3.2.1/docs/reference/pypi.md#what-a-run-says), and do what it says.
-2. Run that registry's job of the release's run again, from the run's page. It publishes only what is missing. For PyPI, do so within 14 days of the release, after which PyPI takes no more files for the version.
+2. Run that registry's job of the release's run again, from the run's page. It publishes only what is missing. For PyPI, do so within 14 days of the release, after which PyPI takes no more files for the version. When Cutter says that the artifact `npm-packages` has no `.tgz` file, npm didn't say which packages it has: run "Choose the npm packages" again instead, and GitHub runs the npm job after it.
 
 When the packages themselves are wrong, put the cause right on `trunk` and release again. No registry takes a second file for a version it has. Keep every archive of a GitHub release whose version is on PyPI, since the package downloads it.
 
