@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1] - 2027-01-02
+
 ### Added
 
 - CrossLint is the package `crosslint` on RubyGems.org, npm, and PyPI, so a project can pin it in its `Gemfile`, its `package.json`, or its Python development dependencies, and `gem install crosslint`, `npm install --global crosslint`, or `uv tool install crosslint` installs the command. The packages are for the systems that CrossLint has an archive for, except that npm lacks the one for Windows, and compile nothing. [Installation](README.md#installation) says how to have a `Gemfile.lock` work on each system that a team uses.
@@ -239,7 +241,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The debt plugin excuses the violations that a project's debt file lists, and fails the check on an entry that no violation matches. `crosslint debt update` rewrites the debt file to match the current violations.
 - Release archives of CrossLint for macOS on Apple silicon, Linux on x86-64, and Windows on x86-64, each with everything it needs, and a `SHA256SUMS` file.
 
-[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/setdef/CrossLint/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/setdef/CrossLint/releases/tag/v0.10.1
 [0.10.0]: https://github.com/setdef/CrossLint/releases/tag/v0.10.0
 [0.9.0]: https://github.com/setdef/CrossLint/releases/tag/v0.9.0
 [0.8.0]: https://github.com/setdef/CrossLint/releases/tag/v0.8.0
