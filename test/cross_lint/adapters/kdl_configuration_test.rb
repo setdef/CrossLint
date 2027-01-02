@@ -81,7 +81,8 @@ module CrossLint
     def test_reads_the_configuration_in_the_readme
       configuration = read(doc_block("README.md", "kdl", /^plugin "debt"\nplugin /))
 
-      assert_equal ["debt", ".config/crosslint/migrations"], configuration.plugins.map(&:name)
+      assert_equal [["debt", nil], [".config/crosslint/errors", nil], ["https://github.com/setdef/CrossLint", "plugins/markdown-links"]],
+        configuration.plugins.map { |plugin| [plugin.name, plugin.path] }
     end
 
     def test_reads_a_shared_plugin_with_its_ref
