@@ -116,7 +116,7 @@ module CrossLint
     end
 
     def test_reads_the_plugins_in_the_readme_and_the_tutorial
-      { "README.md" => ["error", "src/errors.ts"], "docs/getting-started.md" => ["catalog", "locales/en/{path}.json"] }.each do |page, expected|
+      { "README.md" => ["migration", "db/migrations/{name}.up.sql"], "docs/getting-started.md" => ["catalog", "locales/en/{path}.json"] }.each do |page, expected|
         manifest = read(doc_block(page, "kdl", /^artifact "#{expected.first}"/))
 
         assert_equal [expected], manifest.artifacts.map { |artifact| [artifact.name, artifact.primary.source] }, page

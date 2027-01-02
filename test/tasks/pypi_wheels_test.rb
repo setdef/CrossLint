@@ -49,7 +49,7 @@ class PypiWheelsTest < Minitest::Test
 
     page = @built.fetch("win_amd64").fetch("README.md").force_encoding("UTF-8")
     assert_includes page, "](https://github.com/setdef/CrossLint/blob/v1.2.3/docs/reference/cli.md)"
-    assert_includes page, "](https://github.com/setdef/CrossLint/blob/v1.2.3/README.md#example)"
+    assert_includes page, "](https://github.com/setdef/CrossLint/blob/v1.2.3/README.md#compatibility)"
     assert_empty page.scan(/\]\((?!https:)[^)]*\)/)
   end
 
