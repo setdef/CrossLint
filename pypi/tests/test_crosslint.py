@@ -27,9 +27,9 @@ SCRIPT = "@echo ran %*\r\n@exit /b 7\r\n" if WINDOWS else '#!/bin/sh\necho "ran 
 
 ADVICE = """\
 crosslint: If your network needs a proxy, set HTTPS_PROXY to its address, such as http://proxy.example.com:8080, and run crosslint again.
-crosslint: To use CrossLint without this download, install it from npm or RubyGems.org, whose packages contain the app:
-crosslint:   npm install --global crosslint@1.2.3
+crosslint: To use CrossLint without this download, install it from RubyGems.org, or on macOS or Linux from npm, whose packages contain the app:
 crosslint:   gem install crosslint --version 1.2.3
+crosslint:   npm install --global crosslint@1.2.3
 """
 
 
