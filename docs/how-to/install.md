@@ -15,7 +15,7 @@ Take the row for a tool you have. Each installs the same CrossLint:
 
 - **npm's package doesn't run on Windows,** since npm [lacks a part of it](../reference/packages.md#npm-on-windows).
 - **uv's downloads CrossLint from GitHub,** 50 to 70 MB, the first time you run `crosslint`, and says so.
-- **With mise, keep the brackets.** Without them, mise on macOS and Linux puts a folder on the `PATH` that has CrossLint's Ruby and not `crosslint`. mise also holds a release back until it is a day old.
+- **With mise, keep the brackets.** Without them, mise on macOS and Linux puts a folder on the `PATH` that has CrossLint's Ruby and not `crosslint`. mise also passes over a release that is less than a day old, so it may install an older one. For a version you choose, write it after the brackets, such as `@0.10.1`.
 
 Check that the shell finds it:
 
