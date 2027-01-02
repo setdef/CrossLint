@@ -48,7 +48,7 @@ flag "--debug" global=#true help="Print what check, update, init, and a plugin's
 flag "-C --project <dir>" global=#true help="Use the project whose root, the folder with .config/crosslint/config.kdl, contains this folder"
 flag "-V --version" global=#true help="Print the version with the commit it was built from, the platform it was built for, and the Ruby it runs on" {
   long_help #"""
-Prints three lines to standard output, all of which a bug report needs. The first is crosslint and its version, a Semantic Versioning version whose build metadata, after the +, is the commit the archive was built from, as in crosslint 0.5.0+e83c516; a script that reads the version reads this line. The second is the platform the archive was built for, as in built for linux-x86_64. The third is the Ruby that runs CrossLint, as ruby --version prints it, which is the Ruby the archive carries.
+Prints three lines to standard output, all of which a bug report needs. The first is crosslint and its version, a Semantic Versioning version whose build metadata, after the +, is the commit CrossLint was built from, as in crosslint 0.5.0+e83c516; a script that reads the version reads this line. The second is the platform it was built for, as in built for linux-x86_64. The third is the Ruby that runs CrossLint, as ruby --version prints it, which is the Ruby that CrossLint carries.
 
 Run from a clone of CrossLint's repository, which no build stamped, the first line is the version with no build metadata, the second says that no build stamped this copy with a commit or a platform, and the third is the Ruby that runs the clone.
 """#

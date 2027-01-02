@@ -193,7 +193,7 @@ Every release goes to RubyGems.org, npm, and PyPI as the package `crosslint`, fr
 The repository doesn't store a token for any registry. Each registry trusts a workflow of this repository instead, when it runs in the GitHub environment named for the registry's job, which only `trunk`, release branches, and version tags may use. An admin of the repository who owns an account on the registry, with two-factor authentication, makes that connection once. Run each command as `mise exec -- cutter …`, which is the `cutter` that `mise.toml` pins, with `--dry-run` first to read what it would do:
 
 - **RubyGems.org:** `cutter connect rubygems` pushes the gems of the newest release, if RubyGems.org lacks them, and has it trust Cutter's `rubygems.yml`. That release has to have gems.
-- **npm:** `cutter connect npm` publishes the packages that the newest release's run built, and has npm trust `ci.yml` for each. Release again within 2 days, or npm forgets the connection.
+- **npm:** `cutter connect npm` publishes the packages in the artifact `npm-packages` of the newest release's run, and has npm trust `ci.yml` for each. That artifact lacks [a platform that npm lacks](#a-platform-that-npm-lacks). Release again within 2 days, or npm forgets the connection.
 - **PyPI:** `cutter connect pypi crosslint` shows the page on PyPI where you enter the values. The next release creates the project, and until then anyone can take the name.
 
 Run the command for a registry again after you rename `ci.yml`. [Publish a gem](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/push-gems.md), [Publish packages to npm](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/publish-to-npm.md), and [Publish wheels to PyPI](https://github.com/setdef/Cutter/blob/v3.2.1/docs/how-to/publish-to-pypi.md) have the details.
@@ -210,7 +210,7 @@ $ npm publish ./npm-first/crosslint-win32-x64-*.tgz --access public
 $ mise exec -- cutter connect npm crosslint-win32-x64
 ```
 
-The next release has the platform, and has to come within 2 days, or npm forgets the connection. Then take out what the [README](../../README.md#from-rubygemsorg-npm-or-pypi) and [Run CrossLint in CI](../how-to/run-in-ci.md#run-the-crosslint-that-the-project-pins) say of npm and Windows, and "on macOS or Linux" from the message in `pypi/crosslint/__init__.py`, and add a changelog entry.
+The next release has the platform, and has to come within 2 days, or npm forgets the connection. Then take out what these say of npm and Windows: the [README](../../README.md), the [package reference](../reference/packages.md#npm-on-windows), and the pages that link there, which are [Add CrossLint to a project](../how-to/add-to-a-project.md#add-the-package), [Install CrossLint for yourself](../how-to/install.md), [Fix an installation](../how-to/fix-an-installation.md), [Move an Angular project from ng-nudge](../how-to/move-from-ng-nudge.md), [Getting started](../getting-started.md), [Run CrossLint in CI](../how-to/run-in-ci.md#run-the-crosslint-that-the-project-pins), and [About CrossLint's packages](../explanation/packages.md#choosing-a-source). Take out "on macOS or Linux" from the message in `pypi/crosslint/__init__.py` too, and add a changelog entry.
 
 ### When a publication fails
 
@@ -225,7 +225,7 @@ When the packages themselves are wrong, put the cause right on `trunk` and relea
 
 On each platform that it releases an archive for, CrossLint supports the system versions that the Fledge it is built with supports, so moving Fledge can move them. Read [Fledge's platforms page](https://github.com/setdef/Fledge/blob/v0.37.7/docs/reference/platforms.md) at the tag of the release you move to, change the tag in that link, and make each of these agree with the page:
 
-- **The versions users read:** the [README's Compatibility table](../../README.md#compatibility) and the sentences under it, the reason [Run CrossLint in CI](../how-to/run-in-ci.md) gives for its runner, and the systems in `long-description` in `fledge.kdl`, which the gem's page shows. Add a changelog entry that says which versions changed.
+- **The versions users read:** the [README's Compatibility section](../../README.md#compatibility), [Systems](../reference/packages.md#systems) in the package reference, the reason [Run CrossLint in CI](../how-to/run-in-ci.md) gives for its runner, and the systems in `long-description` in `fledge.kdl`, which the gem's page shows. Add a changelog entry that says which versions changed.
 - **The Linux smoke test's image,** in [`ci.yml`](../../.github/workflows/ci.yml): a system with the oldest glibc the page gives for `x86_64-linux`, with Git, pinned by digest. [`smoke-archive.sh`](../../.github/scripts/smoke-archive.sh) fails there when one of the archive's compiled files needs a newer glibc or libstdc++ than the system has.
 - **The tags of the wheels for PyPI,** in `PLATFORMS` in `tasks/pypi_wheels.rb`, which have pip and uv refuse older systems: the oldest macOS and glibc the page gives.
 - **The macOS runner** of `ci.yml`'s build and smoke test jobs: the oldest macOS the page gives.

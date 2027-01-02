@@ -17,4 +17,4 @@ If you aren't sure that a problem is a vulnerability, report it privately anyway
 
 ## Which versions get fixes
 
-[The README's Versions section](README.md#versions) lists what each release keeps working. It makes no promise that an earlier release gets a fix. A fix ships in a new release, so install [the latest release](https://github.com/setdef/CrossLint/releases/latest).
+[Versions](docs/reference/versions.md) lists what each release keeps working. It doesn't promise that an earlier release gets a fix. A fix ships in a new release, so install [the latest release](https://github.com/setdef/CrossLint/releases/latest).

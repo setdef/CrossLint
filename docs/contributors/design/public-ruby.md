@@ -12,7 +12,7 @@ A helper can use what [the plugin reference](../../reference/plugin.md#rules-in-
 
 The error that `artifact` or a helper's `call` raises is the exception: its class stays private, and the reference gives a helper only that it is a `StandardError` whose message says what was wrong.
 
-From 1.0.0 on, [CrossLint keeps what it documents working](../../../README.md#versions), so each public method is one that every later 1.x release has to have. Every other class is private: a helper that names one gets a `NameError`, and the code can change without a changelog entry.
+From 1.0.0 on, [CrossLint keeps what it documents working](../../reference/versions.md), so each public method is one that every later 1.x release has to have. Every other class is private: a helper that names one gets a `NameError`, and the code can change without a changelog entry.
 
 Some methods of a public class serve CrossLint alone, such as `Setting#place`. Ruby lets a helper call them, but the documentation site doesn't show them, and no release has to keep them.
 

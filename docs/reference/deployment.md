@@ -2,9 +2,9 @@
 
 This page lists what `crosslint` reads, writes, reaches over the network, and runs, so that you can deploy it in CI, in a container, or behind a firewall without surprises, and where its [licenses and notices](#licenses-notices-and-bills-of-materials) are. Each item links to the page that explains it.
 
-If you install CrossLint from PyPI, `crosslint` downloads CrossLint the first time it runs, whatever the command. [The download from PyPI's package](#the-download-from-pypis-package) says what it does then. After that, CrossLint does what the rest of this page says, as it does when you install it [in any other way](../../README.md#installation).
+This page is true of every CrossLint, wherever you installed it from, with one exception: the package from PyPI [downloads CrossLint](#the-download-from-pypis-package) the first time it runs, whatever the command. [The package reference](packages.md) lists what else differs among the sources.
 
-A plugin's helper is code that runs with your rights, and it can do anything you can ([the warning in the README](../../README.md#where-plugins-come-from)). This page covers CrossLint, the plugins that ship inside it, and the shared plugins in CrossLint's repository. A plugin you wrote, or one from another repository, can have a helper that reads, writes, or reaches whatever the helper's code does.
+A plugin's helper is code that runs with your rights, and it can do anything you can ([the warning in the configuration reference](configuration.md#plugin)). This page covers CrossLint, the plugins that ship inside it, and the shared plugins in CrossLint's repository. A plugin you wrote, or one from another repository, can have a helper that reads, writes, or reaches whatever the helper's code does.
 
 ## What each command does
 
@@ -41,11 +41,9 @@ On Windows, the file is a `.zip`.
 - **One file:** the archive whose SHA-256 is in the package. The program deletes any other, and never starts it.
 - **One download for each version.** A second `crosslint` that starts meanwhile writes `crosslint: waiting for another crosslint to download the app`, and waits for the first. After a download that was interrupted, the next run starts over.
 - **A time limit:** the download stops when GitHub sends nothing for 30 seconds, or after 10 minutes.
-- **Your proxy:** the one in `HTTPS_PROXY`, unless `NO_PROXY` lists the host. When no such variable is set, it is the one in the system's settings on macOS and Windows. The program doesn't read pip's or uv's proxy settings.
+- **Your proxy:** the one in `HTTPS_PROXY`, unless `NO_PROXY` lists the host. On macOS and Windows, it is the one in the system's settings when no variable whose name ends in `_proxy` is set, in capitals or not. So with `HTTP_PROXY` or `NO_PROXY` alone, the program goes to GitHub directly. It doesn't read pip's or uv's proxy settings.
 - **Your certificates:** those that the system trusts.
 - **When it fails,** the program says why, gives commands that install the same version from RubyGems.org and npm, and exits with status 2.
-
-In the C locale, Python sets `LC_CTYPE` to a UTF-8 locale, and CrossLint and its helpers get that variable.
 
 ## Files CrossLint reads
 
@@ -57,17 +55,10 @@ In the C locale, Python sets `LC_CTYPE` to a UTF-8 locale, and CrossLint and its
 | The project's files | Git lists them, and CrossLint matches each role's patterns against that list. It checks that a piece exists by looking for its exact name in the folder's listing, and reads a file's text only for a piece or an artifact with `regex=` and for a rule that reads it ([`artifact`](plugin.md#artifact)). A file Git ignores never matches a pattern, but a rule in CrossLint's Ruby can read one by its exact name, and no rule can read a path or a link that leaves the project |
 | The debt file | `.config/crosslint/debt.tsv`, or the path in the `file` setting, when the debt plugin is listed ([`debt`](configuration.md#debt)) |
 | TypeScript | The Angular plugin's helper reads the project's `tsconfig.json` and the TypeScript it describes ([`angular`](configuration.md#angular)) |
-| ng-nudge's files | `crosslint init --from-ng-nudge` reads `.config/ng-nudge/rc.json` and `.config/ng-nudge/debt.tsv`, lists the files in `.config/ng-nudge/artifacts`, `policies`, and `rules`, and has Node find the `glob` package in `node_modules` ([Moving from ng-nudge](../../README.md#moving-from-ng-nudge)) |
-| CrossLint's folder | The usage spec `crosslint.usage.kdl`, the built-in plugins `angular` and `debt`, and `build/stamp.json`, which `--version` prints. CrossLint never writes in this folder |
+| ng-nudge's files | `crosslint init --from-ng-nudge` reads `.config/ng-nudge/rc.json` and `.config/ng-nudge/debt.tsv`, lists the files in `.config/ng-nudge/artifacts`, `policies`, and `rules`, and has Node find the `glob` package in `node_modules` ([Move an Angular project from ng-nudge](../how-to/move-from-ng-nudge.md)) |
+| [CrossLint's folder](packages.md#crosslints-folder) | The usage spec `crosslint.usage.kdl`, the built-in plugins `angular` and `debt`, and `build/stamp.json`, which `--version` prints. CrossLint never writes in this folder |
 
-Where CrossLint's folder is depends on how you installed it:
-
-| From | CrossLint's folder |
-| --- | --- |
-| An archive | The folder that the archive unpacks to |
-| RubyGems.org | `libexec` in the gem's folder, which `bundle info crosslint --path` prints in a project that pins CrossLint |
-| npm | `app` in the folder of the package for your system in `node_modules`, such as `crosslint-linux-x64` |
-| PyPI | The folder whose name starts with `CrossLint-`, in `apps/VERSION-DIGITS` in the [cache folder](#the-cache-folder) |
+Where CrossLint's folder is [depends on where you installed it from](packages.md#crosslints-folder).
 
 ## Files CrossLint writes
 
@@ -94,7 +85,7 @@ CrossLint keeps each shared plugin it fetches in a folder of the user's, outside
 
 The home folder is the one Ruby's `Dir.home` finds, which on macOS and Linux is `HOME` when it is set, and the system's record of the user otherwise. When Ruby finds none, CrossLint stops with exit status 2, and its message says to set `XDG_CACHE_HOME`, or `LOCALAPPDATA` on Windows.
 
-Each copy is in `plugins/KEY/NAME` below the cache folder, where `KEY` comes from the URL and the ref alone and `NAME` is the repository's name, so a folder that CI restores between runs gives each check its copies with no request. The package from PyPI keeps CrossLint itself in `apps/VERSION-DIGITS`, where `DIGITS` are the first 12 of its archive's SHA-256, with a lock file beside it. Each version takes 150 to 200 MB. The layout may change in a minor or patch release ([Versions](../../README.md#versions)), so leave the folder to CrossLint.
+Each copy is in `plugins/KEY/NAME` below the cache folder, where `KEY` comes from the URL and the ref alone and `NAME` is the repository's name, so a folder that CI restores between runs gives each check its copies with no request. The package from PyPI keeps CrossLint itself in `apps/VERSION-DIGITS`, where `DIGITS` are the first 12 of its archive's SHA-256, with a lock file beside it. Each version takes 150 to 200 MB. The layout may change in a minor or patch release ([Versions](versions.md#what-may-change)), so leave the folder to CrossLint.
 
 CrossLint fetches into `plugins/.fetching-` and 32 hexadecimal digits, and renames the folder into place when the fetch ends, so a fetch that fails or is interrupted leaves no copy. A later fetch deletes a `.fetching-` folder that is more than an hour old. CrossLint never deletes a fetched copy, and the package from PyPI never deletes the CrossLint of an older version. To free the space, or to fetch again, delete the folder; the next run that needs a copy fetches it.
 
@@ -110,7 +101,7 @@ CrossLint fetches into `plugins/.fetching-` and 32 hexadecimal digits, and renam
 
 CrossLint reads no other variable, and the home folder only when the cache folder falls back to it. Every program it starts inherits the rest of its environment, secrets in it included:
 
-- **A helper, and the Git that fetches,** get the environment CrossLint was started with, without what the archive's launcher sets for the Ruby inside it, such as `RUBYOPT`, `BUNDLE_*`, and its folders in `PATH` ([Plugins](../contributors/design/plugins.md#helpers-a-program-runs)).
+- **A helper, and the Git that fetches,** get the environment CrossLint was started with, without what CrossLint's launcher sets for the Ruby inside it, such as `RUBYOPT`, `BUNDLE_*`, and its folders in `PATH` ([Plugins](../contributors/design/plugins.md#helpers-a-program-runs)).
 - **The Git that lists the project's files, and Node,** get the environment CrossLint runs in, which has those variables.
 
 Git reads the proxy variables it documents, such as `HTTPS_PROXY`, and CrossLint reads none of them. The package from PyPI reads `HTTPS_PROXY` and `NO_PROXY` [for its download](#the-download-from-pypis-package).
@@ -129,7 +120,7 @@ CrossLint's only network requests are Git's, to fetch shared plugins over `https
 - **One host and port:** the host in the plugin's URL, on port 443 unless the URL gives another. A Git setting such as `url.*.insteadOf` can send the request elsewhere, to another `https` address or to a folder on the computer ([Known limits](../contributors/design/plugins.md#known-limits)).
 - **A time limit:** CrossLint ends Git, and everything Git started, when listing the tags of a repository or fetching a commit takes more than 60 seconds, and stops with exit status 2.
 - **No credentials in a URL:** a plugin's name that can hold them in a URL [is refused](configuration.md#plugin) before any request. Git gets credentials from its credential helpers, and never asks a person at a terminal.
-- **No other request.** A check whose shared plugins are in the cache makes none, and neither do `init`, help, and `--version`. CrossLint checks for no newer version of itself and sends no usage data ([Installation](../../README.md#installation)). No plugin that ships inside CrossLint or lives in its repository makes a request.
+- **No other request.** A check whose shared plugins are in the cache makes none, and neither do `init`, help, and `--version`. CrossLint checks for no newer version of itself and sends no usage data. No plugin that ships inside CrossLint or lives in its repository makes a request.
 
 ## Programs CrossLint runs
 
@@ -137,7 +128,7 @@ CrossLint starts a program with an array of arguments, never through a shell.
 
 ### Git
 
-`crosslint check` needs Git on the `PATH` to list the project's files, and stops with exit status 2 without it ([Compatibility](../../README.md#compatibility)).
+`crosslint check` needs Git on the `PATH` to list the project's files, and stops with exit status 2 without it ([Systems](packages.md#systems)).
 
 | Purpose | Arguments after `git` |
 | --- | --- |
@@ -163,7 +154,7 @@ The Angular plugin has one helper, `node` with the file `lib/helper.js` in Cross
 
 ## Licenses, notices, and bills of materials
 
-CrossLint comes with other people's software, and with its licenses and notices. SPDX 2.3 bills of materials list all of it but CrossLint's gems. The paths start at [CrossLint's folder](#files-crosslint-reads):
+CrossLint comes with other people's software, and with its licenses and notices. SPDX 2.3 bills of materials list all of it but CrossLint's gems. The paths start at [CrossLint's folder](packages.md#crosslints-folder):
 
 | What comes with CrossLint | Notices | Bill of materials |
 | --- | --- | --- |
@@ -179,11 +170,12 @@ CrossLint comes with other people's software, and with its licenses and notices.
 - **It installs nothing.** CrossLint runs no `npm`, `gem`, or `pip`, and refuses a gem it wasn't built with. The package from PyPI downloads CrossLint alone.
 - **It never changes the project's Git repository or Git configuration.**
 - **It never prompts.** It reads nothing from standard input.
-- **It never sandboxes a plugin.** A helper runs with your rights, and a shared plugin's code is fetched at a ref you chose, so list one only at a ref whose code you have read ([the README's warning](../../README.md#where-plugins-come-from)).
+- **It never sandboxes a plugin.** A helper runs with your rights, and a shared plugin's code is fetched at a ref you chose, so list one only at a ref whose code you have read ([the configuration reference's warning](configuration.md#plugin)).
 
 ## Common deployments
 
 - **A read-only checkout in CI.** Run `crosslint check`. Set `XDG_CACHE_HOME`, or `LOCALAPPDATA` on Windows, to a folder the job can write to, and restore that folder between runs to skip the fetches, and the download of the package from PyPI.
-- **A machine with no network.** List no shared plugin, and install CrossLint from anywhere but PyPI. Otherwise, run `crosslint check` once on a computer of the same system where the network is open, and carry the cache folder over.
-- **A firewall.** Allow `https` from the machine to the host of each shared plugin's URL, and set Git's proxy in its configuration or in the proxy variables Git reads. For the package from PyPI, also allow `github.com` and `release-assets.githubusercontent.com`.
-- **A container.** Put Git in the image, and Node too when the project lists the Angular plugin or a helper that runs `node`. With the package from PyPI, run `crosslint --version` while you build the image, as the user who will run CrossLint, so that the image contains CrossLint.
+- **A machine with no network.** Carry over the archive, or the gem or the npm packages, which contain CrossLint. With a shared plugin, or the package from PyPI, run `crosslint check` once on a computer of the same system where the network is open, and carry the cache folder over too.
+- **A registry mirror.** CrossLint's gem and its npm packages come whole from a mirror of their registry. The package from PyPI gets CrossLint from GitHub, whatever index it came from.
+- **A firewall.** Allow `https` from the machine to the host of each shared plugin's URL, and set Git's proxy in its configuration or in the proxy variables Git reads. For the package from PyPI, also allow `github.com` and `release-assets.githubusercontent.com`. Installing CrossLint needs the hosts of the registry you take it from.
+- **A container.** Start from an image of [a system that CrossLint runs on](packages.md#systems), which Alpine Linux isn't. Put Git in the image, and Node too when the project lists the Angular plugin or a helper that runs `node`. With the package from PyPI, run `crosslint --version` while you build the image, as the user who will run CrossLint, so that the image contains CrossLint.

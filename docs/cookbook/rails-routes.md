@@ -2,7 +2,7 @@
 
 This recipe adds a check to a Rails app: every route written in `config/routes.rb` as `get "/cart", to: "carts#show"` needs a `def show` in `app/controllers/carts_controller.rb`. A route whose action is missing fails the check, and CrossLint reports the route by its name and its line in `config/routes.rb`.
 
-It needs CrossLint and a configuration, as [Getting started](../getting-started.md) sets up, and nothing from Rails: CrossLint reads the files as text.
+It needs CrossLint and a configuration, as [Add CrossLint to a project](../how-to/add-to-a-project.md) shows, and nothing from Rails: CrossLint reads the files as text.
 
 ## Declare the route
 
@@ -99,7 +99,7 @@ end
 ```
 <!-- SPDX-SnippetEnd -->
 
-Run the check from the project's root:
+Run the check from the project's root, as `bundle exec crosslint check` when CrossLint is in the app's `Gemfile`:
 
 <!--
 SPDX-SnippetBegin

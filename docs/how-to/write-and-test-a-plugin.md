@@ -2,7 +2,7 @@
 
 In this guide, you write a local plugin for a JavaScript project, with a rule that a helper runs on Node, and check at each step what CrossLint finds with it: with `crosslint check --debug` on the project, with requests sent to the helper by hand, and with a test that runs `crosslint check --json` on a fixture project kept beside the plugin. The plugin is the `modules` plugin, which [the plugin reference](../reference/plugin.md) takes its examples from, and the reference has everything each line of it can hold.
 
-It needs CrossLint and a configuration, as you set them up in [Getting started](../getting-started.md), and Node on the `PATH`, since the helper runs on it. A helper in another language speaks the same line protocol, so every step but the test's code works the same.
+It needs CrossLint and a configuration, as [Add CrossLint to a project](add-to-a-project.md) shows, and Node on the `PATH`, since the helper runs on it. Where the project's `package.json` has CrossLint, type `npx crosslint` for each `crosslint` in the commands. A helper in another language speaks the same line protocol, so every step but the test's code works the same.
 
 ## The project
 
@@ -339,7 +339,8 @@ const fixture = fileURLToPath(new URL('fixture/', import.meta.url));
 const helper = fileURLToPath(new URL('../rules/imports.mjs', import.meta.url));
 
 test('reports each case of the fixture, and nothing for the complete module', () => {
-  const run = spawnSync('crosslint', ['check', '--json'], { cwd: fixture, encoding: 'utf8' });
+  // The shell finds crosslint.cmd or crosslint.bat on Windows, where Node alone looks for an .exe.
+  const run = spawnSync('crosslint check --json', { cwd: fixture, encoding: 'utf8', shell: true });
   assert.notEqual(run.status, 2, run.stderr);
   const findings = JSON.parse(run.stdout).findings
     .map((finding) => `${finding.path}: ${finding.severity}: ${finding.message} (${finding.plugin}/${finding.policy})`);
@@ -362,8 +363,9 @@ test('the helper answers a request with one line', () => {
 ```
 <!-- SPDX-SnippetEnd -->
 
-- The test reads `--json`, not the lines `crosslint check` prints, since [a minor release of CrossLint may change the lines](../../README.md#versions) and keeps the JSON's keys. [The command reference](../reference/cli.md#crosslint-check) gives every key. CrossLint sorts the findings the same way on every computer, so the list compares as it is.
+- The test reads `--json`, not the lines `crosslint check` prints, since [a minor release of CrossLint may change the lines](../reference/versions.md#what-may-change) and keeps the JSON's keys. [The command reference](../reference/cli.md#crosslint-check) gives every key. CrossLint sorts the findings the same way on every computer, so the list compares as it is.
 - An exit status of 2 means CrossLint couldn't run, such as for a mistake in the manifest, so the test fails with what CrossLint printed on standard error, rather than with the JSON it didn't print.
+- The test runs the `crosslint` it finds on the `PATH`. When only the project's `package.json` has CrossLint, npm puts it on the `PATH` for the scripts in that file, so run the test from the `test` script, with `npm test`.
 - The second test runs the helper as CrossLint does, in the fixture's root, and checks its answer line, newline included.
 
 Back in the project's root, run the test by its path:

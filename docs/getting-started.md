@@ -7,7 +7,15 @@ If you get stuck, [post on the forum](https://forum.setdef.com/c/crosslint) with
 ## What you need
 
 - **Git, and a shell such as bash or zsh.** On Windows, use Git Bash, which comes with Git for Windows.
-- **CrossLint on your `PATH`,** from [the README's installation steps](../README.md#installation). Check that the shell finds it, and that its first line is `crosslint` and the version you installed, with the commit it was built from after the `+`. On a Mac:
+- **CrossLint, installed for yourself.** Run the command for a tool you have:
+
+  | You have | Run |
+  | --- | --- |
+  | uv | `uv tool install crosslint` |
+  | Ruby | `gem install crosslint` |
+  | Node, on macOS or Linux | `npm install --global crosslint` |
+
+  With none of these, follow [Install CrossLint for yourself](how-to/install.md#from-an-archive). Then check that the shell finds CrossLint. The first line is `crosslint` and the version you installed, with the commit it was built from after the `+`, and the second is your system, here a Mac:
 
   <!--
   SPDX-SnippetBegin
@@ -22,7 +30,7 @@ If you get stuck, [post on the forum](https://forum.setdef.com/c/crosslint) with
   ```
   <!-- SPDX-SnippetEnd -->
 
-CrossLint carries the Ruby it runs on, so you don't need another runtime. A package is the exception: its command needs your Ruby to start if it's from RubyGems.org, your Node if it's from npm, and your Python if it's from PyPI.
+After `uv tool install`, a line comes before these the first time, which says that `crosslint` is downloading CrossLint, 50 to 70 MB. If the shell can't find `crosslint`, or you get another message, look for it in [Fix an installation](how-to/fix-an-installation.md).
 
 ## Make the project
 
@@ -214,3 +222,5 @@ You've finished when all of these are true:
 - After `touch locales/en/wishlist.json`, `crosslint check` exits with 1 and reports the wishlist once for each language. Delete the file again afterwards.
 
 You should now be comfortable declaring an artifact and its pieces, writing policies that run a rule on it, and keeping a check passing with debt. To check what files contain, such as whether a French catalog has every key its English one has, read [Helpers](reference/plugin.md#helpers) in the plugin reference, which run a rule you write in your project's language, and [Regexes](reference/plugin.md#regexes), with which CrossLint finds text in a file, with no code.
+
+In a project that you work on with others, [add CrossLint to the project](how-to/add-to-a-project.md), so that everyone runs the same version, and [run it in CI](how-to/run-in-ci.md).

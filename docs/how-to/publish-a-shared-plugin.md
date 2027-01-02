@@ -40,7 +40,7 @@ modules/test/plugin.test.js
 
 A plugin listed with `path=` is named after its folder's last part, so this one is still `modules`. The project's violations, its debt entries, and any `policy` line in its configuration hold the plugin's name, as in `modules/has-declaration`, so with the name unchanged they keep matching. A plugin whose `plugin.kdl` is at the repository's root is listed with no `path=` and named after the repository, which suits a repository of one plugin.
 
-The fixture's configuration lists the plugin as `plugin "../.."`, which is still the plugin's folder, so the plugin's test runs as it did in the project:
+The fixture's configuration lists the plugin as `plugin "../.."`, which is still the plugin's folder, so the plugin's test runs as it did in the project. It needs `crosslint` in this repository too: [add it](add-to-a-project.md) as in any project, and run the test from a script in `package.json`, or [install it for yourself](install.md):
 
 <!--
 SPDX-SnippetBegin
@@ -193,8 +193,8 @@ Write in the tag's message, or in the plugin's changelog, what changed and what 
 
 ## Release a version that needs a newer CrossLint
 
-When a version of the plugin uses something only a newer CrossLint has, start its `plugin.kdl` with that CrossLint's version as the plugin's [minimum version](../reference/plugin.md#crosslint), such as `crosslint min="1.2"`. On an older CrossLint, `crosslint update` skips that tag, and moves the project to the newest tag it can read, so a project keeps getting your fixes until it upgrades CrossLint.
+When a version of the plugin uses something only a newer CrossLint has, start its `plugin.kdl` with that CrossLint's version as the plugin's [minimum version](../reference/plugin.md#crosslint), such as `crosslint min="1.2"`. On an older CrossLint, `crosslint update` skips that tag, and moves the project to the newest tag it can read, so a project keeps getting your fixes until it [upgrades CrossLint](add-to-a-project.md#upgrade-crosslint).
 
 ## What CrossLint doesn't do
 
-CrossLint has no registry of plugins and no command that publishes one: a shared plugin is a Git repository with tags, on any host that serves Git over `https`. CrossLint doesn't sandbox a plugin either, so a helper runs with the rights of whoever checks the project, and, as [the README's warning](../../README.md#where-plugins-come-from) says, a project should list a plugin only at a ref whose code its maintainers have read.
+CrossLint has no registry of plugins and no command that publishes one: a shared plugin is a Git repository with tags, on any host that serves Git over `https`. CrossLint doesn't sandbox a plugin either, so a helper runs with the rights of whoever checks the project, and, as [the configuration reference](../reference/configuration.md#plugin) warns, a project should list a plugin only at a ref whose code its maintainers have read.

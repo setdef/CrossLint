@@ -19,7 +19,7 @@ The wheels of `crosslint` on PyPI hold no app. Each has a launcher in Python, `p
 
 - The launcher is another program than CrossLint, and writes as `crosslint:` too. It exits with 2 when it can't start CrossLint, since 1 means that a check failed.
 - Python ignores SIGPIPE and SIGXFSZ, and the program it becomes would as well, so the launcher restores both first.
-- In the C locale, Python sets `LC_CTYPE` to a UTF-8 locale in its environment, and CrossLint and its helpers get that.
+- When the locale is C and `LC_ALL` isn't set, Python sets `LC_CTYPE` to a UTF-8 locale in its environment, and CrossLint and its helpers get that.
 - Windows limits a path to 259 characters, and the longest in the archive has 163, so keep the names of the folders around the app short.
 
 ## What it doesn't do

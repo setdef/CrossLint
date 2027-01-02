@@ -2,7 +2,7 @@
 
 This recipe adds a check to a Vue app: a single-file component's `<style>` block should be `scoped`, so its rules apply only to that component's elements. A component with a `<style>` block that isn't scoped gets a warning, with the component's name, which is its file's path, and the block's line.
 
-It needs CrossLint and a configuration, as [Getting started](../getting-started.md) sets up, and nothing from Vue or Node: CrossLint reads the files as text.
+It needs CrossLint and a configuration, as [Add CrossLint to a project](../how-to/add-to-a-project.md) shows, and nothing from Vue or Node: CrossLint reads the files as text.
 
 ## Declare the component
 
@@ -101,7 +101,7 @@ SPDX-SnippetCopyrightText: 2026 setdef
 ```
 <!-- SPDX-SnippetEnd -->
 
-Run the check from the project's root:
+Run the check from the project's root, as `npx crosslint check` when CrossLint is in the app's `package.json`:
 
 <!--
 SPDX-SnippetBegin

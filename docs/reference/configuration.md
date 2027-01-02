@@ -41,7 +41,7 @@ A configuration that isn't valid KDL stops CrossLint with exit status 2 too, and
 
 ## `crosslint`
 
-In `crosslint min=VERSION`, `VERSION` is the configuration's minimum version, the oldest CrossLint that reads it. Write the line as the file's first line, once, when the configuration uses something an older CrossLint doesn't have, so that everyone who runs the project's check with an older CrossLint learns to upgrade it, in place of a mistake on a line their CrossLint can't read. A configuration for CrossLint 1.2.0 or later starts:
+In `crosslint min=VERSION`, `VERSION` is the configuration's minimum version, the oldest CrossLint that reads it. Write the line as the file's first line, once, when the configuration uses something an older CrossLint doesn't have, so that everyone who runs the project's check with an older CrossLint learns to [upgrade it](../how-to/add-to-a-project.md#upgrade-crosslint), in place of a mistake on a line their CrossLint can't read. A configuration for CrossLint 1.2.0 or later starts:
 
 <!--
 SPDX-SnippetBegin
@@ -104,7 +104,7 @@ The block holds the settings the plugin's `plugin.kdl` declares, and can be left
 
 ### `angular`
 
-ng-nudge's checks for Angular projects: a spec for every component, directive, pipe, service, guard, resolver, and interceptor; a stub and an interface for a component that has either, with the same inputs and outputs as the component; and a warning for a `.scss` stylesheet with no `.css`. It reads TypeScript with a helper that runs on [Node](../../README.md#compatibility), with the ts-morph the plugin carries, which reads TypeScript 6.0. Its six policies have the names of ng-nudge's rules: `spec-exists`, `stub-exists`, `interface-exists`, `stub-matches-component`, `interface-matches-component`, and `prefer-css-over-scss`. It compares a component's inputs and outputs with its stub's and its interface's by their public names, aliases included, and reads TypeScript only for a component that has a stub or an interface. Its words, such as stub and base path, are in [its glossary](../../plugins/angular/glossary.md).
+ng-nudge's checks for Angular projects: a spec for every component, directive, pipe, service, guard, resolver, and interceptor; a stub and an interface for a component that has either, with the same inputs and outputs as the component; and a warning for a `.scss` stylesheet with no `.css`. It reads TypeScript with a helper that runs on [Node 22 or later](packages.md#systems), with the ts-morph the plugin carries, which reads TypeScript 6.0. Its six policies have the names of ng-nudge's rules: `spec-exists`, `stub-exists`, `interface-exists`, `stub-matches-component`, `interface-matches-component`, and `prefer-css-over-scss`. It compares a component's inputs and outputs with its stub's and its interface's by their public names, aliases included, and reads TypeScript only for a component that has a stub or an interface. Its words, such as stub and base path, are in [its glossary](../../plugins/angular/glossary.md).
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
